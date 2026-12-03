@@ -7,6 +7,8 @@ if [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] && [ -f "out/done-$DAY" ]; then ech
 
 python build_data.py || { echo "::error::build_data fehlgeschlagen"; exit 1; }
 python build_info.py || echo "::warning::build_info fehlgeschlagen – alte info.json bleibt"
+# Zeilenumbrüche/Leerzeichen aus dem Schlüssel entfernen (entstehen beim Kopieren aus dem Terminal)
+export CLAUDE_CODE_OAUTH_TOKEN="$(printf %s "${CLAUDE_CODE_OAUTH_TOKEN:-}" | tr -d '[:space:]')"
 if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
   T="$(claude -p "Antworte nur mit dem Wort OK" --model sonnet --max-turns 1 2>&1 | tr '\n' ' ' | head -c 300)"
   echo "::warning::Claude-Selbsttest: ${T}"
