@@ -1,9 +1,16 @@
 {
-  "namen": ["Simon", "Max"],
+  "namen": [
+    "Simon",
+    "Max"
+  ],
   "gemeinsam": "Traden Long und Short, auch mit Hebel (meist 2x, selten bis 5x), Risiko je Trade ca. 1 % des Kapitals, mögen klare Setups mit Stop und Ziel.",
   "personen": {
     "Simon": "US-Aktien und Tech, Momentum- und Swing-Trades über einige Tage, verfolgt die großen Namen (Nvidia, Apple, Oracle & Co.).",
     "Max": "International unterwegs: Europa (DAX), Asien, Rohstoffe, Währungen und Krypto, mag Makro-Themen und schnelle Moves."
   },
-  "sprache": "Deutsch mit englischen Trader-Begriffen, locker, direkt, motivierend"
+  "sprache": "Deutsch mit englischen Trader-Begriffen, locker, direkt, motivierend",
+  "vollnamen": {
+    "Simon": "Simon Stolzenburg",
+    "Max": "Max Ambrus"
+  }
 }

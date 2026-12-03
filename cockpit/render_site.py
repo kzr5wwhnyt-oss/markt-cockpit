@@ -16,6 +16,8 @@ for n in ("info", "texte", "desk"):  # Info-Teil (build_info.py) und KI-Texte (g
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
             data[n] = json.load(f)
+with open(os.path.join(HERE, "desk_profil.json"), encoding="utf-8") as f:
+    data["profil"] = {k: v for k, v in json.load(f).items() if k in ("namen", "vollnamen")}
 for e in data.get("info", {}).get("entities", []):
     e.pop("beschreibung_en", None)  # nur für die Texterzeugung nötig
 
@@ -51,6 +53,10 @@ manifest = {
 }
 with open(os.path.join(SITE, "manifest.webmanifest"), "w", encoding="utf-8") as f:
     json.dump(manifest, f, ensure_ascii=False, indent=1)
+for v in data["profil"].get("namen", []):  # eigener App-Start je Person (Link ...?p=simon / ?p=max)
+    k = v.lower()
+    with open(os.path.join(SITE, f"manifest-{k}.webmanifest"), "w", encoding="utf-8") as f:
+        json.dump(dict(manifest, name=f"Markt-Cockpit · {v}", short_name=f"Cockpit {v}", start_url=f"./?p={k}", id=f"./?p={k}"), f, ensure_ascii=False, indent=1)
 
 # Service Worker: immer zuerst Netz (frische Daten), offline die letzte Version
 sw = f"""const C = "cockpit-{now:%Y%m%d%H%M}";

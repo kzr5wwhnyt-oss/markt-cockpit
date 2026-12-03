@@ -173,6 +173,10 @@ Antworte NUR mit einem JSON-Objekt:
  "{s.lower()}": {{gleiche Felder wie ein Tipp + "warum_du": "1 Satz, warum genau das zu {s} passt"}},
  "{m.lower()}": {{gleiche Felder + "warum_du": "1 Satz, warum genau das zu {m} passt"}},
  "agenda": [{{"zeit": "HH:MM", "was": "Termin heute (MEZ)", "wichtig": 1-3}}],
+ "gruesse": {{"morgen": "1 motivierender Satz für den Start in den Handelstag", "mittag": "1 Satz für die Mittagszeit (vor US-Eröffnung)",
+   "nachmittag": "1 Satz für den Nachmittag (Wall Street offen)", "abend": "1 Satz für den Abend (Bilanz, Vorfreude auf morgen)",
+   "nacht": "1 Satz für spät in der Nacht", "wochenende": "1 Satz fürs Wochenende"}} – jeweils mit Bezug zur heutigen Marktlage, ohne Namen,
+ "sprueche": ["6 kurze, motivierende Trader-Sprüche, gemischt Deutsch und Englisch, max. 80 Zeichen"],
  "rueckblick": "1 Satz zur Bilanz der letzten Tipps (ehrlich, motivierend) oder null",
  "motivation": "1 kurzer, energiegeladener Schlusssatz"}}
 Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursniveaus."""
@@ -192,6 +196,8 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
                     "agenda": [{"zeit": short(a.get("zeit"), 5), "was": short(a.get("was"), 110), "wichtig": int(a.get("wichtig") or 1)}
                                for a in (d.get("agenda") or []) if isinstance(a, dict)][:10],
                     "rueckblick": short(d.get("rueckblick"), 240) if d.get("rueckblick") else None,
+                    "gruesse": {k: short(v, 220) for k, v in (d.get("gruesse") or {}).items() if k in ("morgen", "mittag", "nachmittag", "abend", "nacht", "wochenende") and v},
+                    "sprueche": [short(x, 100) for x in (d.get("sprueche") or []) if x][:8],
                     "motivation": short(d.get("motivation"), 160)})
         print(f"Desk: {len(tipps)} Tipps, persönlich: {list(res['persoenlich'])}, Agenda {len(res['agenda'])}")
     except Exception as e:

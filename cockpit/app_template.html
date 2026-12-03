@@ -276,9 +276,9 @@ details.more > *:not(summary) { margin-top: 8px; }
   .search { top: 70px; }
 }
 /* ---------- DESK (Terminal) ---------- */
-body.term { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --fg:#ece8e0; --muted:#8e897f; --accent:#ff9f1a; --accent-bg:rgba(255,159,26,.13);
+body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --fg:#ece8e0; --muted:#8e897f; --accent:#ff9f1a; --accent-bg:rgba(255,159,26,.13);
   --long:#2fd57c; --short:#ff4f45; --long-bg:rgba(47,213,124,.13); --short-bg:rgba(255,79,69,.14); --warn:#ffd23f; --warn-bg:rgba(255,210,63,.12); --neutral:#55524c; --shadow:none; }
-.mono, .term-h, .gm, .tk-m, .lv, .tape, .board .r, .clk, .rank, .dir, .who, .agenda .tm { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+.mono, .tk-m, .lv, .tape, .board .r, .clk, .rank, .dir, .who, .agenda .tm { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
 .tape { overflow: hidden; white-space: nowrap; margin: 0 -16px; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); background: #0b0b0c; }
 .tape .in { display: inline-block; padding: 7px 0; animation: tape 70s linear infinite; }
 .tape span { margin: 0 14px; font-size: .78rem; }
@@ -329,21 +329,49 @@ body.term { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --fg:#
 .agenda .tm { color: var(--accent); font-weight: 700; width: 48px; flex: none; }
 .motiv { text-align: center; font-family: var(--serif); font-size: 1.3rem; line-height: 1.35; padding: 18px 10px 6px; }
 .motiv::before { content: "\201C"; display: block; color: var(--accent); font-size: 2.6rem; line-height: .7; }
+/* Desk im App-Look, nur an Bloomberg angelehnt */
+:root { --amber: #d97706; --amber-bg: rgba(217,119,6,.10); }
+@media (prefers-color-scheme: dark) { :root { --amber: #f5a524; --amber-bg: rgba(245,165,36,.13); } }
+.tape { background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tape b { color: var(--amber); }
+.term-h { color: var(--fg); font-family: var(--sans); font-size: .8rem; letter-spacing: .04em; border-bottom: 2px solid var(--amber); padding-bottom: 5px; margin-top: 12px; }
+.term-h span:last-child { font-size: .74rem; }
+.tcard { border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 15px; }
+.headline { background: var(--amber-bg); color: var(--fg); border-left: 4px solid var(--amber); font-weight: 700; border-radius: 10px; font-family: var(--sans); }
+.rank, .conv, .who, .agenda .tm { color: var(--amber); }
+.dir { color: #fff; }
+.clk, .lv, .board .g { border-radius: 10px; }
+.motiv::before { color: var(--amber); }
+.hello { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 7px; }
+.hello::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(80% 110% at 100% 0%, var(--amber-bg), transparent 62%); }
+.hello > * { position: relative; }
+.hello-top { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; color: var(--muted); }
+.hello-ico { font-size: 1.6rem; line-height: 1; }
+.gm { font-family: var(--serif); font-weight: 500; font-size: 1.8rem; color: var(--fg); text-transform: none; line-height: 1.12; letter-spacing: -.01em; }
+.gm-name { font-size: .78rem; font-weight: 750; color: var(--amber); letter-spacing: .06em; text-transform: uppercase; margin-top: -2px; }
+.ctx { font-size: .96rem; }
+.spruch { font-family: var(--serif); font-style: italic; font-size: 1.02rem; border-left: 3px solid var(--amber); padding-left: 10px; margin: 4px 0 6px; }
+.call.mine { --c: var(--amber); background: linear-gradient(135deg, var(--amber-bg), var(--panel) 65%); border-color: var(--amber); }
+.pp .call { --c: var(--amber); }
+.avatar { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--amber); color: #fff; font-weight: 800; font-size: .82rem; flex: none; }
+.iconbtn.avatar-btn { background: var(--amber); color: #fff; border: 0; font-weight: 800; font-size: .8rem; }
 .foot { font-size: .72rem; color: var(--muted); text-align: center; margin: 18px 10px 6px; line-height: 1.5; }
 </style>
 </head>
 <body>
 
 <header class="top" id="top">
-  <div style="min-width:0"><h1 id="title">Tipps</h1><div class="sub" id="sub"></div><div class="stamp" id="stamp"></div></div>
+  <div style="min-width:0"><h1 id="title">Meine Tipps</h1><div class="sub" id="sub"></div><div class="stamp" id="stamp"></div></div>
   <div class="btns">
+    <button class="iconbtn avatar-btn" id="avatar" aria-label="Wer bist du?">?</button>
     <button class="iconbtn helpbtn" id="help" aria-label="Hilfe: so funktioniert die App">?</button>
     <button class="refresh" id="reload" aria-label="Neueste Kurse laden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Aktualisieren</span></button>
   </div>
 </header>
 
 <nav class="tabbar" id="tabbar" aria-label="Bereiche">
-  <button data-tab="desk" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.8 2.5-5 .3 1.8 1 2.8 2 3.3C11 8.5 11 5.5 12 3z"/></svg>Tipps</button>
+  <button data-tab="desk" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.8 2.5-5 .3 1.8 1 2.8 2 3.3C11 8.5 11 5.5 12 3z"/></svg>Meine Tipps</button>
   <button data-tab="heute"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Heute</button>
   <button data-tab="maerkte"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Aktien</button>
   <button data-tab="welt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Welt</button>
@@ -490,6 +518,9 @@ const DATA = /*__DATA__*/{};
 const BUILT = "/*__BUILT__*/";
 const I = DATA.info || { makro: [], entities: [], marktnews: [] };
 const DK = DATA.desk || null;
+const PROFIL = DATA.profil || {};
+const PEOPLE = Object.fromEntries((PROFIL.namen || ["Simon", "Max"]).map((v) => [v.toLowerCase(), { key: v.toLowerCase(), vorname: v, name: (PROFIL.vollnamen || {})[v] || v }]));
+const initials = (n) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 const TX = DATA.texte || { entities: {}, weltlage: [], wichtigstes: [] };
 
 /* ---------- Helfer ---------- */
@@ -521,6 +552,9 @@ const safeUrl = (u) => { u = String(u || ""); return u.startsWith("https://") ||
 const rows = (n) => (DATA[n] || []);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem("ck." + k)) ?? d; } catch { return d; } },
                 set: (k, v) => { try { localStorage.setItem("ck." + k, JSON.stringify(v)); } catch {} } };
+const urlP = (new URLSearchParams(location.search).get("p") || "").toLowerCase();
+if (PEOPLE[urlP]) store.set("person", urlP);
+const me = () => PEOPLE[store.get("person", "")] || null;
 const ENT = Object.fromEntries(I.entities.map((e) => [e.ticker, e]));
 const SIG = Object.fromEntries(rows("signale").map((r) => [r.ticker, r]));
 const VJ = I.vorjahr_datum;
@@ -543,14 +577,12 @@ const state = { tab: "desk", group: "big", kind: "", q: "", sort: "cap", wcat: "
   cmp: store.get("cmp", null), side: "long", filter: "", tq: "", tsort: "perf_3m:-1", lev: store.get("lev", 2), cap: store.get("cap", 10000), pick: null, tsub: "ideen" };
 
 /* ---------- Navigation ---------- */
-const TITLES = { desk: ["Tipps", "Unsere Trade-Ideen für heute – antippen für Details"], heute: ["Heute", "Was heute an Börse und Wirtschaft passiert"],
+const TITLES = { desk: ["Meine Tipps", "Deine Trade-Ideen für heute – antippen für Details"], heute: ["Heute", "Was heute an Börse und Wirtschaft passiert"],
   maerkte: ["Aktien", "Unternehmen & Themen – antippen für Prognose, Experten, Vorjahr"], welt: ["Welt", "Zinsen, Inflation, Krisen – und wen das betrifft"],
   vergleich: ["Vergleich", "Werte nebeneinander: heute gegen vor einem Jahr"], trading: ["Trading", "Weitere Setups, Top-50-Liste und Hebel-Rechner"] };
 function showTab(t, push = true) {
   if (!TITLES[t]) t = "desk";
   state.tab = t;
-  document.body.classList.toggle("term", t === "desk");
-  $$('meta[name="theme-color"]').forEach((m) => { m.content = t === "desk" ? "#000000" : ((m.media || "").includes("dark") ? "#121110" : "#f6f3ee"); });
   $$(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === t));
   $$("#tabbar button").forEach((b) => b.dataset.tab === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("#title").textContent = TITLES[t][0]; $("#sub").textContent = TITLES[t][1];
@@ -562,6 +594,7 @@ $$("#tabbar button").forEach((b) => b.addEventListener("click", () => showTab(b.
 window.addEventListener("scroll", () => $("#top").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
 $("#reload").addEventListener("click", () => refreshAll(true));
 $("#help").addEventListener("click", () => openHelp());
+$("#avatar").addEventListener("click", () => openWho(false));
 
 /* ---------- Sheet ---------- */
 function openSheet(nodes) {
@@ -818,22 +851,65 @@ const lvCell = (l, v, cls = "") => h("div", {}, h("small", {}, l), h("span", { c
 const levels = (t) => h("div", { class: "lv num" }, lvCell("KURS", pxd(t.kurs)), lvCell("STOP", pxd(t.stop), "neg"), lvCell("ZIEL", pxd(t.ziel), "pos"), lvCell("CHANCE", f(t.crv, 1) + " : 1"));
 const tkShort = (t) => String(t).replace("=X", "").replace("-USD", "").replace("=F", "").replace("^", "");
 const MKTS = [["XETRA", 540, 1050], ["NYSE", 930, 1320], ["TOKYO", 60, 420], ["KRYPTO", 0, 1440]];
-function tickClocks() {
-  const c = $("#clocks"); if (!c) return;
-  const B = BERLIN(), t = B.h * 60 + B.m, we = B.wd === "Sat" || B.wd === "Sun";
-  const dt = $("#desk-time"); if (dt) dt.textContent = `${B.wd.toUpperCase()} ${dS(B.date)} · ${hm(t)} BERLIN`;
-  c.replaceChildren(...MKTS.map(([n, o, e]) => {
+const WD = { Mon: "Mo", Tue: "Di", Wed: "Mi", Thu: "Do", Fri: "Fr", Sat: "Sa", Sun: "So" };
+const gen = (n) => /[sxzß]$/i.test(n) ? n + "'" : n + "s";
+const whoLabel = (n) => (me() && me().vorname === n) ? "DEIN TIPP" : `${gen(n).toUpperCase()} TIPP`;
+const GREET = { morgen: "Guten Morgen", mittag: "Mahlzeit", nachmittag: "Schönen Nachmittag", abend: "Guten Abend", nacht: "Noch wach", wochenende: "Schönes Wochenende" };
+const ICON = { morgen: "☀️", mittag: "🍽️", nachmittag: "📈", abend: "🌆", nacht: "🌙", wochenende: "🏖️" };
+const SPRUECHE = ["Plan the trade, trade the plan.", "Der Trend ist dein Freund – bis er endet.", "Cut your losses short, let your winners run.",
+  "Geduld ist auch eine Position.", "Kein Stop, kein Trade.", "Risk first, profit second.", "The market rewards discipline.",
+  "Kleine Verluste, große Gewinne – so einfach, so schwer.", "Stay hungry, stay disciplined.", "Volatilität ist Chance – mit Stop.",
+  "Fokus schlägt Hektik.", "Heute ist ein neuer Chart.", "Der beste Trade ist oft der, den man nicht macht.", "Bulls make money, bears make money – pigs get slaughtered.",
+  "Trade what you see, not what you think.", "Ein guter Trader ist ein guter Verlierer.", "Wer nicht wagt, der nicht gewinnt – wer ohne Stop wagt, verliert.",
+  "Opportunity is where preparation meets the open bell."];
+const hashStr = (x) => [...x].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+function slotOf(B) {
+  const t = B.h * 60 + B.m;
+  if (t < 240 || t >= 1320) return "nacht";
+  if (B.wd === "Sat" || B.wd === "Sun") return "wochenende";
+  return t < 630 ? "morgen" : t < 840 ? "mittag" : t < 1050 ? "nachmittag" : "abend";
+}
+function contextLine(slot, B) {
+  const t = B.h * 60 + B.m, tips = DK ? DK.tipps || [] : [];
+  const plus = tips.filter((x) => isNum(x.call_kurs) && (x.kurs / x.call_kurs - 1) * (x.richtung === "long" ? 1 : -1) > 0).length;
+  const moved = tips.filter((x) => isNum(x.call_kurs) && Math.abs(x.kurs / x.call_kurs - 1) > 1e-4).length;
+  const score = moved ? ` Bisher liegen ${plus} von ${tips.length} Calls im Plus${plus >= tips.length / 2 ? " – stark!" : " – dranbleiben, Stops halten."}` : "";
+  switch (slot) {
+    case "morgen": return t < 540 ? `Xetra öffnet in ${dur(540 - t)}, die Wall Street in ${dur(930 - t)}. ${tips.length} frische Ideen warten – Zeit, die Setups zu checken.`
+      : `Xetra läuft schon. Die Wall Street startet in ${dur(930 - t)} – bis dahin hat Europa das Wort.`;
+    case "mittag": return `Noch ${dur(930 - t)} bis zur Eröffnung in New York. Jetzt Stops prüfen und Ziele schärfen.${score}`;
+    case "nachmittag": return t < 930 ? `Gleich geht's los: Die Wall Street öffnet in ${dur(930 - t)}.${score}` : `Die Wall Street ist offen – jetzt bewegt sich was.${score}`;
+    case "abend": return `New York handelt noch ${dur(1320 - t)}.${score} Morgen früh gibt's die nächste Runde.`;
+    case "nacht": return `${t >= 60 && t < 420 ? "Asien handelt gerade." : "Asien öffnet um 01:00."} Um 5 Uhr liegen deine neuen Tipps bereit – gönn dir ein paar Stunden Schlaf.`;
+    default: return "Die Börsen ruhen, Krypto läuft rund um die Uhr. Montag früh gibt's frische Setups – Zeit zum Durchatmen und Vorbereiten.";
+  }
+}
+function greetNodes() {
+  const B = BERLIN(), t = B.h * 60 + B.m, slot = slotOf(B), p = me(), we = B.wd === "Sat" || B.wd === "Sun";
+  const v = p ? p.vorname : Object.values(PEOPLE).map((x) => x.vorname).join(" & ");
+  const ai = DK && DK.gruesse ? DK.gruesse[slot] : null;
+  const pool = [...((DK && DK.sprueche) || []), ...SPRUECHE];
+  const clocks = MKTS.map(([n, o, e]) => {
     let open, txt;
-    if (n === "KRYPTO") { open = true; txt = "24/7"; }
+    if (n === "KRYPTO") { open = true; txt = "rund um die Uhr"; }
     else if (!we && t >= o && t < e) { open = true; txt = "noch " + dur(e - t); }
     else { open = false; txt = we || (B.wd === "Fri" && t >= e) ? "Mo " + hm(o) : t < o ? "in " + dur(o - t) : "morgen " + hm(o); }
-    return h("div", { class: "clk" }, h("b", {}, n), h("span", { class: "st " + (open ? "on" : "off") }, open ? "OPEN" : "CLOSED"), txt);
-  }));
+    return h("div", { class: "clk" }, h("b", {}, n === "KRYPTO" ? "Krypto" : n === "TOKYO" ? "Tokio" : n === "NYSE" ? "New York" : "Xetra"),
+      h("span", { class: "st " + (open ? "on" : "off") }, open ? "offen" : "zu"), txt);
+  });
+  return [h("div", { class: "hello-top" }, h("span", { class: "hello-ico", "aria-hidden": "true" }, ICON[slot]), h("span", { class: "mono" }, `${WD[B.wd]} ${dS(B.date)} · ${hm(t)} Uhr`)),
+    h("div", { class: "gm" }, slot === "nacht" ? `Noch wach, ${v}?` : `${GREET[slot]}, ${v}!`),
+    p ? h("div", { class: "gm-name" }, p.name) : null,
+    h("p", { class: "ctx" }, contextLine(slot, B)),
+    ai ? h("p", { class: "ctx" }, ai) : null,
+    h("div", { class: "spruch" }, "„" + pool[hashStr(B.date + slot) % pool.length] + "“"),
+    h("div", { class: "clocks" }, ...clocks)].filter(Boolean);
 }
+function tickClocks() { const g = $("#greet"); if (g) g.replaceChildren(...greetNodes()); }
 setInterval(tickClocks, 30000);
-function callCard(t, idx, who) {
-  return h("div", { class: "tcard call tap", style: who ? "" : `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}`, onclick: () => openTip(t, who) },
-    who ? h("div", { class: "who" }, `${who.toUpperCase()}'S PICK`) : null,
+function callCard(t, idx, who, mine) {
+  return h("div", { class: "tcard call tap" + (mine ? " mine" : ""), style: who ? "" : `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}`, onclick: () => openTip(t, who) },
+    who ? h("div", { class: "who" }, whoLabel(who)) : null,
     h("div", { class: "call-h" }, who ? null : h("span", { class: "rank" }, `#${idx + 1}`),
       h("div", { class: "grow" }, h("div", { class: "tk-m" }, tkShort(t.ticker)), h("div", { class: "nm" }, [t.name, t.region, t.horizont].filter(Boolean).join(" · "))),
       h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
@@ -846,7 +922,7 @@ function openTip(t, who) {
   const e = ENT[t.ticker];
   openSheet([
     h("div", { class: "call-h", style: "padding-right:48px" }, h("div", { class: "grow" },
-      who ? h("div", { class: "who" }, `${who.toUpperCase()}'S PICK`) : null,
+      who ? h("div", { class: "who" }, whoLabel(who)) : null,
       h("div", { class: "tk-m", style: "font-size:1.6rem" }, tkShort(t.ticker)), h("div", { class: "nm" }, [t.name, t.region, t.horizont].filter(Boolean).join(" · "))),
       h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
     h("div", { class: "headline mono" }, t.titel),
@@ -877,43 +953,60 @@ function scorecardEl(sc) {
 }
 function renderDesk() {
   const el = $("#desk");
-  if (!DK) { el.replaceChildren(h("div", { class: "tcard empty" }, "Das Morgen-Briefing erscheint mit dem nächsten Update um 05:00.")); return; }
-  const B = BERLIN(), names = DK.namen || ["Simon", "Max"], st = DK.stimmung || {};
-  const greet = B.h < 4 ? "Late night" : B.h < 12 ? "Good morning" : B.h < 18 ? "Good afternoon" : "Good evening";
+  if (!DK) { el.replaceChildren(h("div", { class: "hello", id: "greet" }), h("div", { class: "tcard empty" }, "Deine Tipps erscheinen mit dem nächsten Morgen-Update.")); tickClocks(); return; }
+  const B = BERLIN(), p = me(), st = DK.stimmung || {}, P = DK.persoenlich || {};
+  const mine = p ? P[p.vorname] : null, others = Object.entries(P).filter(([n]) => !mine || n !== p.vorname);
+  const sec = (a, b) => h("div", { class: "term-h" }, h("span", {}, a), h("span", {}, b || ""));
   const tape = (DK.board || []).map((b) => h("span", { class: "num" }, h("b", {}, b.name), pxd(b.kurs) + " ", h("span", { class: cl(b.tag_pct) }, pc(b.tag_pct, 2))));
-  const GR = { US: "USA", EU: "EUROPA", ASIA: "ASIEN", FX: "WÄHRUNGEN", RATES: "ZINSEN", CMDTY: "ROHSTOFFE", CRYPTO: "KRYPTO" };
-  const P = Object.entries(DK.persoenlich || {});
+  const GR = { US: "USA", EU: "Europa", ASIA: "Asien", FX: "Währungen", RATES: "Zinsen", CMDTY: "Rohstoffe", CRYPTO: "Krypto" };
   el.replaceChildren(...[
     h("div", { class: "tape", "aria-hidden": "true" }, h("div", { class: "in" }, ...tape, ...tape.map((n) => n.cloneNode(true)))),
-    h("div", { style: "margin-top:6px" }, h("div", { class: "gm" }, `${greet}, ${names.join(" & ")}`), h("div", { class: "gm-sub mono", id: "desk-time" })),
-    DK.datum !== B.date ? h("div", { class: "stale" }, `Briefing vom ${dS(DK.datum)} – das neue kommt automatisch, sobald der Mac morgens online ist.`) : null,
-    DK.headline ? h("div", { class: "headline mono" }, "▶ " + DK.headline) : null,
-    DK.gruss ? h("p", { style: "font-size:1rem" }, DK.gruss) : null,
-    h("div", { class: "clocks", id: "clocks" }),
-    h("div", { class: "term-h" }, h("span", {}, "Market mood · Stimmung"), h("span", {}, st.label || "")),
+    h("div", { class: "hello", id: "greet" }),
+    DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
+    mine ? sec(`Dein Tipp heute, ${p.vorname}`, "passt zu deinem Stil") : null,
+    mine ? callCard(mine, 0, p.vorname, true) : null,
+    sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · antippen für Details`),
+    ...(DK.tipps || []).map((t, i) => callCard(t, i)),
+    others.length ? sec(mine ? "Der Tipp für deinen Kumpel" : "Eure persönlichen Tipps", others.map(([n]) => n).join(" · ")) : null,
+    others.length ? h("div", { class: "pp" }, ...others.map(([n, t]) => callCard(t, 0, n))) : null,
+    (DK.headline || DK.gruss || (DK.fokus || []).length) ? sec("Das ist heute wichtig") : null,
+    DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
+    DK.gruss ? h("p", { style: "font-size:.96rem" }, DK.gruss) : null,
+    (DK.fokus || []).length ? h("div", { class: "tcard" }, h("ul", { class: "facts" }, ...DK.fokus.map((x) => h("li", {}, x)))) : null,
+    sec("Stimmung an der Börse", st.label || ""),
     h("div", { class: "tcard" },
       h("div", { class: "emeta" }, h("b", { class: "mono", style: "font-size:1.6rem;color:var(--fg)" }, String(st.wert ?? "—")), h("span", {}, "0 = Panik · 100 = Euphorie")),
-      h("div", { class: "gauge" }, h("i", { style: `left:${st.wert ?? 50}%` })), h("div", { class: "gauge-l mono" }, h("span", {}, "FEAR"), h("span", {}, "NEUTRAL"), h("span", {}, "GREED")),
+      h("div", { class: "gauge" }, h("i", { style: `left:${st.wert ?? 50}%` })), h("div", { class: "gauge-l" }, h("span", {}, "Angst"), h("span", {}, "neutral"), h("span", {}, "Gier")),
       st.text ? h("p", { style: "margin-top:10px;font-size:.92rem" }, st.text) : null),
-    (DK.fokus || []).length ? h("div", { class: "term-h" }, h("span", {}, "Wichtig heute"), h("span", {}, "")) : null,
-    (DK.fokus || []).length ? h("div", { class: "tcard" }, h("ul", { class: "facts" }, ...DK.fokus.map((x) => h("li", {}, x)))) : null,
-    h("div", { class: "term-h" }, h("span", {}, "Hot calls · Trade-Ideen"), h("span", {}, `${(DK.tipps || []).length} Ideen · antippen für Details`)),
-    ...(DK.tipps || []).map((t, i) => callCard(t, i)),
-    P.length ? h("div", { class: "term-h" }, h("span", {}, "Eure persönlichen Picks"), h("span", {}, names.join(" · "))) : null,
-    P.length ? h("div", { class: "pp" }, ...P.map(([n, t]) => callCard(t, 0, n))) : null,
-    (DK.agenda || []).length ? h("div", { class: "term-h" }, h("span", {}, "Termine heute"), h("span", {}, "Uhrzeit MEZ")) : null,
+    (DK.agenda || []).length ? sec("Termine heute", "Uhrzeit deutsche Zeit") : null,
     (DK.agenda || []).length ? h("div", { class: "tcard list agenda" }, ...DK.agenda.map((a) => h("div", { class: "row" }, h("span", { class: "tm" }, a.zeit),
       h("div", { class: "grow", style: "font-size:.9rem" }, a.was), conv(Math.min(5, a.wichtig || 1))))) : null,
-    h("div", { class: "term-h" }, h("span", {}, "Weltbörsen"), h("span", {}, `Stand ${DK.stand}`)),
+    sec("Börsen weltweit", `Stand ${DK.stand}`),
     h("div", { class: "board" }, ...Object.entries(GR).map(([g, l]) => { const r = (DK.board || []).filter((b) => b.gruppe === g);
       return r.length ? h("div", { class: "g" }, h("b", {}, l), ...r.map((b) => h("div", { class: "r num" }, h("span", { class: "n" }, b.name), h("span", { class: "v" }, pxd(b.kurs)),
-        h("span", { class: "c " + cl(b.tag_pct) }, `${pc(b.tag_pct, 2)} · 5T ${pc(b.perf_5t, 1)}`)))) : null; })),
-    h("div", { class: "term-h" }, h("span", {}, "Bilanz · Scorecard"), h("span", {}, "Calls der letzten 7 Tage")),
+        h("span", { class: "c " + cl(b.tag_pct) }, `${pc(b.tag_pct, 2)} heute`)))) : null; })),
+    sec("Bilanz der letzten Tipps", "letzte 7 Tage"),
     scorecardEl(DK.scorecard || []),
     DK.motivation ? h("div", { class: "motiv" }, DK.motivation) : null,
-    h("div", { class: "src" }, `Briefing: ${DK.ki ? "KI (Claude) mit Websuche" : "regelbasiert"}, Stand ${DK.stand} · Kurse, Stops & Ziele: Yahoo Finance, eigene Berechnung`),
+    h("div", { class: "src" }, `Tipps: ${DK.ki ? "KI (Claude) mit Websuche" : "regelbasiert"}, Stand ${DK.stand} · Kurse, Stops & Ziele: Yahoo Finance, eigene Berechnung`),
   ].filter(Boolean));
   tickClocks();
+}
+
+/* ---------- PERSON ---------- */
+function applyPerson() {
+  const p = me(), av = $("#avatar");
+  av.textContent = p ? initials(p.name) : "?";
+  av.setAttribute("aria-label", p ? `Persönlich für ${p.name} – antippen zum Wechseln` : "Wer bist du?");
+  const link = document.querySelector('link[rel="manifest"]'); if (p && link) link.href = `manifest-${p.key}.webmanifest`;
+  const tt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (p && tt) tt.content = `Cockpit ${p.vorname}`;
+}
+function openWho(first) {
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, first ? "Hallo! Wer bist du?" : "Für wen ist die App?"),
+    h("p", { class: "note" }, "Damit dich die App persönlich begrüßt und deinen Tipp ganz oben zeigt. Kurse und Updates sind für alle gleich."),
+    ...Object.values(PEOPLE).map((x) => h("button", { class: "btn" + (me() && me().key === x.key ? "" : " ghost"), style: "display:flex;align-items:center;gap:12px;text-align:left",
+      onclick: () => { store.set("person", x.key); applyPerson(); closeSheet(); renderDesk(); if (first && !store.get("help", 0)) setTimeout(openHelp, 450); } },
+      h("span", { class: "avatar" }, initials(x.name)), x.name))]);
 }
 
 /* ---------- HEUTE ---------- */
@@ -1274,7 +1367,7 @@ setInterval(() => { if (document.visibilityState === "visible") refreshAll(false
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - live.last > 60e3) refreshAll(false); });
 
 /* ---------- HILFE ---------- */
-const HELP = [["🔥", "Tipps", "Unsere Trade-Ideen für heute. ▲ LONG = auf steigende Kurse, ▼ SHORT = auf fallende Kurse. Jede Idee mit Stop (Notbremse) und Ziel."],
+const HELP = [["👤", "Dein Name oben rechts", "Zeigt, für wen die App gerade persönlich ist. Antippen zum Wechseln."], ["🔥", "Meine Tipps", "Deine Trade-Ideen für heute. ▲ LONG = auf steigende Kurse, ▼ SHORT = auf fallende Kurse. Jede Idee mit Stop (Notbremse) und Ziel."],
   ["🏠", "Heute", "Die wichtigsten Nachrichten und Zahlen des Tages – jeweils mit Vergleich zum Vorjahr."],
   ["🏢", "Aktien", "Alle Firmen und Themen. Oben umschalten: Big Player oder Geheimtipps. Antippen zeigt Prognose, Experten und Vorjahr."],
   ["🌍", "Welt", "Zinsen, Inflation, Krisen und Kriege – kurz erklärt, mit wer betroffen ist."],
@@ -1297,7 +1390,8 @@ safe(renderDesk, "desk"); safe(renderHeute, "heute"); safe(renderMaerkte, "maerk
 showTab((location.hash || "#desk").slice(1), false);
 setStamp();
 setTimeout(() => refreshAll(false), 400);
-if (!store.get("help", 0)) setTimeout(openHelp, 900);
+applyPerson();
+if (!me()) setTimeout(() => openWho(true), 700); else if (!store.get("help", 0)) setTimeout(openHelp, 900);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
