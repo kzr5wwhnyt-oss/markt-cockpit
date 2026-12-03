@@ -87,13 +87,17 @@ Antworte NUR mit einem JSON-Objekt, ohne weiteren Text:
 
 
 # ------------------------------------------------------------------ 2) Unternehmen & Themen
-def entity_fp(e):
-    """Nur was sich inhaltlich ändert: Schlagzeilen, Analysten, grob gerundete Vorjahres- und Zielwerte."""
+def kern_fp(e):
+    """Kerndaten: Analysten, Kursziel, Vorjahreswerte (grob gerundet). Ändern die sich, muss der Text neu geschrieben werden."""
     v, a = e.get("vorjahr") or {}, e.get("analysten") or {}
     ziel = a.get("ziel_mittel") / e["kurs"] * 100 - 100 if a.get("ziel_mittel") and e.get("kurs") else None
-    return ki.fingerprint({"news": sorted(n["titel"] for n in e.get("news", [])[:4]),
-                           "an": [a.get("positiv"), a.get("neutral"), a.get("negativ"), ki.stufe(ziel, 5)],
+    return ki.fingerprint({"an": [a.get("positiv"), a.get("neutral"), a.get("negativ"), ki.stufe(ziel, 5)],
                            "vj": [ki.stufe(v.get("kurs_pct"), 5), ki.stufe(v.get("umsatz_pct"), 5), ki.stufe(v.get("gewinn_pct"), 5)]})
+
+
+def news_fp(e):
+    """Nur Schlagzeilen: Der alte Text bleibt gültig; mit freiem Kontingent wird er aufgefrischt."""
+    return ki.fingerprint(sorted(n["titel"] for n in e.get("news", [])[:4]))
 
 
 def compact(e):
@@ -134,57 +138,71 @@ Antworte NUR mit JSON: {{"TICKER": {{
 
 
 def main():
+    heute = datetime.now().strftime("%Y-%m-%d")
     old = load("texte.json", {}) or {}
     old_fp = old.get("fp") or {}
     if not old_fp and old.get("stand") == STAND:  # Umstellung: heute erzeugte Texte gelten als aktuell
-        old_fp = {"welt": welt_fp(), "entities": {e["ticker"]: entity_fp(e) for e in info["entities"]}}
+        old_fp = {"welt": welt_fp(), "entities": {}}
+    seed = old.get("stand") == STAND  # alte Fingerabdrücke ohne Kern/News-Trennung: heutige Texte gelten als aktuell
 
     res = {"stand": STAND, "erstellt": datetime.now().strftime("%d.%m.%Y %H:%M"), "modell": ki.MODEL,
            "hinweis": f"Texte: KI-Zusammenfassung (Claude) aus den genannten Daten und Quellen, Stand {STAND}",
-           "tageslage": None, "wichtigstes": [], "weltlage": [], "entities": {}, "fp": {"welt": None, "entities": {}}}
+           "tageslage": None, "wichtigstes": [], "weltlage": [], "entities": {}, "fp": {"welt": None, "entities": {}},
+           "status": {"datum": heute, "welt": None, "limit": [], "fehler": []}}
 
     # 1) Welt
     wfp = welt_fp()
     if old_fp.get("welt") == wfp and old.get("weltlage"):
         res.update({k: old.get(k) for k in ("tageslage", "wichtigstes", "weltlage", "stand", "hinweis")})
-        res["fp"]["welt"] = wfp
+        res["fp"]["welt"], res["status"]["welt"] = wfp, "behalten"
         print("Weltlage: Daten unverändert – letzter Text bleibt")
     elif ki.rest() >= 2:  # 1 Text bleibt immer fürs Morgen-Briefing (Start-Reiter) frei
         ki.verbrauchen(1)
         try:
             res.update(world())
-            res["fp"]["welt"] = wfp
+            res["fp"]["welt"], res["status"]["welt"] = wfp, "neu"
             print(f"Weltlage: neu, {len(res['weltlage'])} Themen, {len(res['wichtigstes'])} Tagesthemen")
         except Exception as e:
+            res["status"]["welt"] = "fehler"
             print(f"::warning::Weltlage fehlgeschlagen – Grundtexte: {str(e)[:250]}")
     else:
+        res["status"]["welt"] = "limit"
         print("Weltlage: Tageslimit erreicht – Grundtexte")
 
     # 2) Unternehmen & Themen
     themen = [w["titel"] for w in res["weltlage"]]
     old_e, old_efp = old.get("entities") or {}, old_fp.get("entities") or {}
-    neu, behalten = [], 0
+    pflicht, auffrischen, behalten = [], [], 0
     for e in info["entities"]:
-        t, f = e["ticker"], entity_fp(e)
-        if old_efp.get(t) == f and old_e.get(t):
-            res["entities"][t], res["fp"]["entities"][t] = old_e[t], f
+        t, k, n = e["ticker"], kern_fp(e), news_fp(e)
+        alt = old_efp.get(t)
+        if isinstance(alt, str) or (alt is None and seed and old_e.get(t)):
+            alt = {"kern": k, "news": n, "datum": heute}
+        if alt and old_e.get(t) and alt.get("kern") == k:
+            res["entities"][t], res["fp"]["entities"][t] = old_e[t], alt
             behalten += 1
+            if alt.get("news") != n:
+                auffrischen.append((e, k, n, alt.get("datum", "")))
         else:
-            neu.append((e, f))
+            pflicht.append((e, k, n))
     wichtig = {p["ticker"] for p in (load("picks.json", {}) or {}).get("rows", [])}
-    neu.sort(key=lambda x: (x[0]["ticker"] not in wichtig, x[0]["gruppe"] != "big", -(x[0].get("boersenwert") or 0)))
+    prio = lambda e: (e["ticker"] not in wichtig, e["gruppe"] != "big", -(e.get("boersenwert") or 0))
+    pflicht.sort(key=lambda x: prio(x[0]))
+    auffrischen.sort(key=lambda x: (x[3], prio(x[0])))  # älteste Texte zuerst
     limit = max(0, ki.rest() - 1)  # 1 Text fürs Morgen-Briefing (gen_desk.py) freihalten
-    dran = neu[:limit]
-    fps = {e["ticker"]: f for e, f in dran}
+    dran_p = pflicht[:limit]
+    res["status"]["limit"] = [e["ticker"] for e, _, _ in pflicht[limit:]]
+    dran = [(e, k, n) for e, k, n in dran_p] + [(e, k, n) for e, k, n, _ in auffrischen[:limit - len(dran_p)]]
+    fps = {e["ticker"]: {"kern": k, "news": n, "datum": heute} for e, k, n in dran}
     if dran:
         ki.verbrauchen(len(dran))
-        ents = [compact(e) for e, _ in dran]
+        ents = [compact(e) for e, _, _ in dran]
 
         def run(b):
             try:
                 return entity_batch(b, themen)
             except Exception as ex:
-                print(f"::warning::Batch fehlgeschlagen – Grundtexte: {str(ex)[:250]}")
+                print(f"::warning::Batch fehlgeschlagen: {str(ex)[:250]}")
                 return {}
 
         with ThreadPoolExecutor(3) as ex:
@@ -192,9 +210,11 @@ def main():
                 for t, x in part.items():
                     if t in fps:
                         res["entities"][t], res["fp"]["entities"][t] = x, fps[t]
-    neu_ok = sum(1 for t in fps if t in res["entities"])
-    print(f"Unternehmen/Themen: {behalten} unverändert behalten, {neu_ok} neu geschrieben, "
-          f"{len(info['entities']) - behalten - neu_ok} mit Grundtexten · KI-Texte heute noch frei: {ki.rest()}")
+    res["status"]["fehler"] = [e["ticker"] for e, _, _ in dran_p if res["fp"]["entities"].get(e["ticker"], {}).get("datum") != heute]
+    neu_ok = sum(1 for t in fps if res["fp"]["entities"].get(t, {}).get("datum") == heute and t in res["entities"])
+    print(f"Unternehmen/Themen: {behalten} behalten, {neu_ok} neu geschrieben ({len(dran_p)} wegen neuer Kerndaten, "
+          f"{len(dran) - len(dran_p)} aufgefrischt), {len(res['status']['limit'])} Grundtexte wegen Tageslimit, "
+          f"{len(res['status']['fehler'])} wegen Fehler · KI-Texte heute noch frei: {ki.rest()}")
     with open(os.path.join(OUT, "texte.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False)
 

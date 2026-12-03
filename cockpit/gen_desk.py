@@ -3,7 +3,7 @@ Claude Haiku (ohne Tools, nach den Regeln in ki.py) liefert Ideen und Texte nur 
 Kurse, Stops, Ziele und Scorecard rechnet dieses Skript selbst aus Yahoo-Finance-Daten nach.
 Unveränderte Daten → letztes Briefing bleibt. Über dem Tageslimit oder bei Fehlern → regelbasierte Tipps (Grundtexte).
 Schreibt out/desk.json und führt out/desk_history.json fort."""
-import json, os, ssl, sys
+import json, os, re, ssl, sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
@@ -80,6 +80,7 @@ def enrich(t, quellen=()):
             "richtung": "long" if long_ else "short", "seite": "long" if long_ else "short",
             "titel": T(t.get("titel"), 70), "idee": T(t.get("idee"), 600), "katalysator": T(t.get("katalysator"), 400),
             "risiko": T(t.get("risiko"), 400), "horizont": T(t.get("horizont"), 30), "conviction": conv,
+            "warum_geheim": T(t.get("warum_geheim"), 400) or None,
             "quellen": ki.quellen_aus(t.get("quellen"), list(quellen)), "kurs": k, "waehrung": q["waehrung"], "kurs_datum": q["datum"],
             "tag_pct": q["tag_pct"], "perf_5t": q["perf_5t"], "atr_pct": atr / k * 100, "stop": stop, "ziel": ziel,
             "stop_abstand_pct": 1.5 * atr / k * 100, "ziel_pct": 3 * atr / k * 100, "crv": 2.0}
@@ -108,10 +109,29 @@ def scorecard(history):
     return res
 
 
+def geheim_regel(underdogs):
+    """Regelbasierte Geheimtipps (ohne KI): Firmen mit der größten Analysten-Zuversicht und dem höchsten Kursziel-Abstand."""
+    def score(e):
+        a = e.get("analysten") or {}
+        up = (a.get("ziel_mittel") / e["kurs"] * 100 - 100) if a.get("ziel_mittel") and e.get("kurs") else 0
+        return (a.get("positiv_pct") or 0) + up
+    best = sorted([e for e in underdogs if e["art"] == "firma"], key=score, reverse=True)[:2]
+    out = []
+    for e in best:
+        a = e.get("analysten") or {}
+        up = (a.get("ziel_mittel") / e["kurs"] * 100 - 100) if a.get("ziel_mittel") else 0
+        t = enrich({"ticker": e["ticker"], "name": e["name"], "region": "US", "richtung": "long", "titel": f"{e['name'][:30]}: Kursziel {up:+.0f} %",
+                    "idee": (e.get("texte") or {}).get("warum") or "", "conviction": 3, "horizont": "Position (Wochen)", "quellen": ["K"],
+                    "warum_geheim": f"Kleinerer Wert ({(e.get('boersenwert') or 0) / 1e9:.0f} Mrd $ Börsenwert), {a.get('positiv_pct') or 0:.0f} % der Analysten positiv."})
+        if t:
+            out.append(t)
+    return out
+
+
 def write(res, history):
     keep = (NOW - timedelta(days=60)).strftime("%Y-%m-%d")
     history = [h for h in history if h["datum"] != TODAY and h["datum"] >= keep]
-    for t in res["tipps"]:
+    for t in res["tipps"] + res.get("geheimtipps", []):
         history.append({k: t[k] for k in ("ticker", "name", "richtung", "kurs", "stop", "ziel")} | {"datum": TODAY})
     with open(os.path.join(OUT, "desk_history.json"), "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False)
@@ -146,6 +166,12 @@ def main():
     news = [n for i, n in enumerate(news) if n.get("titel") and n["titel"] not in [x["titel"] for x in news[:i]]][:20]
     quellen = [{"name": T(n.get("quelle") or "Nachricht", 60), "url": n["link"] if str(n.get("link", "")).startswith("http") else "",
                 "datum": str(n.get("datum", ""))[:10]} for n in news]
+    underdogs = [e for e in ents.values() if e.get("gruppe") == "underdog"]
+    ud_info = [{"ticker": e["ticker"], "name": e["name"], "art": e["art"], "sektor": e.get("sektor"), "umsatzwachstum_pct": e.get("umsatzwachstum_pct"),
+                "vorjahr_kurs_pct": round((e.get("vorjahr") or {}).get("kurs_pct") or 0), "analysten_positiv_pct": (e.get("analysten") or {}).get("positiv_pct"),
+                "kursziel_pct": round(((e.get("analysten") or {}).get("ziel_mittel") or e["kurs"]) / e["kurs"] * 100 - 100) if e.get("kurs") else None,
+                "news": [n["titel"] for n in e.get("news", [])[:2]]} for e in underdogs]
+    ud_set = {e["ticker"] for e in underdogs}
     erlaubt = sorted({b["ticker"] for b in board} | {p["ticker"] for p in picks} | {r["ticker"] for r in sig} | set(ents))
 
     fp = ki.fingerprint({"picks": [(p["ticker"], p["seite"], p["score"]) for p in picks], "news": sorted(n["titel"] for n in news),
@@ -153,18 +179,18 @@ def main():
                          "score": [(x["ticker"], x["datum"], x["status"]) for x in score], "wochenende": NOW.weekday() >= 5})
     old = load("desk.json", None)
     if old and old.get("ki") and old.get("fp") == fp:
-        old.update({"board": board, "scorecard": score})
+        old.update({"board": board, "scorecard": score, "status": "behalten"})
         with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
             json.dump(old, f, ensure_ascii=False)
         print("Desk: Daten unverändert – letztes Briefing bleibt")
         return
 
     res = {"stand": NOW.strftime("%d.%m.%Y %H:%M"), "datum": TODAY, "namen": PROFIL["namen"], "board": board, "scorecard": score,
-           "ki": False, "fp": None, "persoenlich": {}}
+           "ki": False, "fp": None, "persoenlich": {}, "geheimtipps": [], "status": None}
     d = None
     if ki.rest() >= 1:
         ki.verbrauchen(1)
-        heute_termine = [f"{r['ticker']} ({r['name']}) am {r['datum']}" for r in termine][:10]
+        heute_termine = [f"{r['ticker']} ({r['name']})" for r in termine if str(r.get("datum", ""))[:10] == TODAY][:10]
         prompt = f"""Heute ist {WT}, der {NOW:%d.%m.%Y}, {NOW:%H:%M} Uhr (Berlin). Du bist der Morning Desk von {s} und {m} –
 zwei motivierte Trader, die dieselben Tipps lesen. Stil: angelehnt an ein Bloomberg-Briefing – knackig, energiegeladen, motivierend.
 Sprache: {PROFIL['sprache']}. Du darfst {s} und {m} gemeinsam mit Namen ansprechen. Keine Disclaimer.
@@ -176,8 +202,9 @@ Jeder einzelne Text höchstens {ki.MAX_WOERTER} Wörter. Nutze AUSSCHLIESSLICH d
 - Trend Long (Top 50 USA): {', '.join(longs)} | Trend Short: {', '.join(shorts)}
 - Marktumfeld: {emp.get('gesamt')}
 - Weltlage: {'; '.join(welt)}
-- Earnings-Termine: {', '.join(heute_termine)}
+- Earnings heute: {', '.join(heute_termine) or 'keine'}
 - Bilanz unserer letzten Tipps: {json.dumps(score, ensure_ascii=False)}
+- Geheimtipp-Kandidaten (kleinere Firmen und Nischen-Themen, die kaum einer auf dem Schirm hat): {json.dumps(ud_info, ensure_ascii=False)}
 - Schlagzeilen (nummeriert): {json.dumps([{"nr": i, "titel": n["titel"], "quelle": n.get("quelle")} for i, n in enumerate(news)], ensure_ascii=False)}
 Erlaubte Ticker für Tipps: {', '.join(erlaubt)}
 
@@ -191,7 +218,8 @@ Antworte NUR mit einem JSON-Objekt:
      "titel": "max. 50 Zeichen, catchy", "idee": "2 Sätze: das Setup", "katalysator": "1 Satz: was es bewegen kann",
      "risiko": "1 Satz: was dagegen spricht", "horizont": "Intraday|Swing (Tage)|Position (Wochen)", "conviction": 1-5,
      "quellen": [Nummern der passenden Schlagzeilen oder "K" für Kursdaten]}}],
- "agenda": [{{"zeit": "HH:MM", "was": "nur Termine aus den Daten oder feste Börsenzeiten (09:00 Xetra, 15:30 Wall Street, 22:00 US-Schluss)", "wichtig": 1-3}}],
+ "geheimtipps": [2 Ideen NUR aus den Geheimtipp-Kandidaten, gleiche Felder wie ein Tipp + "warum_geheim": "1 Satz: warum das kaum einer auf dem Schirm hat"],
+ "agenda": [{{"zeit": "HH:MM (nur Uhrzeit, kein Datum)", "was": "nur heutige Termine: feste Börsenzeiten (09:00 Xetra, 15:30 Wall Street, 22:00 US-Schluss) und die Earnings heute", "wichtig": 1-3}}],
  "gruesse": {{"morgen": "1 Satz", "mittag": "1 Satz", "nachmittag": "1 Satz", "abend": "1 Satz", "nacht": "1 Satz", "wochenende": "1 Satz"}}
    – motivierend, mit Bezug zur heutigen Marktlage, ohne Namen,
  "sprueche": ["6 kurze, motivierende Trader-Sprüche, gemischt Deutsch und Englisch, max. 80 Zeichen"],
@@ -201,23 +229,27 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
         try:
             d = ki.ask(prompt)
         except Exception as e:
+            res["status"] = "fehler"
             print(f"::warning::Desk-KI fehlgeschlagen – regelbasierte Tipps: {str(e)[:250]}")
     else:
+        res["status"] = "limit"
         print("Desk: Tageslimit erreicht – regelbasierte Tipps")
 
     if d:
         with ThreadPoolExecutor(6) as ex:
             tipps = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("tipps") or []) if isinstance(t, dict)][:7]) if t]
+            geheim = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("geheimtipps") or []) if isinstance(t, dict)
+                                                                          and str(t.get("ticker", "")).upper() in ud_set][:3]) if t]
         st = d.get("stimmung") or {}
         try:
             wert = max(0, min(100, int(st.get("wert") or 50)))
         except (TypeError, ValueError):
             wert = 50
-        res.update({"ki": True, "fp": fp, "gruss": T(d.get("gruss"), 500), "headline": T(d.get("headline"), 90),
+        res.update({"ki": True, "fp": fp, "status": "neu", "geheimtipps": geheim or geheim_regel(underdogs), "gruss": T(d.get("gruss"), 500), "headline": T(d.get("headline"), 90),
                     "stimmung": {"wert": wert, "label": T(st.get("label"), 30), "text": T(st.get("text"), 300)},
                     "fokus": [T(x, 120) for x in (d.get("fokus") or [])][:4], "tipps": tipps,
                     "agenda": [{"zeit": T(a.get("zeit"), 5), "was": T(a.get("was"), 110), "wichtig": a.get("wichtig") if isinstance(a.get("wichtig"), int) else 1}
-                               for a in (d.get("agenda") or []) if isinstance(a, dict)][:10],
+                               for a in (d.get("agenda") or []) if isinstance(a, dict) and re.fullmatch(r"\d{1,2}:\d{2}", str(a.get("zeit", "")).strip())][:10],
                     "rueckblick": T(d.get("rueckblick"), 300) if d.get("rueckblick") else None,
                     "gruesse": {k: T(v, 300) for k, v in (d.get("gruesse") or {}).items() if k in ("morgen", "mittag", "nachmittag", "abend", "nacht", "wochenende") and v},
                     "sprueche": [T(x, 100) for x in (d.get("sprueche") or []) if x][:8],
@@ -228,7 +260,7 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)", "quellen": ["K"]}) for p in picks]
         res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],
-                    "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan."})
+                    "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan.", "geheimtipps": geheim_regel(underdogs)})
     write(res, history)
 
 

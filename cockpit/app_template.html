@@ -700,8 +700,10 @@ function relatedWorld(e) {
     (w.betroffen?.branchen || []).some((b) => { b = b.toLowerCase(); return (sek && (b.includes(sek.split(" ")[0]) || sek.includes(b.split(" ")[0]))) || nm.includes(b.split(" ")[0]); }));
 }
 function tabOverview(e) {
-  const t = txt(e), s = SIG[e.ticker];
+  const t = txt(e), s = SIG[e.ticker], st = TX.status || {};
   return [
+    (st.limit || []).includes(e.ticker) ? limitNote("limit", "Für diesen Wert gibt es heute nur den Grundtext, weil sich seine Daten geändert haben.") : null,
+    (st.fehler || []).includes(e.ticker) ? limitNote("fehler", "Für diesen Wert gibt es heute nur den Grundtext.") : null,
     h("div", { class: "card" }, h("div", { class: "eyebrow" }, "Was ist das?"), h("p", { style: "margin-top:6px" }, T(t.was)),
       t.warum ? [h("div", { class: "eyebrow", style: "margin-top:12px" }, e.gruppe === "underdog" ? "Warum ein Geheimtipp?" : "Warum interessant?"), h("p", { style: "margin-top:6px" }, T(t.warum))] : null,
       spark(e), src(e.quellen?.kurs, (t.was?.ai || t.warum?.ai) ? "Texte: KI-Zusammenfassung" : null, `Stand ${e.quellen?.stand || ""}`)),
@@ -907,16 +909,16 @@ function greetNodes() {
 }
 function tickClocks() { const g = $("#greet"); if (g) g.replaceChildren(...greetNodes()); }
 setInterval(tickClocks, 30000);
-function callCard(t, idx, who, mine) {
+function callCard(t, idx, who, mine, geheim) {
   return h("div", { class: "tcard call tap" + (mine ? " mine" : ""), style: who ? "" : `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}`, onclick: () => openTip(t, who) },
     who ? h("div", { class: "who" }, whoLabel(who)) : null,
-    h("div", { class: "call-h" }, who ? null : h("span", { class: "rank" }, `#${idx + 1}`),
+    h("div", { class: "call-h" }, who ? null : h("span", { class: "rank" }, geheim ? "💎" : `#${idx + 1}`),
       h("div", { class: "grow" }, h("div", { class: "tk-m" }, tkShort(t.ticker)), h("div", { class: "nm" }, [t.name, t.region, t.horizont].filter(Boolean).join(" · "))),
       h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
     h("div", { class: "ctitle" }, t.titel),
     levels(t),
     h("div", { class: "emeta" }, conv(t.conviction || 3), sinceCall(t)),
-    who && t.warum_du ? h("p", { class: "why" }, t.warum_du) : h("p", { class: "why" }, t.idee));
+    who && t.warum_du ? h("p", { class: "why" }, t.warum_du) : h("p", { class: "why" }, (geheim && t.warum_geheim) || t.idee));
 }
 function openTip(t, who) {
   const e = ENT[t.ticker];
@@ -931,6 +933,7 @@ function openTip(t, who) {
     t.warum_du ? h("div", { class: "contra", style: "background:var(--accent-bg)" }, h("b", { style: "color:var(--accent)" }, `Warum für ${who}: `), t.warum_du) : null,
     h("div", { class: "tcard" }, h("div", { class: "eyebrow" }, "Setup"), h("p", { style: "margin-top:6px" }, t.idee),
       t.katalysator ? [h("div", { class: "eyebrow", style: "margin-top:12px" }, "Catalyst"), h("p", { style: "margin-top:6px" }, t.katalysator)] : null),
+    t.warum_geheim ? h("div", { class: "contra", style: "background:var(--accent-bg)" }, h("b", { style: "color:var(--accent)" }, "💎 Warum ein Geheimtipp: "), t.warum_geheim) : null,
     t.risiko ? h("div", { class: "contra" }, h("b", {}, "Was dagegen spricht: "), t.risiko) : null,
     h("div", { class: "stats" }, mini("Bewegung pro Tag", f(t.atr_pct, 1) + " %"), mini("Stop-Abstand", f(t.stop_abstand_pct, 1) + " %"),
       mini("Ziel-Abstand", f(t.ziel_pct, 1) + " %"), mini("Kurs in", t.waehrung || "—")),
@@ -962,8 +965,11 @@ function renderDesk() {
     h("div", { class: "tape", "aria-hidden": "true" }, h("div", { class: "in" }, ...tape, ...tape.map((n) => n.cloneNode(true)))),
     h("div", { class: "hello", id: "greet" }),
     DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
+    limitNote(DK.status, "Die Tipps heute sind regelbasiert erstellt (ohne neue KI-Texte)."),
     sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · antippen für Details`),
     ...(DK.tipps || []).map((t, i) => callCard(t, i)),
+    (DK.geheimtipps || []).length ? sec("💎 Geheimtipps des Tages", "kleine Werte, die kaum einer auf dem Schirm hat") : null,
+    ...(DK.geheimtipps || []).map((t, i) => callCard(t, i, null, false, true)),
     (DK.headline || DK.gruss || (DK.fokus || []).length) ? sec("Das ist heute wichtig") : null,
     DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
     DK.gruss ? h("p", { style: "font-size:.96rem" }, DK.gruss) : null,
@@ -986,6 +992,12 @@ function renderDesk() {
     h("div", { class: "src" }, `Tipps: ${DK.ki ? "KI (Claude) mit Websuche" : "regelbasiert"}, Stand ${DK.stand} · Kurse, Stops & Ziele: Yahoo Finance, eigene Berechnung`),
   ].filter(Boolean));
   tickClocks();
+}
+
+function limitNote(status, was) {
+  if (status === "limit") return h("div", { class: "stale" }, `⚠️ KI-Tageslimit erreicht: ${was} Die Zahlen und Kurse sind trotzdem aktuell – morgen früh geht es normal weiter.`);
+  if (status === "fehler") return h("div", { class: "stale" }, `⚠️ Die KI war beim letzten Update nicht erreichbar: ${was} Zahlen und Kurse sind aktuell.`);
+  return null;
 }
 
 /* ---------- PERSON ---------- */
@@ -1015,7 +1027,8 @@ function renderHeute() {
   $("#h-date").textContent = dL(new Date().toISOString());
   const emp = Object.fromEntries(rows("empfehlung").map((r) => [r.bereich, r]));
   $("#h-lage").replaceChildren(...(TX.tageslage ? [h("span", { class: "ai" }, "KI"), TX.tageslage] : [emp.gesamt?.text || "Die Tagesübersicht wird jeden Morgen um 05:00 Uhr erstellt."]));
-  $("#h-lage-src").replaceChildren(TX.tageslage ? `Zusammenfassung aus Nachrichten und Marktdaten · Stand ${TX.stand}` : "Quelle: Marktdaten Yahoo Finance & FRED");
+  $("#h-lage-src").replaceChildren(...[TX.tageslage ? `Zusammenfassung aus Nachrichten und Marktdaten · Stand ${TX.stand}` : "Quelle: Marktdaten Yahoo Finance & FRED",
+    limitNote((TX.status || {}).welt, "Tageslage und Weltlage sind heute nicht neu zusammengefasst.")].filter(Boolean));
   $("#h-vj").textContent = `Vorjahr = ${dS(VJ)}`;
   $("#h-zahlen").replaceChildren(...I.makro.filter((m) => !m.punkte).map(numCard));
   const W = TX.wichtigstes || [];
@@ -1049,7 +1062,14 @@ function renderMaerkte() {
   const key = { cap: (e) => -(e.boersenwert || 0) - (e.art === "thema" ? -1e15 : 0), "yoy-": (e) => -(e.vorjahr?.kurs_pct ?? -1e9), "yoy+": (e) => (e.vorjahr?.kurs_pct ?? 1e9),
     day: (e) => -Math.abs(e.tag_pct || 0), an: (e) => -(e.analysten?.positiv_pct ?? -1), az: (e) => e.name }[state.sort];
   L.sort((a, b) => { const x = key(a), y = key(b); return typeof x === "string" ? x.localeCompare(y) : x - y; });
-  $("#m-list").replaceChildren(...(L.length ? L.map(entCard) : [h("div", { class: "card empty" }, "Kein Treffer.")]),
+  const nLim = ((TX.status || {}).limit || []).filter((t) => L.some((e) => e.ticker === t)).length;
+  const gt = state.group === "underdog" && DK ? (DK.geheimtipps || []) : [];
+  $("#m-list").replaceChildren(...[
+    nLim ? limitNote("limit", `${nLim} ${nLim === 1 ? "Wert zeigt" : "Werte zeigen"} heute Grundtexte statt neuer KI-Texte.`) : null,
+    gt.length ? h("div", { class: "card tap", style: "border-color:var(--amber);background:var(--amber-bg)", onclick: () => showTab("desk") },
+      h("div", { class: "emeta" }, h("b", { style: "color:var(--fg)" }, "💎 Geheimtipps des Tages"), h("span", { class: "chev" }, "›")),
+      h("p", { class: "note", style: "margin-top:4px;color:var(--fg)" }, gt.map((t) => `${t.name} (${t.ticker})`).join(" · ") + " – mit Stop & Ziel in „Meine Tipps“")) : null,
+    ...(L.length ? L.map(entCard) : [h("div", { class: "card empty" }, "Kein Treffer.")])].filter(Boolean),
     h("div", { class: "src" }, `Quellen: Yahoo Finance (Kurse, Analysten), SEC (Umsatz/Gewinn), Texte: KI-Zusammenfassung · Stand ${I.stand}`));
 }
 $$("#m-group button").forEach((b) => b.addEventListener("click", () => { state.group = b.dataset.g; renderMaerkte(); }));
@@ -1061,7 +1081,7 @@ $("#m-sort").addEventListener("change", (e) => { state.sort = e.target.value; re
 function renderWelt() {
   const W = TX.weltlage || [];
   $("#w-lead").replaceChildren(...(TX.tageslage ? [h("span", { class: "ai" }, "KI"), TX.tageslage] : ["Konjunktur, Zinsen, Inflation und aktuelle Krisen – kompakt erklärt."]));
-  $("#w-lead-src").replaceChildren(TX.tageslage ? `Zusammenfassung · Stand ${TX.stand}` : "");
+  $("#w-lead-src").replaceChildren(...[TX.tageslage ? `Zusammenfassung · Stand ${TX.stand}` : "", limitNote((TX.status || {}).welt, "Die Weltlage ist heute nicht neu zusammengefasst.")].filter(Boolean));
   $("#w-vj").textContent = `Vorjahr = gleicher Monat ${new Date(VJ).getFullYear()}`;
   $("#w-zahlen").replaceChildren(...I.makro.filter((m) => m.punkte || ["CL=F", "GC=F", "EURUSD=X", "^VIX"].includes(m.id)).map(numCard));
   const cats = [...new Set(W.map((w) => w.kategorie))];
@@ -1261,7 +1281,7 @@ $("#sort").addEventListener("change", (e) => { state.tsort = e.target.value; ren
 $$("#sig-filter button").forEach((b) => b.addEventListener("click", () => { state.filter = b.dataset.f; renderListe(); }));
 function calcItems() {
   const out = [...rows("picks")];
-  if (DK) [...(DK.tipps || []), ...Object.values(DK.persoenlich || {})].forEach((t) => { if (!out.some((p) => p.ticker === t.ticker)) out.push(t); });
+  if (DK) [...(DK.tipps || []), ...(DK.geheimtipps || []), ...Object.values(DK.persoenlich || {})].forEach((t) => { if (!out.some((p) => p.ticker === t.ticker)) out.push(t); });
   return out;
 }
 function renderCalc() {
@@ -1290,7 +1310,7 @@ $$("#lev-seg button").forEach((b) => b.addEventListener("click", () => { state.l
 const REPO = "kzr5wwhnyt-oss/markt-cockpit";
 const BUILT_AT = (() => { const m = BUILT.match(/(\d+)\.(\d+)\.(\d+), (\d+):(\d+)/); return m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5]) : new Date(0); })();
 const live = { stand: BUILT_AT, last: 0 };
-const allTips = () => DK ? [...(DK.tipps || []), ...Object.values(DK.persoenlich || {})] : [];
+const allTips = () => DK ? [...(DK.tipps || []), ...(DK.geheimtipps || []), ...Object.values(DK.persoenlich || {})] : [];
 const PREV = {};
 const notePrev = (t, k, pct) => { if (isNum(k) && isNum(pct) && !(t in PREV)) PREV[t] = k / (1 + pct / 100); };
 I.entities.forEach((e) => notePrev(e.ticker, e.kurs, e.tag_pct));
@@ -1364,6 +1384,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- HILFE ---------- */
 const HELP = [["👤", "Dein Name oben rechts", "Damit die App dich mit Namen begrüßt. Antippen zum Wechseln. Alle Inhalte sind für alle gleich."], ["🔥", "Meine Tipps", "Deine Trade-Ideen für heute. ▲ LONG = auf steigende Kurse, ▼ SHORT = auf fallende Kurse. Jede Idee mit Stop (Notbremse) und Ziel."],
   ["🏠", "Heute", "Die wichtigsten Nachrichten und Zahlen des Tages – jeweils mit Vergleich zum Vorjahr."],
+  ["💎", "Geheimtipps", "Kleine Werte, die kaum einer auf dem Schirm hat: täglich 2 neue in „Meine Tipps“, alle im Reiter „Aktien“ unter „Geheimtipps“."],
   ["🏢", "Aktien", "Alle Firmen und Themen. Oben umschalten: Big Player oder Geheimtipps. Antippen zeigt Prognose, Experten und Vorjahr."],
   ["🌍", "Welt", "Zinsen, Inflation, Krisen und Kriege – kurz erklärt, mit wer betroffen ist."],
   ["📊", "Vergleich", "Mehrere Werte nebeneinander: heute gegen genau ein Jahr vorher."],
