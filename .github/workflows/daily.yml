@@ -4,6 +4,8 @@ on:
     - cron: "15 3 * * *"   # 04:15 Winter / 05:15 Sommer (deutsche Zeit)
     - cron: "15 5 * * *"   # Nachholtermin, falls der erste ausfällt
   workflow_dispatch:
+  push:
+    paths: [".github/workflows/daily.yml", "cockpit/run_cloud.sh"]
 permissions:
   contents: write
 concurrency:
