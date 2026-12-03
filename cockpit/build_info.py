@@ -147,7 +147,9 @@ def macro_rows():
         try:
             if sid == "CPI_YOY":
                 cpi = fred("CPIAUCSL", "2022-01-01")
-                s = (cpi / cpi.shift(12) - 1).dropna() * 100
+                # Vorjahresmonat per Datum, nicht per Zeile: fehlt ein Monat (z. B. Okt. 2025), wäre shift(12) ein 13-Monats-Vergleich
+                vj = cpi.reindex(cpi.index - pd.DateOffset(years=1)).to_numpy()
+                s = (cpi / vj - 1).dropna() * 100
                 src = "FRED (CPIAUCSL), US Bureau of Labor Statistics"
             else:
                 s = fred(sid)
@@ -157,6 +159,9 @@ def macro_rows():
             continue
         d0, v0 = s.index[-1], s.iloc[-1]
         d1, v1 = at_or_before(s, d0 - pd.DateOffset(years=1))
+        if d1 is not None and (d1.year, d1.month) != ((d0 - pd.DateOffset(years=1)).year, (d0 - pd.DateOffset(years=1)).month):
+            luecke = (d0 - pd.DateOffset(years=1)).strftime("%m/%Y")
+            expl = f"{expl} Für {luecke} gibt es keinen offiziellen Wert – Vergleich mit dem letzten Monat davor."
         rows.append({"id": sid, "name": name, "einheit": unit, "erklaerung": expl, "wert": v0, "datum": d0,
                      "tag_pct": None, "vorjahr_wert": v1, "vorjahr_datum": d1,
                      "diff": (v0 - v1) if v1 is not None else None, "diff_pct": None,

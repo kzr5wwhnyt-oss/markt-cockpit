@@ -36,7 +36,7 @@ tick.update(e["ticker"] for e in info.get("entities", []))
 tick.update(m["id"] for m in info.get("makro", []) if "Yahoo" in str(m.get("quelle")))
 desk = data.get("desk") or {}
 tick.update(b["ticker"] for b in desk.get("board", []))
-tick.update(x["ticker"] for x in desk.get("tipps", []) + list((desk.get("persoenlich") or {}).values()))
+tick.update(x["ticker"] for x in desk.get("tipps", []) + desk.get("geheimtipps", []) + list((desk.get("persoenlich") or {}).values()))
 tick.update(x["ticker"] for x in data["signale"] + data["picks"])
 with open(os.path.join(SITE, "tickers.json"), "w", encoding="utf-8") as f:
     json.dump(sorted(tick), f)
@@ -64,10 +64,13 @@ self.addEventListener("install", (e) => {{ self.skipWaiting(); }});
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) =>
   Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {{
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  const shell = e.request.mode === "navigate" || /\\.(png|webmanifest)$/.test(u.pathname);
   e.respondWith(fetch(e.request, {{ cache: "no-store" }}).then((r) => {{
-    const copy = r.clone(); caches.open(C).then((c) => c.put(e.request, copy)); return r;
-  }}).catch(() => caches.match(e.request).then((r) => r || caches.match("./"))));
+    if (shell && r.ok) {{ const copy = r.clone(); caches.open(C).then((c) => c.put(e.request.mode === "navigate" ? "./" : e.request, copy)); }}
+    return r;
+  }}).catch(() => caches.match(e.request.mode === "navigate" ? "./" : e.request).then((r) => r || caches.match("./"))));
 }});
 """
 with open(os.path.join(SITE, "sw.js"), "w", encoding="utf-8") as f:

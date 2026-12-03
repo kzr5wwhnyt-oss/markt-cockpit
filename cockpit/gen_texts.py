@@ -4,7 +4,7 @@
 Unveränderte Daten → letzter Text bleibt. Über dem Tageslimit oder bei Fehlern → Grundtexte aus info.json.
 Schreibt out/texte.json.
 """
-import json, os
+import json, os, re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
@@ -37,15 +37,24 @@ def welt_fp():
 
 
 def world():
-    makro = [{k: m.get(k) for k in ("name", "wert", "einheit", "datum", "vorjahr_wert", "vorjahr_datum", "diff_pct")} for m in info["makro"]]
+    makro = []
+    for m in info["makro"]:
+        x = {k: (round(m[k], 2) if isinstance(m.get(k), float) else m.get(k)) for k in ("name", "wert", "einheit", "datum", "vorjahr_wert", "vorjahr_datum", "diff_pct")}
+        if m.get("tag_pct") is not None and m.get("wert"):
+            x["heute_pct"] = round(m["tag_pct"], 2)
+            x["heute_diff"] = round(m["wert"] - m["wert"] / (1 + m["tag_pct"] / 100), 2)  # Veränderung zum Vortag in der Einheit des Werts
+        makro.append(x)
     tickers = sorted({e["ticker"] for e in info["entities"]})
     prompt = f"""Heute ist der {STAND}. Du schreibst für eine Info-App über Wirtschaft und Börse – für Laien, in einfachem Deutsch
 (kurze Sätze, Fachbegriffe sofort erklären, keine Disclaimer). Jeder einzelne Text höchstens {ki.MAX_WOERTER} Wörter.
 
 Nutze AUSSCHLIESSLICH diese Kennzahlen (Wert heute und genau ein Jahr vorher) und diese nummerierten Schlagzeilen. Erfinde nichts,
 nimm nur Themen auf, die in den Schlagzeilen oder Kennzahlen vorkommen.
+Regeln für Zahlen: Was HEUTE passiert ist (gestiegen/gefallen, um wie viel), steht in "heute_pct" (Prozent) und "heute_diff"
+(in der Einheit des Werts) – übernimm diese Zahlen gerundet und genau mit dieser Richtung. Schlagzeilen können einige Stunden älter sein
+und eine andere Richtung zeigen; dann gilt die Kennzahl. Gib als Quelle nur Schlagzeilen an, die deine Aussage stützen, nie widersprechende.
 Kennzahlen: {json.dumps(makro, ensure_ascii=False)}
-Schlagzeilen: {json.dumps([{"nr": i, "titel": n["titel"], "quelle": n.get("quelle"), "datum": str(n.get("datum"))[:10]} for i, n in enumerate(NEWS)], ensure_ascii=False)}
+Schlagzeilen: {json.dumps([{"nr": i, "titel": n["titel"], "quelle": n.get("quelle"), "datum": str(n.get("datum"))[:16]} for i, n in enumerate(NEWS)], ensure_ascii=False)}
 
 Antworte NUR mit einem JSON-Objekt, ohne weiteren Text:
 {{
@@ -116,13 +125,14 @@ def entity_batch(batch, weltthemen):
 keine Kauf-/Verkaufsempfehlung, keine Disclaimer). Nutze NUR die folgenden Daten und Schlagzeilen, erfinde keine Zahlen.
 Jeder Text höchstens {ki.MAX_WOERTER} Wörter.
 "vorjahr" vergleicht heute mit genau einem Jahr vorher (Kurs, Umsatz und Gewinn der letzten 12 Monate).
+Nenne NIE den heutigen Kurs oder Börsenwert als Zahl (die App zeigt sie live; feste Zahlen würden veralten) – Kursveränderungen nur in Prozent.
 Aktuelle Weltthemen: {json.dumps(weltthemen, ensure_ascii=False)}
 Daten: {json.dumps(batch, ensure_ascii=False)}
 
 Antworte NUR mit JSON: {{"TICKER": {{
  "was": "1 Satz: Was macht die Firma / was ist das Thema – so, dass es jeder versteht",
  "warum": "1–2 Sätze: Warum ist das gerade interessant (bei Geheimtipps: warum es nicht jeder auf dem Schirm hat)",
- "fakten": ["3 bis 4 kurze Fakten (je max. 70 Zeichen) mit Zahlen aus den Daten"],
+ "fakten": ["3 bis 4 kurze Fakten (je max. 70 Zeichen) mit Zahlen aus den Daten – nicht Kurs oder Börsenwert"],
  "vorjahr": "1–2 Sätze: Was hat sich seit einem Jahr am meisten verändert und warum",
  "experten": "1–2 Sätze: Was erwarten Analysten und wie einig sind sie (nur wenn Analystendaten vorhanden, sonst null)",
  "prognose": "1–2 Sätze: Was wird für dieses/nächstes Jahr erwartet – sonst null",
@@ -134,7 +144,18 @@ Antworte NUR mit JSON: {{"TICKER": {{
         if isinstance(x, dict):
             out[t] = {k: T(x.get(k), 600) if x.get(k) else None for k in ("was", "warum", "vorjahr", "experten", "prognose", "weltlage")}
             out[t]["fakten"] = [T(f, 90) for f in (x.get("fakten") or [])][:4]
-    return out
+    return {t: bereinigen(x) for t, x in out.items()}
+
+
+FEST_KURS = re.compile(r"^\s*(Kurs|Aktienkurs|Börsenwert|Marktwert|Preis)\b[^:]*:", re.I)
+OHNE_DATEN = re.compile(r"keine (aktuellen )?schlagzeilen", re.I)
+
+
+def bereinigen(x):
+    """Feste Tageskurse/Börsenwerte und Platzhalter-Fakten entfernen: Die App zeigt Kurse live, gespeicherte Texte würden veralten."""
+    if isinstance(x, dict) and isinstance(x.get("fakten"), list):
+        x = dict(x, fakten=[f for f in x["fakten"] if f and not FEST_KURS.match(f) and not OHNE_DATEN.search(f)])
+    return x
 
 
 def main():
@@ -179,7 +200,7 @@ def main():
         if isinstance(alt, str) or (alt is None and seed and old_e.get(t)):
             alt = {"kern": k, "news": n, "datum": heute}
         if alt and old_e.get(t) and alt.get("kern") == k:
-            res["entities"][t], res["fp"]["entities"][t] = old_e[t], alt
+            res["entities"][t], res["fp"]["entities"][t] = bereinigen(old_e[t]), alt
             behalten += 1
             if alt.get("news") != n:
                 auffrischen.append((e, k, n, alt.get("datum", "")))

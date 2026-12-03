@@ -4,7 +4,7 @@ Holt Makro- (FRED), Kurs-/Bewertungs- (yfinance), SEC- (edgartools) und News-Dat
 (GoogleNews, Fallback Yahoo) und schreibt pro Datensatz eine JSON-Datei {rows, meta}
 nach ./out/. Die Empfehlungstexte entstehen regelbasiert aus den Zahlen (siehe unten).
 """
-import io, json, math, os, ssl, sys, warnings
+import io, json, math, os, re, ssl, sys, warnings
 from datetime import datetime, timezone
 
 import certifi
@@ -77,6 +77,7 @@ def at_or_before(s, ts):
 
 
 m3 = TODAY - pd.DateOffset(months=3)
+ff6 = at_or_before(ff, ff.index[-1] - pd.DateOffset(months=6))  # Leitzins vor 6 Monaten (per Datum, nicht per Zeile)
 m1 = TODAY - pd.DateOffset(months=1)
 spx50, spx200 = spx.rolling(50).mean(), spx.rolling(200).mean()
 
@@ -91,8 +92,8 @@ markt = [
      "veraenderung": vix.iloc[-1] - vix.loc[m3:].mean(), "vergleich": "vs. Ø 3 Monate", "change_unit": "Pkt",
      "gut_fuer": "short" if vix.iloc[-1] > vix.loc[m3:].mean() else "long", "stand": vix.index[-1]},
     {"id": "fedfunds", "kennzahl": "Leitzins (Fed Funds)", "wert": ff.iloc[-1], "einheit": "%",
-     "veraenderung": (ff.iloc[-1] - ff.iloc[-7]) * 100, "vergleich": "6 Monate", "change_unit": "bp",
-     "gut_fuer": "short" if ff.iloc[-1] > ff.iloc[-7] else "long", "stand": ff.index[-1]},
+     "veraenderung": (ff.iloc[-1] - ff6) * 100, "vergleich": "6 Monate", "change_unit": "bp",
+     "gut_fuer": "short" if ff.iloc[-1] > ff6 else "long", "stand": ff.index[-1]},
     {"id": "dgs10", "kennzahl": "10J-Rendite", "wert": dgs10.iloc[-1], "einheit": "%",
      "veraenderung": (dgs10.iloc[-1] - at_or_before(dgs10, m3)) * 100, "vergleich": "3 Monate", "change_unit": "bp",
      "gut_fuer": "short" if dgs10.iloc[-1] > at_or_before(dgs10, m3) else "long", "stand": dgs10.index[-1]},
@@ -108,7 +109,7 @@ signals = {
     "S&P 500 3M-Trend positiv": spx.iloc[-1] > at_or_before(spx, m3),
     "VIX unter 20": vix.iloc[-1] < 20,
     "10J-Rendite fällt (3M)": dgs10.iloc[-1] < at_or_before(dgs10, m3),
-    "Leitzins sinkt (6M)": ff.iloc[-1] < ff.iloc[-7],
+    "Leitzins sinkt (6M)": ff.iloc[-1] < ff6,
 }
 regime_pts = sum(1 if v else -1 for v in signals.values())
 regime = ("Long-freundlich" if regime_pts >= 3 else "eher Long-freundlich" if regime_pts >= 1
@@ -200,6 +201,22 @@ def quarters(f, concepts):
     return pd.Series(q).sort_index()
 
 
+def kurzname(n):
+    """„Walt Disney Company (The)“ → „Walt Disney“: Rechtsform-Zusätze aus Yahoo-Namen entfernen."""
+    n = re.sub(r",?\s+(Inc\.?|Corporation|Corp\.?|Incorporated|Company|Co\.|Ltd\.?|plc|N\.V\.|Holdings?|Group|\(The\)|Class [A-C]|New)(?=\s|$|,)", "", str(n or ""))
+    n = re.sub(r"\s+(and|&)$", "", re.sub(r"\s+", " ", n).strip(" ,"))
+    return n or str(n)
+
+
+def vorjahresquartal(rev):
+    """Umsatz des letzten Quartals vs. gleiches Quartal ein Jahr davor – per Datum (fehlt ein Quartal, wäre iloc[-5] falsch)."""
+    if len(rev) < 2:
+        return np.nan
+    last = rev.index[-1]
+    vj = [d for d in rev.index if 340 <= (last - d).days <= 390]
+    return (rev.iloc[-1] / rev[vj[-1]] - 1) * 100 if vj and rev[vj[-1]] else np.nan
+
+
 def fundamentals(t):
     out = {}
     try:
@@ -209,7 +226,7 @@ def fundamentals(t):
         ttm = lambda s: s.iloc[-4:].sum() if len(s) >= 4 else np.nan
         out.update({
             "quartal": rev.index[-1] if len(rev) else None,
-            "umsatz_yoy": (rev.iloc[-1] / rev.iloc[-5] - 1) * 100 if len(rev) >= 5 else np.nan,
+            "umsatz_yoy": vorjahresquartal(rev),
             "gewinn_ttm_mrd": ttm(ni) / 1e9, "fcf_ttm_mrd": (ttm(ocf) - ttm(capex)) / 1e9,
         })
         fil = c.get_filings(form="4").filter(date=f"{(TODAY - pd.Timedelta(days=90)).date()}:")
@@ -265,9 +282,9 @@ def build_pick(r, side):
         elif r.val_rel > 1: pts += 1
         else: pts -= 1; contra.append(f"Bewertung nur {de(r.val_rel, 1)}x Sektor – nicht mehr teuer")
         if (pd.notna(ni) and ni < 0) or (pd.notna(fcf) and fcf < 0):
-            pts += 2; pro.append(f"schwache Substanz (Gewinn TTM {de(ni, 1)} Mrd, FCF TTM {de(fcf, 1)} Mrd USD)")
-        if pd.notna(g) and g < 5: pts += 1; pro.append(f"Umsatz nur {fmt(g)} % ggü. Vorjahr")
-        if pd.notna(g) and g > 25: pts -= 2; contra.append(f"Umsatz wächst {fmt(g, 0)} % – Fundament stark")
+            pts += 2; pro.append(f"schwache Substanz (Gewinn 12 Monate {de(ni, 1)} Mrd, Free Cashflow 12 Monate {de(fcf, 1)} Mrd USD)")
+        if pd.notna(g) and g < 5: pts += 1; pro.append(f"Quartalsumsatz nur {fmt(g)} % ggü. Vorjahresquartal")
+        if pd.notna(g) and g > 25: pts -= 2; contra.append(f"Quartalsumsatz wächst {fmt(g, 0)} % ggü. Vorjahresquartal – Fundament stark")
         if sells > 10 and buys == 0: pts += 1; pro.append(f"Insider verkauften {sells:,.0f} Mio USD (90 T.)".replace(",", "."))
         if buys > 1: pts -= 1; contra.append(f"Insider kaufen ({de(buys, 1)} Mio USD)")
         if r.rsi14 < 30: pts -= 1; contra.append(f"überverkauft (RSI {de(r.rsi14, 0)}) – Erholung wahrscheinlich")
@@ -279,7 +296,7 @@ def build_pick(r, side):
         elif r.val_rel < 1.3: pts += 1
         else: pts -= 1; contra.append(f"teuer: {de(r.val_rel, 1)}x Sektor-Median")
         if pd.notna(g) and g > 10 and pd.notna(fcf) and fcf > 0:
-            pts += 2; pro.append(f"Umsatz {fmt(g, 0)} % ggü. Vorjahr, FCF TTM {de(fcf, 1)} Mrd USD")
+            pts += 2; pro.append(f"Quartalsumsatz {fmt(g, 0)} % ggü. Vorjahresquartal, Free Cashflow 12 Monate {de(fcf, 1)} Mrd USD")
         if pd.notna(ni) and ni < 0: pts -= 2; contra.append("Verlust über 12 Monate")
         if buys > 1: pts += 1; pro.append(f"Insider kaufen ({de(buys, 1)} Mio USD)")
         if sells > 50: pts -= 1; contra.append(f"hohe Insider-Verkäufe ({sells:,.0f} Mio USD)".replace(",", "."))
@@ -292,7 +309,7 @@ def build_pick(r, side):
         contra.append("Trendwende des Gesamtmarkts" if side == "short" else "Rückschlag des Gesamtmarkts")
     score = int(max(1, min(10, pts)))
     richtung = "fallen" if side == "short" else "steigen"
-    these = f"{r['name']} ({r.ticker}) dürfte weiter {richtung}: " + "; ".join(pro) + "."
+    these = f"{kurzname(r['name'])} ({r.ticker}) dürfte weiter {richtung}: " + "; ".join(pro) + "."
     return {"seite": side, "ticker": r.ticker, "name": r["name"], "sektor": r.sector, "kurs": r.price,
             "score": score, "these": these, "gegenargument": contra[0], "weitere_risiken": " · ".join(contra[1:]),
             "stop_atr": stop, "stop_struktur": struct, "stop_abstand_pct": abs(stop / r.price - 1) * 100,
@@ -332,8 +349,8 @@ def pick_text(p, side):
 
 n_markt_long = sum(1 for v in signals.values() if v)
 NEG = {"S&P 500 über 200-Tage-Linie": "S&P unter 200-Tage-Linie", "S&P 500 über 50-Tage-Linie": "S&P unter 50-Tage-Linie",
-       "S&P 500 3M-Trend positiv": "3-Monats-Trend negativ", "VIX unter 20": "VIX über 20",
-       "10J-Rendite fällt (3M)": "Zinsen steigen", "Leitzins sinkt (6M)": "Leitzins steigt"}
+       "S&P 500 3M-Trend positiv": "3-Monats-Trend negativ", "VIX unter 20": "VIX bei 20 oder höher",
+       "10J-Rendite fällt (3M)": "10J-Zinsen nicht gefallen", "Leitzins sinkt (6M)": "Leitzins nicht gesenkt"}
 gruende = [k for k, v in signals.items() if v] if regime_pts >= 1 else [NEG[k] for k, v in signals.items() if not v]
 seite, n_seite = ("Long", n_markt_long) if regime_pts >= 1 else ("Short", len(signals) - n_markt_long)
 lead = f"Das Umfeld ist {regime}: {n_seite} von {len(signals)} Markt-Signalen sprechen für {seite} ({', '.join(gruende)}). "
