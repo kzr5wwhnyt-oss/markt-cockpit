@@ -23,3 +23,4 @@ git add -A
 git commit -qm "Morgen-Update $DAY" || echo "nichts Neues"
 for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin main && exit 0; sleep 10; done
 exit 1
+# Testlauf mit Claude-Schlüssel 2026-12-03
