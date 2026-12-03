@@ -330,10 +330,22 @@ def pick_text(p, side):
             f"heute eher beobachten als handeln.")
 
 
-if regime_pts >= 1:
-    lead = f"Das Umfeld ist {regime} ({n_long} Long- vs. {n_short} Short-Signale unter den 50 größten Werten)."
+n_markt_long = sum(1 for v in signals.values() if v)
+NEG = {"S&P 500 über 200-Tage-Linie": "S&P unter 200-Tage-Linie", "S&P 500 über 50-Tage-Linie": "S&P unter 50-Tage-Linie",
+       "S&P 500 3M-Trend positiv": "3-Monats-Trend negativ", "VIX unter 20": "VIX über 20",
+       "10J-Rendite fällt (3M)": "Zinsen steigen", "Leitzins sinkt (6M)": "Leitzins steigt"}
+gruende = [k for k, v in signals.items() if v] if regime_pts >= 1 else [NEG[k] for k, v in signals.items() if not v]
+seite, n_seite = ("Long", n_markt_long) if regime_pts >= 1 else ("Short", len(signals) - n_markt_long)
+lead = f"Das Umfeld ist {regime}: {n_seite} von {len(signals)} Markt-Signalen sprechen für {seite} ({', '.join(gruende)}). "
+aktien_long = n_long >= n_short
+if aktien_long == (regime_pts >= 1):
+    lead += f"Die Einzelwerte bestätigen das: {n_long} der 50 größten Aktien im Aufwärts-, {n_short} im Abwärtstrend."
 else:
-    lead = f"Das Umfeld ist {regime} ({n_short} Short- vs. {n_long} Long-Signale unter den 50 größten Werten)."
+    lead += (f"Bei den Einzelwerten sieht es anders aus: {n_long} der 50 größten Aktien sind noch im Aufwärts-, "
+             f"nur {n_short} im Abwärtstrend – gemischtes Bild, also nur ausgewählte "
+             f"{'Longs' if regime_pts >= 1 else 'Shorts bei schwachen Einzelwerten'}.")
+    if aktien_long:
+        lead = lead.replace("nur ausgewählte Shorts bei schwachen Einzelwerten.", "Shorts nur bei schwachen Einzelwerten, Longs nur bei klaren Aufwärtstrends.")
 max_atr = max([p["atr_pct"] for p in picks], default=3)
 empfehlung = [
     {"bereich": "gesamt", "text": lead, "regime": regime, "regime_punkte": regime_pts,
