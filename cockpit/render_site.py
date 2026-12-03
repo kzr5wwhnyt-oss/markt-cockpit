@@ -1,0 +1,90 @@
+"""Baut die Handy-App (PWA) nach site/: index.html mit eingebetteten Daten, Manifest, Service Worker, Icons."""
+import json, os
+from datetime import datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = os.getenv("COCKPIT_SITE") or os.path.join(HERE, "site")
+os.makedirs(SITE, exist_ok=True)
+NAMES = ["markt", "regime", "spx", "signale", "picks", "empfehlung", "news", "termine"]
+
+data = {}
+for n in NAMES:
+    with open(os.path.join(HERE, "out", f"{n}.json"), encoding="utf-8") as f:
+        data[n] = json.load(f)["rows"]
+for n in ("info", "texte", "desk"):  # Info-Teil (build_info.py) und KI-Texte (gen_texts.py), falls vorhanden
+    p = os.path.join(HERE, "out", f"{n}.json")
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            data[n] = json.load(f)
+for e in data.get("info", {}).get("entities", []):
+    e.pop("beschreibung_en", None)  # nur für die Texterzeugung nötig
+
+now = datetime.now()
+built = now.strftime("%d.%m.%Y, %H:%M")
+tpl = open(os.path.join(HERE, "app_template.html"), encoding="utf-8").read()
+payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+html = tpl.replace("/*__DATA__*/{}", payload).replace("/*__BUILT__*/", built)
+with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
+    f.write(html)
+
+# Kürzel-Liste für die Live-Kurse (GitHub Action) und Versionsnummer für den Aktualisieren-Knopf
+tick = set()
+info = data.get("info", {})
+tick.update(e["ticker"] for e in info.get("entities", []))
+tick.update(m["id"] for m in info.get("makro", []) if "Yahoo" in str(m.get("quelle")))
+desk = data.get("desk") or {}
+tick.update(b["ticker"] for b in desk.get("board", []))
+tick.update(x["ticker"] for x in desk.get("tipps", []) + list((desk.get("persoenlich") or {}).values()))
+tick.update(x["ticker"] for x in data["signale"] + data["picks"])
+with open(os.path.join(SITE, "tickers.json"), "w", encoding="utf-8") as f:
+    json.dump(sorted(tick), f)
+with open(os.path.join(SITE, "version.json"), "w", encoding="utf-8") as f:
+    json.dump({"built": built}, f)
+
+manifest = {
+    "name": "Markt-Cockpit: Long & Short", "short_name": "Cockpit", "lang": "de",
+    "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+    "background_color": "#f6f3ee", "theme_color": "#f6f3ee",
+    "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+              {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+              {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+}
+with open(os.path.join(SITE, "manifest.webmanifest"), "w", encoding="utf-8") as f:
+    json.dump(manifest, f, ensure_ascii=False, indent=1)
+
+# Service Worker: immer zuerst Netz (frische Daten), offline die letzte Version
+sw = f"""const C = "cockpit-{now:%Y%m%d%H%M}";
+self.addEventListener("install", (e) => {{ self.skipWaiting(); }});
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) =>
+  Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", (e) => {{
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request, {{ cache: "no-store" }}).then((r) => {{
+    const copy = r.clone(); caches.open(C).then((c) => c.put(e.request, copy)); return r;
+  }}).catch(() => caches.match(e.request).then((r) => r || caches.match("./"))));
+}});
+"""
+with open(os.path.join(SITE, "sw.js"), "w", encoding="utf-8") as f:
+    f.write(sw)
+
+# Icons (nur einmal erzeugen)
+if not os.path.exists(os.path.join(SITE, "icon-512.png")):
+    from PIL import Image, ImageDraw
+    S = 1024
+    img = Image.new("RGB", (S, S), "#1c1b19")
+    d = ImageDraw.Draw(img)
+    for y in range(S):  # sanfter Verlauf
+        t = y / S
+        d.line([(0, y), (S, y)], fill=(int(30 + 8 * t), int(29 + 4 * t), int(27 + 2 * t)))
+    green, red = (76, 196, 137), (240, 103, 90)
+    w = 120
+    candles = [(250, 560, 760, 470, 800, red), (450, 380, 620, 300, 680, green), (650, 250, 470, 190, 520, green)]
+    for x, top, bot, wt, wb, col in candles:
+        d.line([(x, wt), (x, wb)], fill=col, width=18)
+        d.rounded_rectangle([x - w // 2, top, x + w // 2, bot], radius=22, fill=col)
+    d.line([(180, 820), (420, 640), (580, 700), (850, 330)], fill=(124, 156, 245), width=34, joint="curve")
+    for size in (512, 192, 180):
+        img.resize((size, size), Image.LANCZOS).save(os.path.join(SITE, f"icon-{size}.png"))
+
+open(os.path.join(SITE, ".nojekyll"), "w").close()
+print("site/ gebaut:", built, f"{len(html) // 1024} KB")

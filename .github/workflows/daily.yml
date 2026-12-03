@@ -1,0 +1,28 @@
+name: Morgen-Update
+on:
+  schedule:
+    - cron: "15 3 * * *"   # 04:15 Winter / 05:15 Sommer (deutsche Zeit)
+    - cron: "15 5 * * *"   # Nachholtermin, falls der erste ausfällt
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Europe/Berlin
+      COCKPIT_SITE: ${{ github.workspace }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      PYTHONWARNINGS: ignore
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r cockpit/requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: bash cockpit/run_cloud.sh
