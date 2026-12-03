@@ -994,6 +994,13 @@ function renderDesk() {
   tickClocks();
 }
 
+function openGeheim() {
+  const gt = DK ? DK.geheimtipps || [] : [];
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "💎 Geheimtipps des Tages"),
+    h("p", { class: "note" }, "Kleine Werte, die kaum einer auf dem Schirm hat – mit Kurs, Stop und Ziel. Antippen für alle Details."),
+    ...(gt.length ? gt.map((t, i) => callCard(t, i, null, false, true)) : [h("div", { class: "card empty" }, "Heute keine Geheimtipps.")]),
+    h("div", { class: "src" }, `Stand ${DK ? DK.stand : ""} · Kurse, Stops & Ziele: Yahoo Finance, eigene Berechnung`)]);
+}
 function limitNote(status, was) {
   if (status === "limit") return h("div", { class: "stale" }, `⚠️ KI-Tageslimit erreicht: ${was} Die Zahlen und Kurse sind trotzdem aktuell – morgen früh geht es normal weiter.`);
   if (status === "fehler") return h("div", { class: "stale" }, `⚠️ Die KI war beim letzten Update nicht erreichbar: ${was} Zahlen und Kurse sind aktuell.`);
@@ -1066,7 +1073,7 @@ function renderMaerkte() {
   const gt = state.group === "underdog" && DK ? (DK.geheimtipps || []) : [];
   $("#m-list").replaceChildren(...[
     nLim ? limitNote("limit", `${nLim} ${nLim === 1 ? "Wert zeigt" : "Werte zeigen"} heute Grundtexte statt neuer KI-Texte.`) : null,
-    gt.length ? h("div", { class: "card tap", style: "border-color:var(--amber);background:var(--amber-bg)", onclick: () => showTab("desk") },
+    gt.length ? h("div", { class: "card tap", style: "border-color:var(--amber);background:var(--amber-bg)", onclick: openGeheim },
       h("div", { class: "emeta" }, h("b", { style: "color:var(--fg)" }, "💎 Geheimtipps des Tages"), h("span", { class: "chev" }, "›")),
       h("p", { class: "note", style: "margin-top:4px;color:var(--fg)" }, gt.map((t) => `${t.name} (${t.ticker})`).join(" · ") + " – mit Stop & Ziel in „Meine Tipps“")) : null,
     ...(L.length ? L.map(entCard) : [h("div", { class: "card empty" }, "Kein Treffer.")])].filter(Boolean),
