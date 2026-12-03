@@ -1,5 +1,5 @@
 #!/bin/bash
-# Morgen-Update in der Cloud (GitHub Actions): Daten, Analysen, KI-Texte, App bauen, veröffentlichen.
+# Morgen-Update in der Cloud (GitHub Actions): Daten, Analysen, KI-Texte (Regeln: ki.py), App bauen, veröffentlichen.
 set -uo pipefail
 cd "$(dirname "$0")"
 DAY="$(date +%F)"
