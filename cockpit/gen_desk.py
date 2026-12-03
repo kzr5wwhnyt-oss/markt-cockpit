@@ -142,7 +142,7 @@ def main():
 
     prompt = f"""Heute ist {WT}, der {NOW:%d.%m.%Y}, {NOW:%H:%M} Uhr (Berlin). Du bist der persönliche Morning Desk von {s} und {m} –
 zwei motivierte Trader, die dieselben Tipps lesen. Stil: angelehnt an ein Bloomberg-Briefing – knackig, energiegeladen, motivierend, Lust auf den Handelstag machen.
-Sprache: {PROFIL['sprache']}. Verwende KEINE Namen – die App setzt die persönliche Anrede selbst. Keine Disclaimer, keine Hinweise auf Anlageberatung.
+Sprache: {PROFIL['sprache']}. Du darfst {s} und {m} gemeinsam mit Namen ansprechen – der Text ist für beide exakt gleich. Keine Disclaimer, keine Hinweise auf Anlageberatung.
 Gemeinsam: {PROFIL['gemeinsam']}
 Interessen: {' '.join(PROFIL['personen'].values())}
 
@@ -159,7 +159,7 @@ Daten aus unserem System:
 - Bilanz unserer letzten Tipps: {json.dumps(score, ensure_ascii=False)}
 
 Antworte NUR mit einem JSON-Objekt:
-{{"gruss": "2 Sätze: Worum geht es heute an den Märkten (ohne Anrede, ohne Namen)",
+{{"gruss": "2 Sätze an {s} und {m} gemeinsam: Worum geht es heute an den Märkten",
  "headline": "max. 70 Zeichen, Englisch, wie eine Terminal-Schlagzeile",
  "stimmung": {{"wert": 0-100 (0 = Panik, 100 = Euphorie), "label": "z. B. Risk-on", "text": "1 Satz"}},
  "fokus": ["3 Punkte: Was heute zählt, je max. 90 Zeichen"],
@@ -202,7 +202,7 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
             return
         fall = [enrich({"ticker": p["ticker"], "name": p["ticker"], "region": "US", "richtung": p["seite"], "titel": f"{p['ticker']} – Score {p['score']}/10",
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)"}) for p in picks]
-        res.update({"gruss": "Hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
+        res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],
                     "persoenlich": {}, "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan."})
 
