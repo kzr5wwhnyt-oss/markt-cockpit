@@ -10,8 +10,6 @@ python build_info.py || echo "::warning::build_info fehlgeschlagen – alte info
 # Zeilenumbrüche/Leerzeichen aus dem Schlüssel entfernen (entstehen beim Kopieren aus dem Terminal)
 export CLAUDE_CODE_OAUTH_TOKEN="$(printf %s "${CLAUDE_CODE_OAUTH_TOKEN:-}" | tr -d '[:space:]')"
 if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-  T="$(claude -p "Antworte nur mit dem Wort OK" --model sonnet --max-turns 1 2>&1 | tr '\n' ' ' | head -c 300)"
-  echo "::warning::Claude-Selbsttest: ${T}"
   python gen_texts.py || echo "::warning::KI-Texte fehlgeschlagen"
   python gen_desk.py  || echo "::warning::Desk fehlgeschlagen"
 else
@@ -27,4 +25,3 @@ git add -A
 git commit -qm "Morgen-Update $DAY" || echo "nichts Neues"
 for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin main && exit 0; sleep 10; done
 exit 1
-# Testlauf mit Claude-Schlüssel 2026-12-03

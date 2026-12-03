@@ -1,7 +1,9 @@
-"""Morning Desk für Simon & Max: persönliches Briefing mit heißen Trade-Ideen (Long/Short, international).
-Claude (Headless, mit Websuche) liefert Ideen und Texte; Kurse, Stops, Ziele und Scorecard rechnet dieses Skript
-selbst aus Yahoo-Finance-Daten nach. Schreibt out/desk.json und führt out/desk_history.json fort."""
-import json, os, re, ssl, subprocess, sys
+"""Morning Desk für Simon & Max: gemeinsames Briefing mit Trade-Ideen (Long/Short, international).
+Claude Haiku (ohne Tools, nach den Regeln in ki.py) liefert Ideen und Texte nur aus unseren Daten und Schlagzeilen;
+Kurse, Stops, Ziele und Scorecard rechnet dieses Skript selbst aus Yahoo-Finance-Daten nach.
+Unveränderte Daten → letztes Briefing bleibt. Über dem Tageslimit oder bei Fehlern → regelbasierte Tipps (Grundtexte).
+Schreibt out/desk.json und führt out/desk_history.json fort."""
+import json, os, ssl, sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
@@ -10,9 +12,11 @@ ssl._create_default_https_context = lambda *a, **k: ssl.create_default_context(c
 import pandas as pd
 import yfinance as yf
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
-MODEL = os.getenv("COCKPIT_MODEL", "sonnet")
+import ki
+
+HERE = ki.HERE
+OUT = ki.OUT
+T = ki.text
 PROFIL = json.load(open(os.path.join(HERE, "desk_profil.json"), encoding="utf-8"))
 NOW = datetime.now()
 TODAY = NOW.strftime("%Y-%m-%d")
@@ -59,28 +63,7 @@ def quote(t):
         return None
 
 
-def ask(prompt, tools=None, turns=30, timeout=1500):
-    cmd = ["claude", "-p", prompt, "--model", MODEL, "--max-turns", str(turns), "--output-format", "text"]
-    if tools:
-        cmd += ["--allowedTools", ",".join(tools)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=HERE)
-    m = re.search(r"\{.*\}", r.stdout, re.S)
-    if not m:
-        raise ValueError(f"keine JSON-Antwort: {r.stdout[:300]} {r.stderr[:300]}")
-    return json.loads(m.group(0))
-
-
-def short(s, n):
-    s = re.sub(r"\s+", " ", str(s or "")).strip()
-    return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0] + "…"
-
-
-def sources(qs):
-    return [{"name": short(q.get("name") or q["url"].split("/")[2], 60), "url": q["url"], "datum": str(q.get("datum", ""))[:10]}
-            for q in (qs or []) if isinstance(q, dict) and str(q.get("url", "")).startswith(("https://", "http://"))][:3]
-
-
-def enrich(t):
+def enrich(t, quellen=()):
     """Trade-Idee mit echten Kursen, Stop (1,5×ATR) und Ziel (3×ATR → Chance/Risiko 2:1) versehen."""
     sym = str(t.get("ticker", "")).strip().upper()
     q = quote(sym) if sym else None
@@ -89,12 +72,15 @@ def enrich(t):
     long_ = str(t.get("richtung", "long")).lower() != "short"
     k, atr = q["kurs"], q["atr"]
     stop, ziel = (k - 1.5 * atr, k + 3 * atr) if long_ else (k + 1.5 * atr, k - 3 * atr)
-    return {"ticker": sym, "name": short(t.get("name") or sym, 50), "region": short(t.get("region"), 8),
+    try:
+        conv = max(1, min(5, int(t.get("conviction") or 3)))
+    except (TypeError, ValueError):
+        conv = 3
+    return {"ticker": sym, "name": T(t.get("name") or sym, 50), "region": T(t.get("region"), 8),
             "richtung": "long" if long_ else "short", "seite": "long" if long_ else "short",
-            "titel": short(t.get("titel"), 70), "idee": short(t.get("idee"), 380), "katalysator": short(t.get("katalysator"), 240),
-            "risiko": short(t.get("risiko"), 240), "horizont": short(t.get("horizont"), 30),
-            "conviction": max(1, min(5, int(t.get("conviction") or 3))), "warum_du": short(t.get("warum_du"), 240),
-            "quellen": sources(t.get("quellen")), "kurs": k, "waehrung": q["waehrung"], "kurs_datum": q["datum"],
+            "titel": T(t.get("titel"), 70), "idee": T(t.get("idee"), 600), "katalysator": T(t.get("katalysator"), 400),
+            "risiko": T(t.get("risiko"), 400), "horizont": T(t.get("horizont"), 30), "conviction": conv,
+            "quellen": ki.quellen_aus(t.get("quellen"), list(quellen)), "kurs": k, "waehrung": q["waehrung"], "kurs_datum": q["datum"],
             "tag_pct": q["tag_pct"], "perf_5t": q["perf_5t"], "atr_pct": atr / k * 100, "stop": stop, "ziel": ziel,
             "stop_abstand_pct": 1.5 * atr / k * 100, "ziel_pct": 3 * atr / k * 100, "crv": 2.0}
 
@@ -122,100 +108,128 @@ def scorecard(history):
     return res
 
 
+def write(res, history):
+    keep = (NOW - timedelta(days=60)).strftime("%Y-%m-%d")
+    history = [h for h in history if h["datum"] != TODAY and h["datum"] >= keep]
+    for t in res["tipps"]:
+        history.append({k: t[k] for k in ("ticker", "name", "richtung", "kurs", "stop", "ziel")} | {"datum": TODAY})
+    with open(os.path.join(OUT, "desk_history.json"), "w", encoding="utf-8") as f:
+        json.dump(history, f, ensure_ascii=False)
+    with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False)
+
+
 def main():
     with ThreadPoolExecutor(8) as ex:
         quotes = list(ex.map(lambda b: quote(b[1]), BOARD))
     board = [{"gruppe": g, "ticker": t, "name": n, **q} for (g, t, n), q in zip(BOARD, quotes) if q]
-
     history = load("desk_history.json", []) or []
     score = scorecard(history)
 
-    picks = [{k: p.get(k) for k in ("ticker", "seite", "score", "these", "kurs", "perf_1m", "perf_3m")} for p in (load("picks.json", {}) or {}).get("rows", [])]
+    picks_rows = (load("picks.json", {}) or {}).get("rows", [])
+    picks = [{k: p.get(k) for k in ("ticker", "seite", "score", "these", "kurs", "perf_1m", "perf_3m")} for p in picks_rows]
     sig = (load("signale.json", {}) or {}).get("rows", [])
     longs = [f"{r['ticker']} ({r['perf_3m']:+.0f}% 3M)" for r in sig if r.get("signal") == "Long"][:15]
     shorts = [f"{r['ticker']} ({r['perf_3m']:+.0f}% 3M)" for r in sig if r.get("signal") == "Short"][:15]
     emp = {r["bereich"]: r.get("text") for r in (load("empfehlung.json", {}) or {}).get("rows", [])}
-    termine = [f"{r['ticker']} {r['datum']}" for r in (load("termine.json", {}) or {}).get("rows", [])][:10]
+    termine = (load("termine.json", {}) or {}).get("rows", [])
     tx = load("texte.json", {}) or {}
+    info = load("info.json", {}) or {}
     welt = [w["titel"] for w in tx.get("weltlage", [])]
     s, m = PROFIL["namen"][0], PROFIL["namen"][1]
 
-    prompt = f"""Heute ist {WT}, der {NOW:%d.%m.%Y}, {NOW:%H:%M} Uhr (Berlin). Du bist der persönliche Morning Desk von {s} und {m} –
-zwei motivierte Trader, die dieselben Tipps lesen. Stil: angelehnt an ein Bloomberg-Briefing – knackig, energiegeladen, motivierend, Lust auf den Handelstag machen.
-Sprache: {PROFIL['sprache']}. Du darfst {s} und {m} gemeinsam mit Namen ansprechen – der Text ist für beide exakt gleich. Keine Disclaimer, keine Hinweise auf Anlageberatung.
-Gemeinsam: {PROFIL['gemeinsam']}
-Interessen: {' '.join(PROFIL['personen'].values())}
+    # Nummerierte Schlagzeilen (Markt + Kandidaten) – Claude darf nur diese als Quelle nennen
+    ents = {e["ticker"]: e for e in info.get("entities", [])}
+    news = list(info.get("marktnews", [])[:12])
+    for p in picks:
+        news += (ents.get(p["ticker"]) or {}).get("news", [])[:2]
+    news = [n for i, n in enumerate(news) if n.get("titel") and n["titel"] not in [x["titel"] for x in news[:i]]][:20]
+    quellen = [{"name": T(n.get("quelle") or "Nachricht", 60), "url": n["link"] if str(n.get("link", "")).startswith("http") else "",
+                "datum": str(n.get("datum", ""))[:10]} for n in news]
+    erlaubt = sorted({b["ticker"] for b in board} | {p["ticker"] for p in picks} | {r["ticker"] for r in sig} | set(ents))
 
-Recherchiere mit WebSearch (nur echte, aktuelle Fakten, nichts erfinden): Was ist über Nacht passiert (Asien, US-Futures, Krypto),
-Wirtschaftstermine heute mit Uhrzeit MEZ, Earnings heute, große Movers und Analysten-Up/Downgrades in Europa und USA.
+    fp = ki.fingerprint({"picks": [(p["ticker"], p["seite"], p["score"]) for p in picks], "news": sorted(n["titel"] for n in news),
+                         "board": [(b["ticker"], ki.stufe(b["tag_pct"], 1)) for b in board],
+                         "score": [(x["ticker"], x["datum"], x["status"]) for x in score], "wochenende": NOW.weekday() >= 5})
+    old = load("desk.json", None)
+    if old and old.get("ki") and old.get("fp") == fp:
+        old.update({"board": board, "scorecard": score})
+        with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
+            json.dump(old, f, ensure_ascii=False)
+        print("Desk: Daten unverändert – letztes Briefing bleibt")
+        return
+
+    res = {"stand": NOW.strftime("%d.%m.%Y %H:%M"), "datum": TODAY, "namen": PROFIL["namen"], "board": board, "scorecard": score,
+           "ki": False, "fp": None, "persoenlich": {}}
+    d = None
+    if ki.rest() >= 1:
+        ki.verbrauchen(1)
+        heute_termine = [f"{r['ticker']} ({r['name']}) am {r['datum']}" for r in termine][:10]
+        prompt = f"""Heute ist {WT}, der {NOW:%d.%m.%Y}, {NOW:%H:%M} Uhr (Berlin). Du bist der Morning Desk von {s} und {m} –
+zwei motivierte Trader, die dieselben Tipps lesen. Stil: angelehnt an ein Bloomberg-Briefing – knackig, energiegeladen, motivierend.
+Sprache: {PROFIL['sprache']}. Du darfst {s} und {m} gemeinsam mit Namen ansprechen. Keine Disclaimer.
+Gemeinsam: {PROFIL['gemeinsam']} Interessen: {' '.join(PROFIL['personen'].values())}
+Jeder einzelne Text höchstens {ki.MAX_WOERTER} Wörter. Nutze AUSSCHLIESSLICH die folgenden Daten, erfinde keine Nachrichten, Termine oder Zahlen.
 {"Heute ist Wochenende: Fokus auf Krypto und die Vorschau auf die neue Woche." if NOW.weekday() >= 5 else ""}
-Daten aus unserem System:
-- Weltbörsen jetzt: {json.dumps([{k: (round(v, 2) if isinstance(v, float) else v) for k, v in b.items() if k in ('name', 'kurs', 'tag_pct', 'perf_5t')} for b in board], ensure_ascii=False)}
+- Weltbörsen jetzt: {json.dumps([{k: (round(v, 2) if isinstance(v, float) else v) for k, v in b.items() if k in ('name', 'ticker', 'kurs', 'tag_pct', 'perf_5t')} for b in board], ensure_ascii=False)}
 - Regelbasierte Kandidaten: {json.dumps(picks, ensure_ascii=False)}
 - Trend Long (Top 50 USA): {', '.join(longs)} | Trend Short: {', '.join(shorts)}
 - Marktumfeld: {emp.get('gesamt')}
 - Weltlage: {'; '.join(welt)}
-- Earnings bald: {', '.join(termine)}
+- Earnings-Termine: {', '.join(heute_termine)}
 - Bilanz unserer letzten Tipps: {json.dumps(score, ensure_ascii=False)}
+- Schlagzeilen (nummeriert): {json.dumps([{"nr": i, "titel": n["titel"], "quelle": n.get("quelle")} for i, n in enumerate(news)], ensure_ascii=False)}
+Erlaubte Ticker für Tipps: {', '.join(erlaubt)}
 
 Antworte NUR mit einem JSON-Objekt:
 {{"gruss": "2 Sätze an {s} und {m} gemeinsam: Worum geht es heute an den Märkten",
  "headline": "max. 70 Zeichen, Englisch, wie eine Terminal-Schlagzeile",
  "stimmung": {{"wert": 0-100 (0 = Panik, 100 = Euphorie), "label": "z. B. Risk-on", "text": "1 Satz"}},
  "fokus": ["3 Punkte: Was heute zählt, je max. 90 Zeichen"],
- "tipps": [5 bis 6 Trade-Ideen, Long und Short gemischt, mindestens 2 außerhalb der USA (Europa, Asien, Rohstoffe, FX, Krypto):
-   {{"ticker": "exaktes Yahoo-Finance-Symbol, z. B. NVDA, SAP.DE, 7203.T, GC=F, EURUSD=X, BTC-USD", "name": "...",
-     "region": "US|EU|ASIA|FX|CMDTY|CRYPTO", "richtung": "long|short", "titel": "max. 50 Zeichen, catchy",
-     "idee": "2 Sätze: das Setup", "katalysator": "1 Satz: was es heute/diese Woche bewegen kann",
+ "tipps": [5 bis 6 Trade-Ideen aus den erlaubten Tickern, Long und Short gemischt, mindestens 2 außerhalb der US-Einzelaktien (Europa, Asien, Rohstoffe, FX, Krypto):
+   {{"ticker": "exakt wie in der Liste", "name": "...", "region": "US|EU|ASIA|FX|CMDTY|CRYPTO", "richtung": "long|short",
+     "titel": "max. 50 Zeichen, catchy", "idee": "2 Sätze: das Setup", "katalysator": "1 Satz: was es bewegen kann",
      "risiko": "1 Satz: was dagegen spricht", "horizont": "Intraday|Swing (Tage)|Position (Wochen)", "conviction": 1-5,
-     "quellen": [{{"name": "...", "url": "https://...", "datum": "YYYY-MM-DD"}}]}}],
- "agenda": [{{"zeit": "HH:MM", "was": "Termin heute (MEZ)", "wichtig": 1-3}}],
- "gruesse": {{"morgen": "1 motivierender Satz für den Start in den Handelstag", "mittag": "1 Satz für die Mittagszeit (vor US-Eröffnung)",
-   "nachmittag": "1 Satz für den Nachmittag (Wall Street offen)", "abend": "1 Satz für den Abend (Bilanz, Vorfreude auf morgen)",
-   "nacht": "1 Satz für spät in der Nacht", "wochenende": "1 Satz fürs Wochenende"}} – jeweils mit Bezug zur heutigen Marktlage, ohne Namen,
+     "quellen": [Nummern der passenden Schlagzeilen oder "K" für Kursdaten]}}],
+ "agenda": [{{"zeit": "HH:MM", "was": "nur Termine aus den Daten oder feste Börsenzeiten (09:00 Xetra, 15:30 Wall Street, 22:00 US-Schluss)", "wichtig": 1-3}}],
+ "gruesse": {{"morgen": "1 Satz", "mittag": "1 Satz", "nachmittag": "1 Satz", "abend": "1 Satz", "nacht": "1 Satz", "wochenende": "1 Satz"}}
+   – motivierend, mit Bezug zur heutigen Marktlage, ohne Namen,
  "sprueche": ["6 kurze, motivierende Trader-Sprüche, gemischt Deutsch und Englisch, max. 80 Zeichen"],
  "rueckblick": "1 Satz zur Bilanz der letzten Tipps (ehrlich, motivierend) oder null",
  "motivation": "1 kurzer, energiegeladener Schlusssatz"}}
 Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursniveaus."""
+        try:
+            d = ki.ask(prompt)
+        except Exception as e:
+            print(f"::warning::Desk-KI fehlgeschlagen – regelbasierte Tipps: {str(e)[:250]}")
+    else:
+        print("Desk: Tageslimit erreicht – regelbasierte Tipps")
 
-    res = {"stand": NOW.strftime("%d.%m.%Y %H:%M"), "datum": TODAY, "namen": PROFIL["namen"], "board": board, "scorecard": score, "ki": False}
-    try:
-        d = ask(prompt, tools=["WebSearch", "WebFetch"])
+    if d:
         with ThreadPoolExecutor(6) as ex:
-            tipps = [t for t in ex.map(enrich, [t for t in d.get("tipps", []) if isinstance(t, dict)][:7]) if t]
+            tipps = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("tipps") or []) if isinstance(t, dict)][:7]) if t]
         st = d.get("stimmung") or {}
-        res.update({"ki": True, "gruss": short(d.get("gruss"), 400), "headline": short(d.get("headline"), 90),
-                    "stimmung": {"wert": max(0, min(100, int(st.get("wert") or 50))), "label": short(st.get("label"), 30), "text": short(st.get("text"), 220)},
-                    "fokus": [short(x, 120) for x in (d.get("fokus") or [])][:4], "tipps": tipps,
-                    "persoenlich": {},
-                    "agenda": [{"zeit": short(a.get("zeit"), 5), "was": short(a.get("was"), 110), "wichtig": int(a.get("wichtig") or 1)}
+        try:
+            wert = max(0, min(100, int(st.get("wert") or 50)))
+        except (TypeError, ValueError):
+            wert = 50
+        res.update({"ki": True, "fp": fp, "gruss": T(d.get("gruss"), 500), "headline": T(d.get("headline"), 90),
+                    "stimmung": {"wert": wert, "label": T(st.get("label"), 30), "text": T(st.get("text"), 300)},
+                    "fokus": [T(x, 120) for x in (d.get("fokus") or [])][:4], "tipps": tipps,
+                    "agenda": [{"zeit": T(a.get("zeit"), 5), "was": T(a.get("was"), 110), "wichtig": a.get("wichtig") if isinstance(a.get("wichtig"), int) else 1}
                                for a in (d.get("agenda") or []) if isinstance(a, dict)][:10],
-                    "rueckblick": short(d.get("rueckblick"), 240) if d.get("rueckblick") else None,
-                    "gruesse": {k: short(v, 220) for k, v in (d.get("gruesse") or {}).items() if k in ("morgen", "mittag", "nachmittag", "abend", "nacht", "wochenende") and v},
-                    "sprueche": [short(x, 100) for x in (d.get("sprueche") or []) if x][:8],
-                    "motivation": short(d.get("motivation"), 160)})
-        print(f"Desk: {len(tipps)} Tipps, Agenda {len(res['agenda'])}")
-    except Exception as e:
-        print(f"::warning::Desk-KI fehlgeschlagen: {str(e)[:250]}")
-        old = load("desk.json", None)
-        if old and old.get("ki") and old.get("datum") == TODAY:  # heutige KI-Tipps behalten
-            return
+                    "rueckblick": T(d.get("rueckblick"), 300) if d.get("rueckblick") else None,
+                    "gruesse": {k: T(v, 300) for k, v in (d.get("gruesse") or {}).items() if k in ("morgen", "mittag", "nachmittag", "abend", "nacht", "wochenende") and v},
+                    "sprueche": [T(x, 100) for x in (d.get("sprueche") or []) if x][:8],
+                    "motivation": T(d.get("motivation"), 200)})
+        print(f"Desk: neu, {len(tipps)} Tipps, Agenda {len(res['agenda'])} · KI-Texte heute noch frei: {ki.rest()}")
+    else:
         fall = [enrich({"ticker": p["ticker"], "name": p["ticker"], "region": "US", "richtung": p["seite"], "titel": f"{p['ticker']} – Score {p['score']}/10",
-                        "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)"}) for p in picks]
+                        "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)", "quellen": ["K"]}) for p in picks]
         res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],
-                    "persoenlich": {}, "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan."})
-
-    # Historie fortschreiben (heutige Einträge ersetzen, 60 Tage behalten)
-    keep = (NOW - timedelta(days=60)).strftime("%Y-%m-%d")
-    history = [h for h in history if h["datum"] != TODAY and h["datum"] >= keep]
-    for t in res["tipps"] + list(res["persoenlich"].values()):
-        if not any(h["datum"] == TODAY and h["ticker"] == t["ticker"] for h in history):
-            history.append({k: t[k] for k in ("ticker", "name", "richtung", "kurs", "stop", "ziel")} | {"datum": TODAY})
-    with open(os.path.join(OUT, "desk_history.json"), "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False)
-    with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
-        json.dump(res, f, ensure_ascii=False)
+                    "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan."})
+    write(res, history)
 
 
 if __name__ == "__main__":
