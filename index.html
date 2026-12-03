@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Markt-Cockpit</title>
+<style>
+:root {
+  --bg: #f6f3ee; --panel: #ffffff; --panel2: #efebe4; --line: #e6e0d6; --fg: #1d1b18; --muted: #77716a;
+  --long: #22935e; --short: #d4483b; --warn: #d8951c; --accent: #3a64d8;
+  --long-bg: rgba(34,147,94,.11); --short-bg: rgba(212,72,59,.10); --warn-bg: rgba(216,149,28,.13);
+  --shadow: 0 1px 2px rgba(40,30,10,.05), 0 6px 20px rgba(40,30,10,.06);
+  --serif: "New York", "Iowan Old Style", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --r: 18px; --tab-h: 62px;
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #121110; --panel: #1c1b19; --panel2: #262421; --line: #2e2b27; --fg: #f0ece5; --muted: #9b958c;
+  --long: #4cc489; --short: #f0675a; --warn: #f0b040; --accent: #7c9cf5;
+  --long-bg: rgba(76,196,137,.13); --short-bg: rgba(240,103,90,.13); --warn-bg: rgba(240,176,64,.13);
+  --shadow: none; } }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+body { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 12px); }
+button, input, select { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.pos { color: var(--long); } .neg { color: var(--short); }
+
+/* Top bar */
+.top { position: sticky; top: 0; z-index: 20; padding: calc(var(--safe-t) + 10px) 18px 10px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid transparent; transition: border-color .2s; }
+.top.scrolled { border-bottom-color: var(--line); }
+.top h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 1.55rem; letter-spacing: -.01em; }
+.top .stamp { font-size: .78rem; color: var(--muted); }
+.iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; cursor: pointer; flex: none; }
+.iconbtn svg { width: 19px; height: 19px; }
+.iconbtn.spin svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+main { max-width: 760px; margin: 0 auto; padding: 4px 16px 0; }
+.screen { display: none; flex-direction: column; gap: 14px; animation: fade .25s ease; }
+.screen.active { display: flex; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .screen { animation: none; } }
+.h2 { font-family: var(--serif); font-weight: 500; font-size: 1.25rem; margin: 10px 2px 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.h2 small { font-family: var(--sans); font-size: .8rem; color: var(--muted); font-weight: 400; }
+.card { background: var(--panel); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.tap { cursor: pointer; transition: transform .12s ease; }
+.tap:active { transform: scale(.985); }
+
+/* Hero */
+.hero { position: relative; overflow: hidden; padding: 20px 18px 18px; }
+.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(90% 120% at 0% 0%, var(--hero-a, var(--long-bg)), transparent 60%), radial-gradient(90% 120% at 100% 100%, var(--hero-b, var(--short-bg)), transparent 60%); }
+.hero > * { position: relative; }
+.eyebrow { font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.regime { font-family: var(--serif); font-size: 2rem; line-height: 1.1; margin: 6px 0 10px; }
+.regime.long { color: var(--long); } .regime.short { color: var(--short); }
+.gauge { display: flex; gap: 5px; margin: 0 0 12px; }
+.gauge i { flex: 1; height: 7px; border-radius: 4px; background: var(--line); }
+.gauge i.l { background: var(--long); } .gauge i.s { background: var(--short); }
+.gauge-legend { display: flex; justify-content: space-between; font-size: .74rem; color: var(--muted); margin-top: -6px; margin-bottom: 12px; }
+.lead { font-size: 1.02rem; margin: 0; }
+
+/* Empfehlung */
+.reco { display: flex; flex-direction: column; gap: 10px; }
+.reco .card { border-left: 4px solid var(--c); padding: 14px 16px; }
+.reco .card p { margin: 4px 0 0; font-size: .95rem; }
+.reco .tag { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--c); display: flex; justify-content: space-between; }
+.reco .tag span:last-child { color: var(--muted); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.c-long { --c: var(--long); } .c-short { --c: var(--short); } .c-warn { --c: var(--warn); }
+
+/* KPI chips */
+.chips { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { scroll-snap-align: start; flex: none; min-width: 132px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 11px 13px; box-shadow: var(--shadow); }
+.chip .l { font-size: .74rem; color: var(--muted); white-space: nowrap; }
+.chip .v { font-family: var(--serif); font-size: 1.35rem; line-height: 1.2; white-space: nowrap; }
+.chip .c { font-size: .76rem; white-space: nowrap; }
+.kgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kgrid .chip { min-width: 0; }
+
+/* Lists */
+.list { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .grow { flex: 1; min-width: 0; }
+.row .t1 { font-weight: 600; } .row .t2 { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .right { text-align: right; flex: none; }
+.pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.pill.Long { color: var(--long); background: var(--long-bg); } .pill.Short { color: var(--short); background: var(--short-bg); }
+.pill.Neutral { color: var(--muted); background: var(--panel2); } .pill.Warn { color: var(--warn); background: var(--warn-bg); }
+.news a { color: var(--fg); text-decoration: none; font-weight: 500; line-height: 1.35; display: block; }
+.news .t2 { margin-top: 3px; white-space: normal; }
+.badge { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-weight: 700; font-size: .8rem; flex: none; letter-spacing: -.02em; }
+.badge.Long { background: var(--long-bg); color: var(--long); } .badge.Short { background: var(--short-bg); color: var(--short); } .badge.Neutral { background: var(--panel2); color: var(--muted); }
+
+/* Segmented */
+.seg { display: flex; background: var(--panel2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 9px 6px; border-radius: 10px; font-size: .9rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.fchip { flex: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.fchip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+/* Pick cards */
+.pick { display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--c); }
+.pick-head { display: flex; align-items: center; gap: 12px; }
+.pick-head .grow { flex: 1; min-width: 0; }
+.tk { font-family: var(--serif); font-size: 1.5rem; line-height: 1; }
+.nm { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ring { width: 54px; height: 54px; flex: none; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 1.2rem; font-weight: 500; }
+.ring small { position: absolute; bottom: -2px; left: 0; right: 0; text-align: center; font-size: .58rem; color: var(--muted); }
+.pricebar { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .86rem; }
+.thesis { margin: 0; font-size: .93rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.contra { background: var(--warn-bg); border-radius: 12px; padding: 9px 11px; font-size: .86rem; }
+.contra b { color: var(--warn); }
+.minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mini { background: var(--panel2); border-radius: 12px; padding: 8px 10px; }
+.mini .l { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.mini .v { font-weight: 600; font-size: .95rem; }
+.alert { color: var(--warn); font-weight: 700; }
+
+/* Chart */
+.chartcard { padding: 14px 12px 10px; }
+.chart { position: relative; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart .grid line { stroke: var(--line); }
+.chart text { fill: var(--muted); font-size: 10.5px; font-family: var(--sans); }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px;
+  font-size: .76rem; box-shadow: 0 6px 18px rgba(0,0,0,.14); white-space: nowrap; z-index: 2; }
+.tip b { display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .75rem; color: var(--muted); margin: 8px 4px 0; }
+.legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.chartval { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px 8px; gap: 8px; }
+.chartval .big { font-family: var(--serif); font-size: 1.7rem; line-height: 1; }
+
+/* Checklist */
+.check { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .93rem; }
+.check:last-child { border-bottom: 0; }
+.check .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: .72rem; font-weight: 800; color: #fff; }
+.check .dot.l { background: var(--long); } .check .dot.s { background: var(--short); }
+
+/* Search */
+.search { position: sticky; top: calc(var(--safe-t) + 62px); z-index: 10; background: var(--bg); padding: 6px 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.search input { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 11px 14px; font-size: 16px; outline: none; }
+.search input:focus { border-color: var(--accent); }
+.search .bar { display: flex; gap: 8px; align-items: center; }
+.search select { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 12px; font-size: .86rem; flex: none; }
+
+/* Rechner */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; color: var(--muted); }
+.field input, .field select { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 12px 14px; font-size: 1.1rem; color: var(--fg); width: 100%; }
+.bigout { font-family: var(--serif); font-size: 2.2rem; line-height: 1.05; margin: 4px 0; }
+.bars { display: flex; flex-direction: column; gap: 12px; }
+.bars .b { display: flex; flex-direction: column; gap: 5px; }
+.bars .bt { display: flex; justify-content: space-between; font-size: .88rem; gap: 10px; }
+.bars .track { height: 8px; border-radius: 4px; background: var(--panel2); overflow: hidden; }
+.bars .track i { display: block; height: 100%; border-radius: 4px; transition: width .35s ease; }
+.matrix { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.matrix th, .matrix td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+.matrix th:first-child, .matrix td:first-child { text-align: left; }
+.matrix th { color: var(--muted); font-weight: 600; font-size: .76rem; }
+.note { font-size: .8rem; color: var(--muted); margin: 0; }
+
+/* Tab bar */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: calc(var(--tab-h) + var(--safe-b)); padding-bottom: var(--safe-b);
+  display: flex; background: color-mix(in srgb, var(--panel) 86%, transparent); backdrop-filter: saturate(1.6) blur(20px); -webkit-backdrop-filter: saturate(1.6) blur(20px);
+  border-top: 1px solid var(--line); }
+.tabbar button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: .68rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tabbar svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar button[aria-current="page"] { color: var(--accent); }
+@media (min-width: 900px) {
+  body { padding-bottom: 30px; }
+  .tabbar { position: sticky; top: 0; bottom: auto; height: 56px; padding: 0; max-width: 760px; margin: 0 auto 8px; border: 1px solid var(--line); border-radius: 16px; }
+  .tabbar button { flex-direction: row; gap: 7px; font-size: .85rem; }
+  .tabbar svg { width: 19px; height: 19px; }
+  .search { top: 70px; }
+}
+
+/* Bottom sheet */
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0;
+  padding: 8px 16px calc(24px + var(--safe-b)); transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1); max-width: 760px; margin: 0 auto;
+  overscroll-behavior: contain; }
+.sheet.open { transform: none; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+.sheet .close { position: absolute; right: 12px; top: 12px; }
+.sheet-body { display: flex; flex-direction: column; gap: 12px; }
+.sheet .thesis { -webkit-line-clamp: unset; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn { border: 0; background: var(--fg); color: var(--bg); border-radius: 14px; padding: 13px 16px; font-weight: 700; cursor: pointer; width: 100%; }
+.foot { font-size: .74rem; color: var(--muted); text-align: center; margin: 18px 10px 6px; line-height: 1.5; }
+details.card summary { cursor: pointer; font-weight: 600; }
+details.card ul { padding-left: 1.1em; margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+.empty { color: var(--muted); font-style: italic; padding: 10px 2px; }
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div>
+    <h1 id="title">Heute</h1>
+    <div class="stamp" id="stamp"></div>
+  </div>
+  <button class="iconbtn" id="reload" aria-label="Neu laden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+  </button>
+</header>
+
+<nav class="tabbar" id="tabbar" aria-label="Bereiche">
+  <button data-tab="heute" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Heute</button>
+  <button data-tab="ideen"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Ideen</button>
+  <button data-tab="markt"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg>Markt</button>
+  <button data-tab="liste"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Liste</button>
+  <button data-tab="rechner"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Rechner</button>
+</nav>
+
+<main>
+  <!-- HEUTE -->
+  <section class="screen active" data-screen="heute">
+    <div class="card hero" id="hero">
+      <div class="eyebrow">Marktumfeld</div>
+      <div class="regime" id="regime">—</div>
+      <div class="gauge" id="gauge"></div>
+      <div class="gauge-legend"><span>Short</span><span id="gauge-txt"></span><span>Long</span></div>
+      <p class="lead" id="lead"></p>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="h2">Empfehlung <small>regelbasiert, keine Beratung</small></div>
+    <div class="reco" id="reco"></div>
+    <div class="h2">Termine <small>Earnings in 30 Tagen</small></div>
+    <div class="card list" id="termine"></div>
+    <div class="h2">Schlagzeilen <small>zu den Ideen</small></div>
+    <div class="card list news" id="news"></div>
+  </section>
+
+  <!-- IDEEN -->
+  <section class="screen" data-screen="ideen">
+    <div class="seg" id="side-seg" role="group" aria-label="Seite">
+      <button data-side="long" aria-pressed="true">Long</button>
+      <button data-side="short" aria-pressed="false">Short</button>
+    </div>
+    <div id="picks" style="display:flex;flex-direction:column;gap:12px"></div>
+    <p class="note">Score 1–10 aus Trend, Bewertung, SEC-Fundamentaldaten und Insidern; Abzug für nahe Earnings und hohe Schwankung. Tippen für Details.</p>
+  </section>
+
+  <!-- MARKT -->
+  <section class="screen" data-screen="markt">
+    <div class="card chartcard">
+      <div class="chartval"><div><div class="eyebrow">S&amp;P 500</div><div class="big num" id="spx-val">—</div></div><div class="num" id="spx-chg"></div></div>
+      <div class="filters" id="range" style="padding:0 4px 8px">
+        <button class="fchip" data-m="1" aria-pressed="false">1M</button>
+        <button class="fchip" data-m="3" aria-pressed="true">3M</button>
+        <button class="fchip" data-m="6" aria-pressed="false">6M</button>
+        <button class="fchip" data-m="12" aria-pressed="false">1J</button>
+      </div>
+      <div class="chart" id="chart-spx"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>S&amp;P 500</span><span><i style="background:var(--warn)"></i>50-Tage</span><span><i style="background:var(--muted)"></i>200-Tage</span></div>
+    </div>
+    <div class="card chartcard">
+      <div class="chartval"><div><div class="eyebrow">VIX · Angstbarometer</div><div class="big num" id="vix-val">—</div></div><div class="note">über 20 = nervöser Markt</div></div>
+      <div class="chart" id="chart-vix"></div>
+    </div>
+    <div class="kgrid" id="kgrid"></div>
+    <div class="h2">Regime-Check <small id="regime-count"></small></div>
+    <div class="card" id="checks"></div>
+  </section>
+
+  <!-- LISTE -->
+  <section class="screen" data-screen="liste">
+    <div class="search">
+      <input id="q" type="search" placeholder="Ticker oder Name suchen" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="bar">
+        <div class="filters" id="sig-filter" style="flex:1">
+          <button class="fchip" data-f="" aria-pressed="true">Alle</button>
+          <button class="fchip" data-f="Long" aria-pressed="false">Long</button>
+          <button class="fchip" data-f="Short" aria-pressed="false">Short</button>
+          <button class="fchip" data-f="Neutral" aria-pressed="false">Neutral</button>
+        </div>
+        <select id="sort" aria-label="Sortieren">
+          <option value="perf_3m:-1">3M ↓</option>
+          <option value="perf_3m:1">3M ↑</option>
+          <option value="perf_1m:-1">1M ↓</option>
+          <option value="perf_1m:1">1M ↑</option>
+          <option value="vs_sma200:-1">vs. 200T ↓</option>
+          <option value="atr_pct:-1">Volatilität ↓</option>
+          <option value="val_rel:-1">Bewertung ↓</option>
+          <option value="ticker:1">A–Z</option>
+        </select>
+      </div>
+    </div>
+    <div class="card list" id="siglist" style="padding-top:4px;padding-bottom:4px"></div>
+  </section>
+
+  <!-- RECHNER -->
+  <section class="screen" data-screen="rechner">
+    <div class="card" style="display:flex;flex-direction:column;gap:14px">
+      <label class="field">Kapital in €<input id="cap" type="number" inputmode="decimal" min="100" step="100" value="10000"></label>
+      <div class="field">Hebel
+        <div class="seg" id="lev-seg">
+          <button data-l="1" aria-pressed="false">1x</button><button data-l="2" aria-pressed="true">2x</button>
+          <button data-l="3" aria-pressed="false">3x</button><button data-l="5" aria-pressed="false">5x</button>
+          <button data-l="10" aria-pressed="false">10x</button>
+        </div></div>
+      <label class="field">Wert<select id="calc-pick"></select></label>
+    </div>
+    <div class="card" id="calc-out"></div>
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom:6px">Faustregel: Verlust = Hebel × Gegenlauf</div>
+      <table class="matrix">
+        <thead><tr><th>Hebel</th><th>−5 %</th><th>−10 %</th><th>−20 %</th></tr></thead>
+        <tbody>
+          <tr><td>2x</td><td>−10 %</td><td>−20 %</td><td>−40 %</td></tr>
+          <tr><td>5x</td><td>−25 %</td><td>−50 %</td><td class="neg">−100 %</td></tr>
+          <tr><td>10x</td><td>−50 %</td><td class="neg">−100 %</td><td class="neg">−100 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="card">
+      <summary>Methodik &amp; Quellen</summary>
+      <ul>
+        <li>Universum: die 50 größten US-Werte nach Börsenwert (Yahoo Finance).</li>
+        <li>Long: Kurs über 50- und 200-Tage-Linie, 3 Monate positiv. Short: unter beiden Linien, 1 und 3 Monate negativ.</li>
+        <li>Bewertung: Forward-KGV und KUV relativ zum Sektor-Median. Fundamentaldaten aus SEC-Meldungen (10-K/10-Q, Form 4) via edgartools.</li>
+        <li>Stop: 2 × ATR (14 Tage); Struktur-Stop 1 % jenseits des 20-Tage-Hochs/-Tiefs.</li>
+        <li>Makro: FRED (Leitzins, Renditen), Yahoo Finance (Indizes, VIX). News: Yahoo Finance / Google News.</li>
+        <li>Automatisch erzeugt, keine Anlageberatung. Vor jedem Trade selbst prüfen.</li>
+      </ul>
+    </details>
+  </section>
+  <p class="foot" id="foot"></p>
+</main>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details">
+  <div class="grab"></div>
+  <button class="iconbtn close" id="sheet-close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+
+<script>
+const DATA = {"markt": [{"id": "spx", "kennzahl": "S&P 500", "wert": 7401.2598, "einheit": "Pkt", "veraenderung": -4.4716, "vergleich": "3 Monate", "change_unit": "%", "gut_fuer": "short", "stand": "2026-12-02"}, {"id": "ndx", "kennzahl": "Nasdaq 100", "wert": 27367.5605, "einheit": "Pkt", "veraenderung": -7.173, "vergleich": "3 Monate", "change_unit": "%", "gut_fuer": "short", "stand": "2026-12-02"}, {"id": "vix", "kennzahl": "VIX", "wert": 21.6, "einheit": "", "veraenderung": 2.7386, "vergleich": "vs. Ø 3 Monate", "change_unit": "Pkt", "gut_fuer": "short", "stand": "2026-12-03"}, {"id": "fedfunds", "kennzahl": "Leitzins (Fed Funds)", "wert": 3.88, "einheit": "%", "veraenderung": 25.0, "vergleich": "6 Monate", "change_unit": "bp", "gut_fuer": "short", "stand": "2026-11-01"}, {"id": "dgs10", "kennzahl": "10J-Rendite", "wert": 5.06, "einheit": "%", "veraenderung": 29.0, "vergleich": "3 Monate", "change_unit": "bp", "gut_fuer": "short", "stand": "2026-12-01"}, {"id": "spread", "kennzahl": "Zinskurve 10J–2J", "wert": 0.22, "einheit": "%-Pkt", "veraenderung": -21.0, "vergleich": "3 Monate", "change_unit": "bp", "gut_fuer": "neutral", "stand": "2026-12-01"}], "regime": [{"signal": "S&P 500 über 200-Tage-Linie", "erfuellt": true, "richtung": "long"}, {"signal": "S&P 500 über 50-Tage-Linie", "erfuellt": false, "richtung": "short"}, {"signal": "S&P 500 3M-Trend positiv", "erfuellt": false, "richtung": "short"}, {"signal": "VIX unter 20", "erfuellt": false, "richtung": "short"}, {"signal": "10J-Rendite fällt (3M)", "erfuellt": false, "richtung": "short"}, {"signal": "Leitzins sinkt (6M)", "erfuellt": false, "richtung": "short"}], "spx": [{"datum": "2025-12-03", "spx": 6849.7202, "sma50": 6734.5104, "sma200": 6188.0078, "vix": 16.08}, {"datum": "2025-12-04", "spx": 6857.1201, "sma50": 6738.8934, "sma200": 6191.5727, "vix": 15.78}, {"datum": "2025-12-05", "spx": 6870.3999, "sma50": 6744.207, "sma200": 6195.3371, "vix": 15.41}, {"datum": "2025-12-08", "spx": 6846.5098, "sma50": 6748.2632, "sma200": 6199.504, "vix": 16.66}, {"datum": "2025-12-09", "spx": 6840.5098, "sma50": 6751.8492, "sma200": 6203.7903, "vix": 16.93}, {"datum": "2025-12-10", "spx": 6886.6802, "sma50": 6755.8136, "sma200": 6208.4474, "vix": 15.77}, {"datum": "2025-12-11", "spx": 6901.0, "sma50": 6759.6096, "sma200": 6213.1721, "vix": 14.85}, {"datum": "2025-12-12", "spx": 6827.4102, "sma50": 6761.8508, "sma200": 6218.0013, "vix": 15.74}, {"datum": "2025-12-15", "spx": 6816.5098, "sma50": 6763.8652, "sma200": 6222.3114, "vix": 16.5}, {"datum": "2025-12-16", "spx": 6800.2598, "sma50": 6765.0648, "sma200": 6227.0641, "vix": 16.48}, {"datum": "2025-12-17", "spx": 6721.4302, "sma50": 6765.2016, "sma200": 6231.7805, "vix": 17.62}, {"datum": "2025-12-18", "spx": 6774.7598, "sma50": 6765.6224, "sma200": 6236.4411, "vix": 16.87}, {"datum": "2025-12-19", "spx": 6834.5, "sma50": 6767.6102, "sma200": 6241.921, "vix": 14.91}, {"datum": "2025-12-22", "spx": 6878.4902, "sma50": 6774.1298, "sma200": 6247.4625, "vix": 14.08}, {"datum": "2025-12-23", "spx": 6909.79, "sma50": 6779.2312, "sma200": 6253.9386, "vix": 14.0}, {"datum": "2025-12-24", "spx": 6932.0498, "sma50": 6784.986, "sma200": 6260.7385, "vix": 13.47}, {"datum": "2025-12-26", "spx": 6929.9399, "sma50": 6790.1636, "sma200": 6267.3917, "vix": 13.6}, {"datum": "2025-12-29", "spx": 6905.7402, "sma50": 6795.697, "sma200": 6274.3128, "vix": 14.2}, {"datum": "2025-12-30", "spx": 6896.2402, "sma50": 6800.3416, "sma200": 6280.5993, "vix": 14.33}, {"datum": "2025-12-31", "spx": 6845.5, "sma50": 6802.549, "sma200": 6286.4512, "vix": 14.95}, {"datum": "2026-01-02", "spx": 6858.4702, "sma50": 6805.0114, "sma200": 6292.6703, "vix": 14.51}, {"datum": "2026-01-05", "spx": 6902.0498, "sma50": 6809.0644, "sma200": 6298.8041, "vix": 14.9}, {"datum": "2026-01-06", "spx": 6944.8198, "sma50": 6813.192, "sma200": 6305.2137, "vix": 14.75}, {"datum": "2026-01-07", "spx": 6920.9302, "sma50": 6815.7768, "sma200": 6311.4806, "vix": 15.38}, {"datum": "2026-01-08", "spx": 6921.46, "sma50": 6816.7028, "sma200": 6317.25, "vix": 15.45}, {"datum": "2026-01-09", "spx": 6966.2798, "sma50": 6818.2106, "sma200": 6323.1982, "vix": 14.49}, {"datum": "2026-01-12", "spx": 6977.27, "sma50": 6819.9442, "sma200": 6329.5235, "vix": 15.12}, {"datum": "2026-01-13", "spx": 6963.7402, "sma50": 6822.7722, "sma200": 6335.8757, "vix": 15.98}, {"datum": "2026-01-14", "spx": 6926.6001, "sma50": 6824.5002, "sma200": 6342.604, "vix": 16.75}, {"datum": "2026-01-15", "spx": 6944.4702, "sma50": 6826.3502, "sma200": 6349.2671, "vix": 15.84}, {"datum": "2026-01-16", "spx": 6940.0098, "sma50": 6829.7194, "sma200": 6355.8018, "vix": 15.86}, {"datum": "2026-01-20", "spx": 6796.8599, "sma50": 6829.7308, "sma200": 6361.4312, "vix": 20.09}, {"datum": "2026-01-21", "spx": 6875.6201, "sma50": 6832.8368, "sma200": 6368.8267, "vix": 16.9}, {"datum": "2026-01-22", "spx": 6913.3501, "sma50": 6836.5278, "sma200": 6378.0231, "vix": 15.64}, {"datum": "2026-01-23", "spx": 6915.6099, "sma50": 6838.1914, "sma200": 6387.2899, "vix": 16.09}, {"datum": "2026-01-26", "spx": 6950.23, "sma50": 6840.2638, "sma200": 6397.1272, "vix": 16.15}, {"datum": "2026-01-27", "spx": 6978.6001, "sma50": 6842.8174, "sma200": 6404.7357, "vix": 16.35}, {"datum": "2026-01-28", "spx": 6978.0298, "sma50": 6847.6282, "sma200": 6413.2856, "vix": 16.35}, {"datum": "2026-01-29", "spx": 6969.0098, "sma50": 6852.3262, "sma200": 6421.3138, "vix": 16.88}, {"datum": "2026-01-30", "spx": 6939.0298, "sma50": 6857.6586, "sma200": 6428.9791, "vix": 17.44}, {"datum": "2026-02-02", "spx": 6976.4399, "sma50": 6864.841, "sma200": 6436.8782, "vix": 16.34}, {"datum": "2026-02-03", "spx": 6917.8101, "sma50": 6870.354, "sma200": 6445.0887, "vix": 18.0}, {"datum": "2026-02-04", "spx": 6882.7202, "sma50": 6877.2332, "sma200": 6453.0888, "vix": 18.64}, {"datum": "2026-02-05", "spx": 6798.3999, "sma50": 6881.1414, "sma200": 6461.2898, "vix": 21.77}, {"datum": "2026-02-06", "spx": 6932.2998, "sma50": 6885.685, "sma200": 6469.5125, "vix": 20.37}, {"datum": "2026-02-09", "spx": 6964.8198, "sma50": 6889.6638, "sma200": 6477.4573, "vix": 17.36}, {"datum": "2026-02-10", "spx": 6941.8101, "sma50": 6892.2478, "sma200": 6484.7425, "vix": 17.79}, {"datum": "2026-02-11", "spx": 6941.4702, "sma50": 6894.0954, "sma200": 6491.8238, "vix": 17.65}, {"datum": "2026-02-12", "spx": 6832.7598, "sma50": 6894.498, "sma200": 6498.3439, "vix": 20.82}, {"datum": "2026-02-13", "spx": 6836.1699, "sma50": 6894.634, "sma200": 6504.7206, "vix": 20.6}, {"datum": "2026-02-17", "spx": 6843.2202, "sma50": 6894.504, "sma200": 6511.0914, "vix": 20.29}, {"datum": "2026-02-18", "spx": 6881.3101, "sma50": 6894.9878, "sma200": 6517.4772, "vix": 19.62}, {"datum": "2026-02-19", "spx": 6861.8901, "sma50": 6894.8176, "sma200": 6523.3533, "vix": 20.23}, {"datum": "2026-02-20", "spx": 6909.5098, "sma50": 6896.0776, "sma200": 6529.649, "vix": 19.09}, {"datum": "2026-02-23", "spx": 6837.75, "sma50": 6896.0224, "sma200": 6535.8032, "vix": 21.01}, {"datum": "2026-02-24", "spx": 6890.0698, "sma50": 6896.0902, "sma200": 6542.0971, "vix": 19.55}, {"datum": "2026-02-25", "spx": 6946.1299, "sma50": 6896.9928, "sma200": 6548.5081, "vix": 17.93}, {"datum": "2026-02-26", "spx": 6908.8599, "sma50": 6898.6218, "sma200": 6554.7528, "vix": 18.63}, {"datum": "2026-02-27", "spx": 6878.8799, "sma50": 6899.8692, "sma200": 6559.9263, "vix": 19.86}, {"datum": "2026-03-02", "spx": 6881.6201, "sma50": 6901.4964, "sma200": 6564.9016, "vix": 21.44}, {"datum": "2026-03-03", "spx": 6816.6299, "sma50": 6903.4004, "sma200": 6569.5219, "vix": 23.57}, {"datum": "2026-03-04", "spx": 6869.5, "sma50": 6905.2952, "sma200": 6574.2847, "vix": 21.15}, {"datum": "2026-03-05", "spx": 6830.71, "sma50": 6905.2194, "sma200": 6578.6464, "vix": 23.75}, {"datum": "2026-03-06", "spx": 6740.02, "sma50": 6902.45, "sma200": 6582.5285, "vix": 29.49}, {"datum": "2026-03-09", "spx": 6795.9902, "sma50": 6900.174, "sma200": 6586.8061, "vix": 25.5}, {"datum": "2026-03-10", "spx": 6781.48, "sma50": 6897.1626, "sma200": 6591.4905, "vix": 24.93}, {"datum": "2026-03-11", "spx": 6775.7998, "sma50": 6894.0798, "sma200": 6596.1594, "vix": 24.23}, {"datum": "2026-03-12", "spx": 6672.6201, "sma50": 6889.4174, "sma200": 6600.5084, "vix": 27.29}, {"datum": "2026-03-13", "spx": 6632.1899, "sma50": 6884.1364, "sma200": 6604.0617, "vix": 27.19}, {"datum": "2026-03-16", "spx": 6699.3799, "sma50": 6881.214, "sma200": 6608.1158, "vix": 23.51}, {"datum": "2026-03-17", "spx": 6716.0898, "sma50": 6878.3664, "sma200": 6612.1354, "vix": 22.37}, {"datum": "2026-03-18", "spx": 6624.7002, "sma50": 6872.8194, "sma200": 6615.7005, "vix": 25.09}, {"datum": "2026-03-19", "spx": 6606.4902, "sma50": 6866.0528, "sma200": 6619.0532, "vix": 24.06}, {"datum": "2026-03-20", "spx": 6506.48, "sma50": 6857.7638, "sma200": 6621.7338, "vix": 26.78}, {"datum": "2026-03-23", "spx": 6581.0, "sma50": 6850.9546, "sma200": 6624.7847, "vix": 26.15}, {"datum": "2026-03-24", "spx": 6556.3701, "sma50": 6842.7564, "sma200": 6627.8701, "vix": 26.95}, {"datum": "2026-03-25", "spx": 6591.8999, "sma50": 6835.049, "sma200": 6630.8278, "vix": 25.33}, {"datum": "2026-03-26", "spx": 6477.1602, "sma50": 6825.3174, "sma200": 6633.1842, "vix": 27.44}, {"datum": "2026-03-27", "spx": 6368.8501, "sma50": 6814.1624, "sma200": 6634.8344, "vix": 31.05}, {"datum": "2026-03-30", "spx": 6343.7202, "sma50": 6802.1474, "sma200": 6636.4418, "vix": 30.61}, {"datum": "2026-03-31", "spx": 6528.52, "sma50": 6793.9176, "sma200": 6638.8581, "vix": 25.25}, {"datum": "2026-04-01", "spx": 6575.3198, "sma50": 6789.4868, "sma200": 6641.8498, "vix": 24.54}, {"datum": "2026-04-02", "spx": 6582.6899, "sma50": 6783.6282, "sma200": 6644.5977, "vix": 23.87}, {"datum": "2026-04-06", "spx": 6611.8301, "sma50": 6777.5978, "sma200": 6647.7433, "vix": 24.17}, {"datum": "2026-04-07", "spx": 6616.8501, "sma50": 6771.6226, "sma200": 6650.9232, "vix": 25.78}, {"datum": "2026-04-08", "spx": 6782.8101, "sma50": 6768.2742, "sma200": 6654.998, "vix": 21.04}, {"datum": "2026-04-09", "spx": 6824.6602, "sma50": 6765.1954, "sma200": 6658.9955, "vix": 19.49}, {"datum": "2026-04-10", "spx": 6816.8901, "sma50": 6761.9726, "sma200": 6662.619, "vix": 19.23}, {"datum": "2026-04-13", "spx": 6886.2402, "sma50": 6760.3172, "sma200": 6666.5894, "vix": 19.12}, {"datum": "2026-04-14", "spx": 6967.3799, "sma50": 6760.8842, "sma200": 6670.7212, "vix": 18.36}, {"datum": "2026-04-15", "spx": 7022.9502, "sma50": 6761.8144, "sma200": 6674.9706, "vix": 18.17}, {"datum": "2026-04-16", "spx": 7041.2798, "sma50": 6764.2838, "sma200": 6679.1523, "vix": 17.94}, {"datum": "2026-04-17", "spx": 7126.0601, "sma50": 6769.1506, "sma200": 6683.7925, "vix": 17.48}, {"datum": "2026-04-20", "spx": 7109.1401, "sma50": 6775.3654, "sma200": 6688.2011, "vix": 18.87}, {"datum": "2026-04-21", "spx": 7064.0098, "sma50": 6777.9996, "sma200": 6692.1244, "vix": 19.5}, {"datum": "2026-04-22", "spx": 7137.8999, "sma50": 6781.4612, "sma200": 6696.664, "vix": 18.92}, {"datum": "2026-04-23", "spx": 7108.3999, "sma50": 6784.793, "sma200": 6701.0784, "vix": 19.31}, {"datum": "2026-04-24", "spx": 7165.0801, "sma50": 6789.2652, "sma200": 6705.5875, "vix": 18.71}, {"datum": "2026-04-27", "spx": 7173.9102, "sma50": 6796.0882, "sma200": 6710.0548, "vix": 18.02}, {"datum": "2026-04-28", "spx": 7138.7998, "sma50": 6802.1408, "sma200": 6714.45, "vix": 17.83}, {"datum": "2026-04-29", "spx": 7135.9502, "sma50": 6807.9954, "sma200": 6718.787, "vix": 18.81}, {"datum": "2026-04-30", "spx": 7209.0098, "sma50": 6814.5494, "sma200": 6723.6132, "vix": 16.89}, {"datum": "2026-05-01", "spx": 7230.1201, "sma50": 6821.914, "sma200": 6728.4453, "vix": 16.99}, {"datum": "2026-05-04", "spx": 7200.75, "sma50": 6827.7388, "sma200": 6732.9623, "vix": 18.29}, {"datum": "2026-05-05", "spx": 7259.2202, "sma50": 6836.1682, "sma200": 6737.7744, "vix": 17.38}, {"datum": "2026-05-06", "spx": 7365.1201, "sma50": 6845.6692, "sma200": 6743.072, "vix": 17.39}, {"datum": "2026-05-07", "spx": 7337.1099, "sma50": 6853.4888, "sma200": 6748.2095, "vix": 17.08}, {"datum": "2026-05-08", "spx": 7398.9302, "sma50": 6863.2902, "sma200": 6753.4096, "vix": 17.19}, {"datum": "2026-05-11", "spx": 7412.8398, "sma50": 6873.9694, "sma200": 6758.657, "vix": 18.38}, {"datum": "2026-05-12", "spx": 7400.96, "sma50": 6884.3562, "sma200": 6763.7186, "vix": 17.99}, {"datum": "2026-05-13", "spx": 7444.25, "sma50": 6896.9086, "sma200": 6768.991, "vix": 17.87}, {"datum": "2026-05-14", "spx": 7501.2402, "sma50": 6909.5434, "sma200": 6774.6429, "vix": 17.26}, {"datum": "2026-05-15", "spx": 7408.5, "sma50": 6921.0992, "sma200": 6779.8709, "vix": 18.43}, {"datum": "2026-05-18", "spx": 7403.0498, "sma50": 6934.3598, "sma200": 6785.1892, "vix": 17.82}, {"datum": "2026-05-19", "spx": 7353.6099, "sma50": 6945.5122, "sma200": 6790.7672, "vix": 18.06}, {"datum": "2026-05-20", "spx": 7432.9702, "sma50": 6958.542, "sma200": 6796.2824, "vix": 17.44}, {"datum": "2026-05-21", "spx": 7445.7202, "sma50": 6971.9404, "sma200": 6802.015, "vix": 16.76}, {"datum": "2026-05-22", "spx": 7473.4702, "sma50": 6987.9574, "sma200": 6807.6571, "vix": 16.7}, {"datum": "2026-05-26", "spx": 7519.1201, "sma50": 7005.696, "sma200": 6813.5527, "vix": 17.01}, {"datum": "2026-05-27", "spx": 7520.3599, "sma50": 7022.1156, "sma200": 6819.2072, "vix": 16.29}, {"datum": "2026-05-28", "spx": 7563.6299, "sma50": 7039.0664, "sma200": 6825.1581, "vix": 15.74}, {"datum": "2026-05-29", "spx": 7580.0601, "sma50": 7058.1736, "sma200": 6830.8296, "vix": 15.32}, {"datum": "2026-06-01", "spx": 7599.96, "sma50": 7078.043, "sma200": 6836.4965, "vix": 16.05}, {"datum": "2026-06-02", "spx": 7609.7798, "sma50": 7100.109, "sma200": 6842.2027, "vix": 15.77}, {"datum": "2026-06-03", "spx": 7553.6802, "sma50": 7119.5626, "sma200": 6847.7221, "vix": 16.06}, {"datum": "2026-06-04", "spx": 7584.3101, "sma50": 7140.1214, "sma200": 6853.3979, "vix": 15.4}, {"datum": "2026-06-05", "spx": 7383.7402, "sma50": 7155.9582, "sma200": 6858.2598, "vix": 21.51}, {"datum": "2026-06-08", "spx": 7405.73, "sma50": 7174.5296, "sma200": 6863.3095, "vix": 18.92}, {"datum": "2026-06-09", "spx": 7386.6499, "sma50": 7194.8856, "sma200": 6868.3919, "vix": 19.87}, {"datum": "2026-06-10", "spx": 7266.9902, "sma50": 7213.351, "sma200": 6872.3923, "vix": 22.22}, {"datum": "2026-06-11", "spx": 7394.2998, "sma50": 7230.6666, "sma200": 6877.1672, "vix": 19.44}, {"datum": "2026-06-12", "spx": 7431.46, "sma50": 7247.7894, "sma200": 6881.9948, "vix": 17.68}, {"datum": "2026-06-15", "spx": 7554.29, "sma50": 7267.2214, "sma200": 6887.3593, "vix": 16.2}, {"datum": "2026-06-16", "spx": 7511.3501, "sma50": 7285.2118, "sma200": 6892.4067, "vix": 16.41}, {"datum": "2026-06-17", "spx": 7420.1001, "sma50": 7301.2768, "sma200": 6897.2059, "vix": 18.44}, {"datum": "2026-06-18", "spx": 7500.5801, "sma50": 7315.6322, "sma200": 6902.6311, "vix": 16.4}, {"datum": "2026-06-22", "spx": 7472.79, "sma50": 7328.5948, "sma200": 6907.7538, "vix": 17.28}, {"datum": "2026-06-23", "spx": 7365.46, "sma50": 7339.5662, "sma200": 6912.0707, "vix": 19.49}, {"datum": "2026-06-24", "spx": 7358.2202, "sma50": 7349.0058, "sma200": 6916.4543, "vix": 18.63}, {"datum": "2026-06-25", "spx": 7357.4902, "sma50": 7356.808, "sma200": 6920.766, "vix": 18.89}, {"datum": "2026-06-26", "spx": 7354.02, "sma50": 7363.4294, "sma200": 6924.9731, "vix": 18.41}, {"datum": "2026-06-29", "spx": 7440.4302, "sma50": 7371.4124, "sma200": 6929.515, "vix": 17.65}, {"datum": "2026-06-30", "spx": 7499.3599, "sma50": 7378.8784, "sma200": 6934.0745, "vix": 16.45}, {"datum": "2026-07-01", "spx": 7483.23, "sma50": 7386.3602, "sma200": 6938.5692, "vix": 16.59}, {"datum": "2026-07-02", "spx": 7483.2402, "sma50": 7394.7448, "sma200": 6942.909, "vix": 16.15}, {"datum": "2026-07-06", "spx": 7537.4302, "sma50": 7402.7354, "sma200": 6947.5623, "vix": 15.57}, {"datum": "2026-07-07", "spx": 7503.8501, "sma50": 7410.6444, "sma200": 6952.0798, "vix": 16.13}, {"datum": "2026-07-08", "spx": 7482.71, "sma50": 7416.997, "sma200": 6956.3336, "vix": 16.9}, {"datum": "2026-07-09", "spx": 7543.6401, "sma50": 7424.3916, "sma200": 6960.73, "vix": 15.84}, {"datum": "2026-07-10", "spx": 7575.3901, "sma50": 7433.1234, "sma200": 6965.1382, "vix": 15.03}, {"datum": "2026-07-13", "spx": 7515.3398, "sma50": 7440.7112, "sma200": 6969.4303, "vix": 17.16}, {"datum": "2026-07-14", "spx": 7543.5898, "sma50": 7447.4028, "sma200": 6973.9584, "vix": 16.5}, {"datum": "2026-07-15", "spx": 7572.3999, "sma50": 7454.2484, "sma200": 6978.7968, "vix": 15.67}, {"datum": "2026-07-16", "spx": 7533.77, "sma50": 7460.9088, "sma200": 6983.2471, "vix": 16.73}, {"datum": "2026-07-17", "spx": 7457.6899, "sma50": 7464.8782, "sma200": 6987.2295, "vix": 18.77}, {"datum": "2026-07-20", "spx": 7443.2798, "sma50": 7466.4414, "sma200": 6991.0036, "vix": 18.65}, {"datum": "2026-07-21", "spx": 7509.2002, "sma50": 7469.8832, "sma200": 6994.9936, "vix": 17.05}, {"datum": "2026-07-22", "spx": 7498.96, "sma50": 7471.8838, "sma200": 6998.9117, "vix": 16.64}, {"datum": "2026-07-23", "spx": 7408.2998, "sma50": 7471.793, "sma200": 7002.3742, "vix": 18.7}, {"datum": "2026-07-24", "spx": 7411.98, "sma50": 7472.0134, "sma200": 7005.7327, "vix": 18.58}, {"datum": "2026-07-27", "spx": 7413.1802, "sma50": 7471.392, "sma200": 7009.2257, "vix": 18.67}, {"datum": "2026-07-28", "spx": 7428.7798, "sma50": 7469.9428, "sma200": 7012.601, "vix": 18.21}, {"datum": "2026-07-29", "spx": 7316.1499, "sma50": 7468.0958, "sma200": 7015.5062, "vix": 20.66}, {"datum": "2026-07-30", "spx": 7437.6299, "sma50": 7468.7874, "sma200": 7019.9318, "vix": 17.09}, {"datum": "2026-07-31", "spx": 7489.7202, "sma50": 7471.5096, "sma200": 7024.1068, "vix": 15.99}, {"datum": "2026-08-03", "spx": 7600.5, "sma50": 7474.8602, "sma200": 7028.8877, "vix": 15.86}, {"datum": "2026-08-04", "spx": 7736.52, "sma50": 7480.6762, "sma200": 7034.215, "vix": 16.5}, {"datum": "2026-08-05", "spx": 7723.5498, "sma50": 7485.6778, "sma200": 7039.6874, "vix": 15.81}, {"datum": "2026-08-06", "spx": 7709.96, "sma50": 7489.4946, "sma200": 7044.9172, "vix": 15.15}, {"datum": "2026-08-07", "spx": 7757.6401, "sma50": 7494.2402, "sma200": 7050.0297, "vix": 14.9}, {"datum": "2026-08-10", "spx": 7753.1099, "sma50": 7498.0298, "sma200": 7055.1185, "vix": 15.46}, {"datum": "2026-08-11", "spx": 7728.2002, "sma50": 7500.9926, "sma200": 7060.2625, "vix": 15.28}, {"datum": "2026-08-12", "spx": 7748.5, "sma50": 7503.9634, "sma200": 7065.3128, "vix": 14.55}, {"datum": "2026-08-13", "spx": 7798.9902, "sma50": 7507.7476, "sma200": 7070.3493, "vix": 14.63}, {"datum": "2026-08-14", "spx": 7785.7598, "sma50": 7512.3892, "sma200": 7074.9023, "vix": 14.25}, {"datum": "2026-08-17", "spx": 7745.0601, "sma50": 7515.6042, "sma200": 7079.1732, "vix": 15.19}, {"datum": "2026-08-18", "spx": 7691.7598, "sma50": 7521.7646, "sma200": 7083.179, "vix": 15.84}, {"datum": "2026-08-19", "spx": 7707.98, "sma50": 7527.8096, "sma200": 7087.6072, "vix": 14.89}, {"datum": "2026-08-20", "spx": 7641.1602, "sma50": 7532.8998, "sma200": 7091.612, "vix": 16.01}, {"datum": "2026-08-21", "spx": 7674.3701, "sma50": 7541.0474, "sma200": 7095.724, "vix": 15.13}, {"datum": "2026-08-24", "spx": 7652.8599, "sma50": 7546.2186, "sma200": 7100.1306, "vix": 15.85}, {"datum": "2026-08-25", "spx": 7677.2798, "sma50": 7551.135, "sma200": 7104.5355, "vix": 15.45}, {"datum": "2026-08-26", "spx": 7675.7002, "sma50": 7553.5632, "sma200": 7109.3124, "vix": 15.21}, {"datum": "2026-08-27", "spx": 7730.9902, "sma50": 7557.956, "sma200": 7114.3234, "vix": 14.51}, {"datum": "2026-08-28", "spx": 7711.7598, "sma50": 7563.7892, "sma200": 7118.72, "vix": 14.43}, {"datum": "2026-08-31", "spx": 7686.1401, "sma50": 7567.5004, "sma200": 7122.9177, "vix": 14.92}, {"datum": "2026-09-01", "spx": 7631.4702, "sma50": 7570.674, "sma200": 7126.8204, "vix": 16.34}, {"datum": "2026-09-02", "spx": 7666.6001, "sma50": 7576.6968, "sma200": 7131.466, "vix": 15.2}, {"datum": "2026-09-03", "spx": 7747.71, "sma50": 7584.4866, "sma200": 7136.534, "vix": 14.32}, {"datum": "2026-09-04", "spx": 7718.6001, "sma50": 7591.7088, "sma200": 7141.7649, "vix": 14.53}, {"datum": "2026-09-08", "spx": 7673.52, "sma50": 7598.0988, "sma200": 7147.0459, "vix": 15.72}, {"datum": "2026-09-09", "spx": 7636.3599, "sma50": 7602.0174, "sma200": 7152.0169, "vix": 16.46}, {"datum": "2026-09-10", "spx": 7591.7002, "sma50": 7603.8642, "sma200": 7157.2816, "vix": 17.84}, {"datum": "2026-09-11", "spx": 7656.98, "sma50": 7607.3392, "sma200": 7162.5516, "vix": 15.84}, {"datum": "2026-09-14", "spx": 7619.98, "sma50": 7610.074, "sma200": 7167.1259, "vix": 17.1}, {"datum": "2026-09-15", "spx": 7585.73, "sma50": 7611.04, "sma200": 7171.2251, "vix": 17.2}, {"datum": "2026-09-16", "spx": 7551.8101, "sma50": 7611.9992, "sma200": 7174.9211, "vix": 17.71}, {"datum": "2026-09-17", "spx": 7637.7598, "sma50": 7615.1002, "sma200": 7178.8645, "vix": 15.44}, {"datum": "2026-09-18", "spx": 7650.5, "sma50": 7617.2374, "sma200": 7183.0538, "vix": 14.81}, {"datum": "2026-09-21", "spx": 7764.7002, "sma50": 7621.0236, "sma200": 7187.7305, "vix": 14.87}, {"datum": "2026-09-22", "spx": 7764.6401, "sma50": 7626.0096, "sma200": 7192.3051, "vix": 14.21}, {"datum": "2026-09-23", "spx": 7706.0298, "sma50": 7629.2584, "sma200": 7196.5496, "vix": 15.18}, {"datum": "2026-09-24", "spx": 7704.1299, "sma50": 7631.893, "sma200": 7200.7183, "vix": 15.67}, {"datum": "2026-09-25", "spx": 7743.4102, "sma50": 7636.0858, "sma200": 7205.2028, "vix": 14.87}, {"datum": "2026-09-28", "spx": 7683.6899, "sma50": 7640.6058, "sma200": 7209.4187, "vix": 16.07}, {"datum": "2026-09-29", "spx": 7670.8398, "sma50": 7645.157, "sma200": 7213.3395, "vix": 16.04}, {"datum": "2026-09-30", "spx": 7651.54, "sma50": 7648.0038, "sma200": 7217.0922, "vix": 16.34}, {"datum": "2026-10-01", "spx": 7666.4502, "sma50": 7651.3536, "sma200": 7221.2874, "vix": 16.39}, {"datum": "2026-10-02", "spx": 7722.7202, "sma50": 7657.642, "sma200": 7225.8184, "vix": 15.31}, {"datum": "2026-10-05", "spx": 7773.9502, "sma50": 7664.8814, "sma200": 7230.6869, "vix": 15.52}, {"datum": "2026-10-06", "spx": 7818.9302, "sma50": 7672.9964, "sma200": 7236.1744, "vix": 15.01}, {"datum": "2026-10-07", "spx": 7801.77, "sma50": 7680.4562, "sma200": 7241.3094, "vix": 15.08}, {"datum": "2026-10-08", "spx": 7765.3599, "sma50": 7689.4404, "sma200": 7245.9637, "vix": 15.41}, {"datum": "2026-10-09", "spx": 7811.54, "sma50": 7696.9186, "sma200": 7250.629, "vix": 14.84}, {"datum": "2026-10-12", "spx": 7807.2402, "sma50": 7703.269, "sma200": 7255.1162, "vix": 15.21}, {"datum": "2026-10-13", "spx": 7805.4502, "sma50": 7707.368, "sma200": 7259.4832, "vix": 15.27}, {"datum": "2026-10-14", "spx": 7718.9399, "sma50": 7707.0164, "sma200": 7263.4282, "vix": 16.87}, {"datum": "2026-10-15", "spx": 7744.0601, "sma50": 7707.4266, "sma200": 7267.6198, "vix": 16.46}, {"datum": "2026-10-16", "spx": 7659.4399, "sma50": 7706.4162, "sma200": 7271.4358, "vix": 19.99}, {"datum": "2026-10-19", "spx": 7690.73, "sma50": 7705.078, "sma200": 7275.662, "vix": 18.44}, {"datum": "2026-10-20", "spx": 7712.5698, "sma50": 7704.2672, "sma200": 7279.9325, "vix": 17.31}, {"datum": "2026-10-21", "spx": 7757.1699, "sma50": 7704.8466, "sma200": 7284.2081, "vix": 16.68}, {"datum": "2026-10-22", "spx": 7663.4302, "sma50": 7703.1452, "sma200": 7287.8011, "vix": 19.03}, {"datum": "2026-10-23", "spx": 7623.6802, "sma50": 7699.639, "sma200": 7291.3149, "vix": 19.45}, {"datum": "2026-10-26", "spx": 7676.77, "sma50": 7697.4592, "sma200": 7295.0914, "vix": 18.39}, {"datum": "2026-10-27", "spx": 7722.6001, "sma50": 7697.01, "sma200": 7298.873, "vix": 17.52}, {"datum": "2026-10-28", "spx": 7743.98, "sma50": 7698.0544, "sma200": 7302.7066, "vix": 16.91}, {"datum": "2026-10-29", "spx": 7720.3901, "sma50": 7698.3026, "sma200": 7306.4898, "vix": 17.2}, {"datum": "2026-10-30", "spx": 7580.0698, "sma50": 7697.0808, "sma200": 7309.7572, "vix": 19.42}, {"datum": "2026-11-02", "spx": 7541.3999, "sma50": 7694.4214, "sma200": 7312.7418, "vix": 21.15}, {"datum": "2026-11-03", "spx": 7568.9199, "sma50": 7692.7426, "sma200": 7315.8864, "vix": 20.83}, {"datum": "2026-11-04", "spx": 7688.6201, "sma50": 7692.9694, "sma200": 7320.3452, "vix": 16.61}, {"datum": "2026-11-05", "spx": 7353.73, "sma50": 7686.53, "sma200": 7322.7357, "vix": 28.18}, {"datum": "2026-11-06", "spx": 7376.8599, "sma50": 7679.4474, "sma200": 7325.0533, "vix": 25.64}, {"datum": "2026-11-09", "spx": 7549.9399, "sma50": 7676.211, "sma200": 7328.2249, "vix": 19.92}, {"datum": "2026-11-10", "spx": 7520.9302, "sma50": 7672.9068, "sma200": 7331.0784, "vix": 19.46}, {"datum": "2026-11-11", "spx": 7619.3799, "sma50": 7672.665, "sma200": 7334.2823, "vix": 17.49}, {"datum": "2026-11-12", "spx": 7592.3999, "sma50": 7671.181, "sma200": 7337.3542, "vix": 18.7}, {"datum": "2026-11-13", "spx": 7561.6699, "sma50": 7667.4602, "sma200": 7340.3175, "vix": 19.3}, {"datum": "2026-11-16", "spx": 7416.5898, "sma50": 7661.42, "sma200": 7342.7053, "vix": 22.91}, {"datum": "2026-11-17", "spx": 7340.5298, "sma50": 7654.7602, "sma200": 7344.5257, "vix": 25.46}, {"datum": "2026-11-18", "spx": 7323.6299, "sma50": 7648.5056, "sma200": 7346.5548, "vix": 24.56}, {"datum": "2026-11-19", "spx": 7175.8301, "sma50": 7640.1882, "sma200": 7348.0204, "vix": 28.44}, {"datum": "2026-11-20", "spx": 6910.3901, "sma50": 7625.2564, "sma200": 7348.5803, "vix": 35.89}, {"datum": "2026-11-23", "spx": 7237.1699, "sma50": 7617.6002, "sma200": 7350.1047, "vix": 26.62}, {"datum": "2026-11-24", "spx": 7201.0898, "sma50": 7609.9074, "sma200": 7351.286, "vix": 26.36}, {"datum": "2026-11-25", "spx": 7182.7798, "sma50": 7602.5268, "sma200": 7352.4909, "vix": 28.29}, {"datum": "2026-11-27", "spx": 7297.4902, "sma50": 7595.7214, "sma200": 7354.271, "vix": 23.81}, {"datum": "2026-11-30", "spx": 7344.73, "sma50": 7589.606, "sma200": 7356.8308, "vix": 21.96}, {"datum": "2026-12-01", "spx": 7404.2002, "sma50": 7582.396, "sma200": 7359.671, "vix": 19.26}, {"datum": "2026-12-02", "spx": 7401.2598, "sma50": 7575.1284, "sma200": 7362.4612, "vix": 18.38}], "signale": [{"ticker": "NVDA", "name": "NVIDIA Corporation", "sector": "Technology", "signal": "Short", "price": 151.72, "perf_1m": -26.5954, "perf_3m": -33.5872, "vs_sma50": -23.345, "vs_sma200": -24.9681, "rsi14": 39.6964, "forward_pe": 9.1369, "val_rel": 0.9068, "beta": 2.247, "atr_pct": 9.349, "short_pct_float": 0.0132, "days_to_cover": 1.58, "next_earnings": null, "long_score_raw": -1.3686, "short_score_raw": 1.3686}, {"ticker": "LRCX", "name": "Lam Research Corporation", "sector": "Technology", "signal": "Short", "price": 199.11, "perf_1m": -13.7006, "perf_3m": -31.9654, "vs_sma50": -22.0204, "vs_sma200": -29.436, "rsi14": 42.4579, "forward_pe": 16.2524, "val_rel": 1.0566, "beta": 2.01, "atr_pct": 8.1541, "short_pct_float": 0.0236, "days_to_cover": 2.21, "next_earnings": null, "long_score_raw": -1.192, "short_score_raw": 1.192}, {"ticker": "INTC", "name": "Intel Corporation", "sector": "Technology", "signal": "Short", "price": 60.5, "perf_1m": -0.0826, "perf_3m": -34.0024, "vs_sma50": -27.3074, "vs_sma200": -31.1861, "rsi14": 44.2233, "forward_pe": 33.8312, "val_rel": 1.2529, "beta": 2.426, "atr_pct": 7.3625, "short_pct_float": 0.032, "days_to_cover": 1.21, "next_earnings": null, "long_score_raw": -1.1548, "short_score_raw": 1.1548}, {"ticker": "AMAT", "name": "Applied Materials, Inc.", "sector": "Technology", "signal": "Short", "price": 331.23, "perf_1m": -13.2724, "perf_3m": -24.0141, "vs_sma50": -19.349, "vs_sma200": -25.8811, "rsi14": 43.0619, "forward_pe": 13.3751, "val_rel": 0.8563, "beta": 1.673, "atr_pct": 7.7967, "short_pct_float": 0.0212, "days_to_cover": 1.91, "next_earnings": null, "long_score_raw": -0.9508, "short_score_raw": 0.9508}, {"ticker": "ORCL", "name": "Oracle Corporation", "sector": "Technology", "signal": "Short", "price": 107.19, "perf_1m": -15.0567, "perf_3m": -30.4142, "vs_sma50": -15.5149, "vs_sma200": -29.2334, "rsi14": 41.2481, "forward_pe": 9.6927, "val_rel": 0.5632, "beta": 1.778, "atr_pct": 6.723, "short_pct_float": 0.0268, "days_to_cover": 1.28, "next_earnings": "2026-12-14", "long_score_raw": -0.911, "short_score_raw": 0.911}, {"ticker": "NFLX", "name": "Netflix, Inc.", "sector": "Communication Services", "signal": "Short", "price": 60.2, "perf_1m": -5.0773, "perf_3m": -27.1804, "vs_sma50": -7.7556, "vs_sma200": -24.0506, "rsi14": 42.6379, "forward_pe": 15.9731, "val_rel": 1.6543, "beta": 1.606, "atr_pct": 3.2107, "short_pct_float": 0.0221, "days_to_cover": 2.03, "next_earnings": null, "long_score_raw": -0.821, "short_score_raw": 0.821}, {"ticker": "CAT", "name": "Caterpillar, Inc.", "sector": "Industrials", "signal": "Short", "price": 586.16, "perf_1m": -6.0551, "perf_3m": -26.7428, "vs_sma50": -13.9769, "vs_sma200": -26.4872, "rsi14": 45.8918, "forward_pe": 18.226, "val_rel": 0.8885, "beta": 1.64, "atr_pct": 4.4556, "short_pct_float": 0.0248, "days_to_cover": 2.68, "next_earnings": "2027-02-02", "long_score_raw": -0.7515, "short_score_raw": 0.7515}, {"ticker": "MU", "name": "Micron Technology, Inc.", "sector": "Technology", "signal": "Short", "price": 719.51, "perf_1m": -15.8566, "perf_3m": -24.9071, "vs_sma50": -17.1622, "vs_sma200": -8.0196, "rsi14": 47.1023, "forward_pe": 3.5271, "val_rel": 0.4957, "beta": 2.46, "atr_pct": 9.2327, "short_pct_float": 0.0212, "days_to_cover": 0.78, "next_earnings": "2026-12-17", "long_score_raw": -0.6362, "short_score_raw": 0.6362}, {"ticker": "GOOGL", "name": "Alphabet Inc.", "sector": "Communication Services", "signal": "Neutral", "price": 291.63, "perf_1m": 4.1424, "perf_3m": -14.8476, "vs_sma50": -6.951, "vs_sma200": -13.2018, "rsi14": 48.9569, "forward_pe": 18.9282, "val_rel": 2.3528, "beta": 1.226, "atr_pct": 4.2985, "short_pct_float": 0.0134, "days_to_cover": 2.06, "next_earnings": null, "long_score_raw": -0.6136, "short_score_raw": 0.6136}, {"ticker": "PLTR", "name": "Palantir Technologies Inc.", "sector": "Technology", "signal": "Long", "price": 183.84, "perf_1m": 4.8119, "perf_3m": 0.7177, "vs_sma50": 0.901, "vs_sma200": 18.4723, "rsi14": 58.573, "forward_pe": 71.6404, "val_rel": 5.8904, "beta": 1.61, "atr_pct": 5.0848, "short_pct_float": 0.025, "days_to_cover": 2.18, "next_earnings": null, "long_score_raw": -0.4375, "short_score_raw": 0.4375}, {"ticker": "AMD", "name": "Advanced Micro Devices, Inc.", "sector": "Technology", "signal": "Neutral", "price": 457.75, "perf_1m": -5.404, "perf_3m": 0.3486, "vs_sma50": -14.7487, "vs_sma200": 4.5858, "rsi14": 46.0029, "forward_pe": 25.9994, "val_rel": 1.785, "beta": 2.542, "atr_pct": 9.5937, "short_pct_float": 0.0297, "days_to_cover": 1.5, "next_earnings": null, "long_score_raw": -0.4185, "short_score_raw": 0.4185}, {"ticker": "CRWD", "name": "CrowdStrike Holdings, Inc.", "sector": "Technology", "signal": "Neutral", "price": 239.25, "perf_1m": -2.2192, "perf_3m": 11.2946, "vs_sma50": -1.9792, "vs_sma200": 32.6585, "rsi14": 53.9147, "forward_pe": 144.3543, "val_rel": 6.6569, "beta": 1.15, "atr_pct": 6.4365, "short_pct_float": 0.0223, "days_to_cover": 2.44, "next_earnings": null, "long_score_raw": -0.3588, "short_score_raw": 0.3588}, {"ticker": "MS", "name": "Morgan Stanley", "sector": "Financial Services", "signal": "Short", "price": 174.79, "perf_1m": -6.0723, "perf_3m": -19.5073, "vs_sma50": -5.2572, "vs_sma200": -10.046, "rsi14": 44.107, "forward_pe": 12.8183, "val_rel": 0.9418, "beta": 1.22, "atr_pct": 3.2921, "short_pct_float": 0.0, "days_to_cover": 0.0, "next_earnings": null, "long_score_raw": -0.3273, "short_score_raw": 0.3273}, {"ticker": "GS", "name": "Goldman Sachs Group, Inc. (The)", "sector": "Financial Services", "signal": "Short", "price": 846.95, "perf_1m": -5.4838, "perf_3m": -18.4001, "vs_sma50": -4.378, "vs_sma200": -10.8895, "rsi14": 45.9331, "forward_pe": 11.3596, "val_rel": 0.8913, "beta": 1.272, "atr_pct": 3.5094, "short_pct_float": 0.0226, "days_to_cover": 2.87, "next_earnings": "2027-01-19", "long_score_raw": -0.2823, "short_score_raw": 0.2823}, {"ticker": "BAC", "name": "Bank of America Corporation", "sector": "Financial Services", "signal": "Short", "price": 48.5, "perf_1m": -2.3359, "perf_3m": -23.0647, "vs_sma50": -5.5604, "vs_sma200": -11.0375, "rsi14": 40.0669, "forward_pe": 9.3669, "val_rel": 0.7458, "beta": 1.192, "atr_pct": 2.1973, "short_pct_float": 0.0, "days_to_cover": 0.0, "next_earnings": "2027-01-15", "long_score_raw": -0.2488, "short_score_raw": 0.2488}, {"ticker": "MSFT", "name": "Microsoft Corporation", "sector": "Technology", "signal": "Neutral", "price": 476.54, "perf_1m": -8.5318, "perf_3m": -6.5828, "vs_sma50": -8.0694, "vs_sma200": 6.7223, "rsi14": 34.8754, "forward_pe": 19.6691, "val_rel": 1.1932, "beta": 1.045, "atr_pct": 3.286, "short_pct_float": 0.009, "days_to_cover": 2.59, "next_earnings": null, "long_score_raw": -0.1907, "short_score_raw": 0.1907}, {"ticker": "PM", "name": "Philip Morris International Inc", "sector": "Consumer Defensive", "signal": "Neutral", "price": 185.55, "perf_1m": -10.8061, "perf_3m": -0.333, "vs_sma50": -5.1775, "vs_sma200": 1.1325, "rsi14": 42.2786, "forward_pe": 20.5609, "val_rel": 1.1677, "beta": 0.35, "atr_pct": 2.6689, "short_pct_float": 0.009, "days_to_cover": 2.82, "next_earnings": null, "long_score_raw": -0.1729, "short_score_raw": 0.1729}, {"ticker": "TSLA", "name": "Tesla, Inc.", "sector": "Consumer Cyclical", "signal": "Neutral", "price": 424.59, "perf_1m": 6.5471, "perf_3m": 12.8119, "vs_sma50": 11.5197, "vs_sma200": 11.4138, "rsi14": 62.657, "forward_pe": 196.226, "val_rel": 6.5607, "beta": 1.743, "atr_pct": 4.6147, "short_pct_float": 0.0196, "days_to_cover": 1.65, "next_earnings": null, "long_score_raw": -0.159, "short_score_raw": 0.159}, {"ticker": "UNH", "name": "UnitedHealth Group Incorporated", "sector": "Healthcare", "signal": "Short", "price": 359.25, "perf_1m": -11.1735, "perf_3m": -10.3981, "vs_sma50": -6.6307, "vs_sma200": -3.1379, "rsi14": 43.1439, "forward_pe": 15.3088, "val_rel": 0.4739, "beta": 0.52, "atr_pct": 4.4368, "short_pct_float": 0.0161, "days_to_cover": 2.26, "next_earnings": null, "long_score_raw": -0.1354, "short_score_raw": 0.1354}, {"ticker": "AVGO", "name": "Broadcom Inc.", "sector": "Technology", "signal": "Neutral", "price": 340.36, "perf_1m": 2.4779, "perf_3m": -4.7038, "vs_sma50": 0.613, "vs_sma200": -7.3207, "rsi14": 53.2556, "forward_pe": 17.6056, "val_rel": 1.6637, "beta": 1.508, "atr_pct": 6.0942, "short_pct_float": 0.0123, "days_to_cover": 2.18, "next_earnings": "2026-12-09", "long_score_raw": -0.1084, "short_score_raw": 0.1084}, {"ticker": "META", "name": "Meta Platforms, Inc.", "sector": "Communication Services", "signal": "Neutral", "price": 646.3, "perf_1m": 4.069, "perf_3m": 5.8328, "vs_sma50": -3.1082, "vs_sma200": 3.0244, "rsi14": 54.2728, "forward_pe": 18.1759, "val_rel": 2.1521, "beta": 1.279, "atr_pct": 3.7148, "short_pct_float": 0.0271, "days_to_cover": 2.61, "next_earnings": null, "long_score_raw": -0.0895, "short_score_raw": 0.0895}, {"ticker": "JPM", "name": "JP Morgan Chase & Co.", "sector": "Financial Services", "signal": "Short", "price": 325.1, "perf_1m": -3.8109, "perf_3m": -10.2083, "vs_sma50": -2.4891, "vs_sma200": -0.1198, "rsi14": 45.6497, "forward_pe": 12.6595, "val_rel": 1.0904, "beta": 1.02, "atr_pct": 2.3103, "short_pct_float": 0.009, "days_to_cover": 3.37, "next_earnings": "2027-01-14", "long_score_raw": -0.0723, "short_score_raw": 0.0723}, {"ticker": "XOM", "name": "ExxonMobil Holdings Corporation", "sector": "Energy", "signal": "Neutral", "price": 163.06, "perf_1m": -8.1145, "perf_3m": 0.524, "vs_sma50": -3.4628, "vs_sma200": 3.7388, "rsi14": 45.5271, "forward_pe": 13.0602, "val_rel": 0.9606, "beta": 0.141, "atr_pct": 2.2038, "short_pct_float": 0.0117, "days_to_cover": 3.07, "next_earnings": null, "long_score_raw": 0.0151, "short_score_raw": -0.0151}, {"ticker": "TXN", "name": "Texas Instruments Incorporated", "sector": "Technology", "signal": "Neutral", "price": 284.85, "perf_1m": -8.8451, "perf_3m": 12.2208, "vs_sma50": -1.3025, "vs_sma200": 6.1341, "rsi14": 48.9663, "forward_pe": 24.2201, "val_rel": 1.4664, "beta": 1.388, "atr_pct": 6.1729, "short_pct_float": 0.0303, "days_to_cover": 2.79, "next_earnings": null, "long_score_raw": 0.0241, "short_score_raw": -0.0241}, {"ticker": "V", "name": "Visa Inc.", "sector": "Financial Services", "signal": "Long", "price": 433.11, "perf_1m": 3.0184, "perf_3m": 14.3525, "vs_sma50": 7.702, "vs_sma200": 22.8217, "rsi14": 62.5547, "forward_pe": 25.2621, "val_rel": 3.3756, "beta": 0.786, "atr_pct": 2.0074, "short_pct_float": 0.0126, "days_to_cover": 3.06, "next_earnings": null, "long_score_raw": 0.0435, "short_score_raw": -0.0435}, {"ticker": "CSCO", "name": "Cisco Systems, Inc.", "sector": "Technology", "signal": "Short", "price": 101.44, "perf_1m": -1.4859, "perf_3m": -6.6016, "vs_sma50": -3.0277, "vs_sma200": -1.7427, "rsi14": 52.6348, "forward_pe": 16.7687, "val_rel": 0.838, "beta": 1.002, "atr_pct": 3.7799, "short_pct_float": 0.0168, "days_to_cover": 3.39, "next_earnings": "2027-02-10", "long_score_raw": 0.0522, "short_score_raw": -0.0522}, {"ticker": "WFC", "name": "Wells Fargo & Company", "sector": "Financial Services", "signal": "Short", "price": 81.86, "perf_1m": -4.2909, "perf_3m": -8.2184, "vs_sma50": -0.9379, "vs_sma200": -1.2499, "rsi14": 46.8816, "forward_pe": 10.245, "val_rel": 0.7836, "beta": 0.917, "atr_pct": 2.4746, "short_pct_float": 0.0, "days_to_cover": 0.0, "next_earnings": "2027-01-14", "long_score_raw": 0.0523, "short_score_raw": -0.0523}, {"ticker": "MA", "name": "Mastercard Incorporated", "sector": "Financial Services", "signal": "Long", "price": 672.19, "perf_1m": 3.8645, "perf_3m": 14.765, "vs_sma50": 8.4502, "vs_sma200": 22.5057, "rsi14": 63.6898, "forward_pe": 28.9869, "val_rel": 3.3047, "beta": 0.77, "atr_pct": 2.0107, "short_pct_float": 0.0088, "days_to_cover": 2.26, "next_earnings": null, "long_score_raw": 0.0966, "short_score_raw": -0.0966}, {"ticker": "JNJ", "name": "Johnson & Johnson", "sector": "Healthcare", "signal": "Neutral", "price": 267.53, "perf_1m": 0.5109, "perf_3m": -3.9148, "vs_sma50": -0.1157, "vs_sma200": 6.212, "rsi14": 45.3315, "forward_pe": 23.1327, "val_rel": 1.1747, "beta": 0.2, "atr_pct": 2.3391, "short_pct_float": 0.0083, "days_to_cover": 2.25, "next_earnings": "2027-01-26", "long_score_raw": 0.1618, "short_score_raw": -0.1618}, {"ticker": "MRK", "name": "Merck & Company, Inc.", "sector": "Healthcare", "signal": "Neutral", "price": 142.72, "perf_1m": -1.3479, "perf_3m": -6.3148, "vs_sma50": -1.17, "vs_sma200": 9.827, "rsi14": 50.1776, "forward_pe": 15.9358, "val_rel": 0.8734, "beta": 0.12, "atr_pct": 3.0584, "short_pct_float": 0.011, "days_to_cover": 2.77, "next_earnings": "2027-02-02", "long_score_raw": 0.2215, "short_score_raw": -0.2215}, {"ticker": "CVX", "name": "Chevron Corporation", "sector": "Energy", "signal": "Long", "price": 215.67, "perf_1m": -4.2616, "perf_3m": 2.0585, "vs_sma50": 0.0326, "vs_sma200": 9.1308, "rsi14": 52.2025, "forward_pe": 13.0854, "val_rel": 1.001, "beta": 0.453, "atr_pct": 2.1021, "short_pct_float": 0.0119, "days_to_cover": 2.79, "next_earnings": null, "long_score_raw": 0.2225, "short_score_raw": -0.2225}, {"ticker": "GE", "name": "GE Aerospace", "sector": "Industrials", "signal": "Neutral", "price": 338.16, "perf_1m": 5.4542, "perf_3m": 1.4034, "vs_sma50": 7.1102, "vs_sma200": 4.1939, "rsi14": 60.0239, "forward_pe": 36.3521, "val_rel": 1.7394, "beta": 1.409, "atr_pct": 2.8866, "short_pct_float": 0.0119, "days_to_cover": 2.31, "next_earnings": null, "long_score_raw": 0.2486, "short_score_raw": -0.2486}, {"ticker": "KO", "name": "Coca-Cola Company (The)", "sector": "Consumer Defensive", "signal": "Long", "price": 94.58, "perf_1m": -0.2321, "perf_3m": 6.497, "vs_sma50": 1.8005, "vs_sma200": 11.9281, "rsi14": 46.2712, "forward_pe": 26.7566, "val_rel": 1.4374, "beta": 0.269, "atr_pct": 1.9107, "short_pct_float": 0.014, "days_to_cover": 3.28, "next_earnings": null, "long_score_raw": 0.2693, "short_score_raw": -0.2693}, {"ticker": "RTX", "name": "RTX Corporation", "sector": "Industrials", "signal": "Neutral", "price": 203.76, "perf_1m": -0.0294, "perf_3m": 0.8064, "vs_sma50": 5.5949, "vs_sma200": 4.4063, "rsi14": 61.0041, "forward_pe": 25.1816, "val_rel": 0.9598, "beta": 0.282, "atr_pct": 2.1769, "short_pct_float": 0.0114, "days_to_cover": 2.7, "next_earnings": null, "long_score_raw": 0.3594, "short_score_raw": -0.3594}, {"ticker": "AAPL", "name": "Apple Inc.", "sector": "Technology", "signal": "Long", "price": 350.95, "perf_1m": 5.7397, "perf_3m": 6.9285, "vs_sma50": 1.931, "vs_sma200": 14.618, "rsi14": 52.0655, "forward_pe": 33.1939, "val_rel": 1.582, "beta": 1.089, "atr_pct": 2.031, "short_pct_float": 0.0099, "days_to_cover": 3.04, "next_earnings": null, "long_score_raw": 0.3709, "short_score_raw": -0.3709}, {"ticker": "AMZN", "name": "Amazon.com, Inc.", "sector": "Consumer Cyclical", "signal": "Long", "price": 262.47, "perf_1m": 4.699, "perf_3m": 1.3789, "vs_sma50": 2.7258, "vs_sma200": 6.2838, "rsi14": 53.7475, "forward_pe": 24.0223, "val_rel": 1.0326, "beta": 1.503, "atr_pct": 3.9368, "short_pct_float": 0.0103, "days_to_cover": 2.14, "next_earnings": null, "long_score_raw": 0.3908, "short_score_raw": -0.3908}, {"ticker": "PANW", "name": "Palo Alto Networks, Inc.", "sector": "Technology", "signal": "Long", "price": 404.58, "perf_1m": 15.5283, "perf_3m": 21.8835, "vs_sma50": 9.959, "vs_sma200": 40.083, "rsi14": 64.3354, "forward_pe": 82.197, "val_rel": 3.9373, "beta": 0.97, "atr_pct": 5.6688, "short_pct_float": 0.0246, "days_to_cover": 3.27, "next_earnings": null, "long_score_raw": 0.415, "short_score_raw": -0.415}, {"ticker": "ANET", "name": "Arista Networks, Inc.", "sector": "Technology", "signal": "Long", "price": 198.88, "perf_1m": 17.0502, "perf_3m": 3.8863, "vs_sma50": 4.9472, "vs_sma200": 17.005, "rsi14": 56.7406, "forward_pe": 32.9435, "val_rel": 2.2621, "beta": 1.637, "atr_pct": 6.8993, "short_pct_float": 0.0157, "days_to_cover": 1.94, "next_earnings": null, "long_score_raw": 0.4253, "short_score_raw": -0.4253}, {"ticker": "LIN", "name": "Linde plc", "sector": "Basic Materials", "signal": "Long", "price": 523.16, "perf_1m": 2.2696, "perf_3m": 8.4966, "vs_sma50": 3.9215, "vs_sma200": 4.6485, "rsi14": 55.8246, "forward_pe": 26.7343, "val_rel": 1.0, "beta": 0.68, "atr_pct": 1.7947, "short_pct_float": 0.0162, "days_to_cover": 3.59, "next_earnings": null, "long_score_raw": 0.428, "short_score_raw": -0.428}, {"ticker": "ABBV", "name": "AbbVie Inc.", "sector": "Healthcare", "signal": "Long", "price": 286.2, "perf_1m": 0.0699, "perf_3m": 9.9881, "vs_sma50": 1.1856, "vs_sma200": 16.9463, "rsi14": 47.5721, "forward_pe": 17.6473, "val_rel": 1.1269, "beta": 0.192, "atr_pct": 2.4174, "short_pct_float": 0.0105, "days_to_cover": 3.12, "next_earnings": null, "long_score_raw": 0.4512, "short_score_raw": -0.4512}, {"ticker": "IBM", "name": "International Business Machines", "sector": "Technology", "signal": "Neutral", "price": 252.66, "perf_1m": 1.0478, "perf_3m": 7.6477, "vs_sma50": 6.1028, "vs_sma200": 3.636, "rsi14": 60.4817, "forward_pe": 19.0792, "val_rel": 0.7321, "beta": 0.777, "atr_pct": 2.7799, "short_pct_float": 0.0211, "days_to_cover": 3.63, "next_earnings": null, "long_score_raw": 0.5149, "short_score_raw": -0.5149}, {"ticker": "BRK-B", "name": "Berkshire Hathaway Inc. New", "sector": "Financial Services", "signal": "Long", "price": 575.96, "perf_1m": 3.391, "perf_3m": 13.3489, "vs_sma50": 5.4844, "vs_sma200": 14.0066, "rsi14": 58.0648, "forward_pe": 25.243, "val_rel": 1.3442, "beta": 0.571, "atr_pct": 1.4147, "short_pct_float": 0.0099, "days_to_cover": 2.67, "next_earnings": null, "long_score_raw": 0.5282, "short_score_raw": -0.5282}, {"ticker": "LLY", "name": "Eli Lilly and Company", "sector": "Healthcare", "signal": "Long", "price": 1410.55, "perf_1m": 0.083, "perf_3m": 21.6411, "vs_sma50": 8.4506, "vs_sma200": 24.7935, "rsi14": 58.5497, "forward_pe": 27.6158, "val_rel": 1.979, "beta": 0.389, "atr_pct": 2.7187, "short_pct_float": 0.0083, "days_to_cover": 2.5, "next_earnings": null, "long_score_raw": 0.5345, "short_score_raw": -0.5345}, {"ticker": "WMT", "name": "Walmart Inc.", "sector": "Consumer Defensive", "signal": "Long", "price": 126.64, "perf_1m": 1.4256, "perf_3m": 16.805, "vs_sma50": 5.7538, "vs_sma200": 6.4328, "rsi14": 51.9063, "forward_pe": 39.2478, "val_rel": 0.9829, "beta": 0.526, "atr_pct": 2.2477, "short_pct_float": 0.0189, "days_to_cover": 3.76, "next_earnings": "2027-02-18", "long_score_raw": 0.5537, "short_score_raw": -0.5537}, {"ticker": "TMO", "name": "Thermo Fisher Scientific Inc", "sector": "Healthcare", "signal": "Long", "price": 702.5, "perf_1m": 0.5957, "perf_3m": 13.5941, "vs_sma50": 2.6632, "vs_sma200": 24.5426, "rsi14": 54.9668, "forward_pe": 25.2944, "val_rel": 1.1493, "beta": 0.845, "atr_pct": 2.6827, "short_pct_float": 0.0127, "days_to_cover": 2.03, "next_earnings": null, "long_score_raw": 0.6075, "short_score_raw": -0.6075}, {"ticker": "COST", "name": "Costco Wholesale Corporation", "sector": "Consumer Defensive", "signal": "Long", "price": 1090.29, "perf_1m": 6.9688, "perf_3m": 17.817, "vs_sma50": 7.6155, "vs_sma200": 11.0032, "rsi14": 60.1287, "forward_pe": 43.5948, "val_rel": 1.1025, "beta": 0.852, "atr_pct": 1.5751, "short_pct_float": 0.0212, "days_to_cover": 3.94, "next_earnings": "2026-12-10", "long_score_raw": 0.7186, "short_score_raw": -0.7186}, {"ticker": "HD", "name": "Home Depot, Inc. (The)", "sector": "Consumer Cyclical", "signal": "Neutral", "price": 356.33, "perf_1m": 6.7943, "perf_3m": 12.0288, "vs_sma50": 10.5642, "vs_sma200": 7.792, "rsi14": 62.5776, "forward_pe": 22.7286, "val_rel": 0.789, "beta": 0.947, "atr_pct": 2.4855, "short_pct_float": 0.0145, "days_to_cover": 2.81, "next_earnings": "2027-02-23", "long_score_raw": 0.7831, "short_score_raw": -0.7831}, {"ticker": "AMGN", "name": "Amgen Inc.", "sector": "Healthcare", "signal": "Long", "price": 482.4, "perf_1m": 4.5831, "perf_3m": 8.6193, "vs_sma50": 9.1309, "vs_sma200": 24.7112, "rsi14": 63.4029, "forward_pe": 19.1632, "val_rel": 1.0866, "beta": 0.417, "atr_pct": 2.6379, "short_pct_float": 0.0248, "days_to_cover": 4.84, "next_earnings": null, "long_score_raw": 0.7889, "short_score_raw": -0.7889}, {"ticker": "PG", "name": "Procter & Gamble Company (The)", "sector": "Consumer Defensive", "signal": "Long", "price": 174.32, "perf_1m": 7.5651, "perf_3m": 18.6496, "vs_sma50": 8.6561, "vs_sma200": 15.6626, "rsi14": 66.8921, "forward_pe": 23.46, "val_rel": 1.0, "beta": 0.361, "atr_pct": 1.5763, "short_pct_float": 0.0118, "days_to_cover": 2.65, "next_earnings": "2027-01-22", "long_score_raw": 0.846, "short_score_raw": -0.846}, {"ticker": "DIS", "name": "Walt Disney Company (The)", "sector": "Communication Services", "signal": "Long", "price": 131.35, "perf_1m": 15.0377, "perf_3m": 22.5737, "vs_sma50": 15.6698, "vs_sma200": 25.3742, "rsi14": 75.5218, "forward_pe": 15.3405, "val_rel": 1.0, "beta": 1.426, "atr_pct": 2.601, "short_pct_float": 0.0128, "days_to_cover": 2.72, "next_earnings": null, "long_score_raw": 1.2775, "short_score_raw": -1.2775}], "picks": [{"seite": "long", "ticker": "DIS", "name": "Walt Disney Company (The)", "sektor": "Communication Services", "kurs": 131.35, "score": 6, "these": "Walt Disney Company (The) (DIS) dürfte weiter steigen: +25,4 % über 200-Tage-Linie, +22,6 % in 3 Monaten; Umsatz +16 % ggü. Vorjahr, FCF TTM 10,6 Mrd USD.", "gegenargument": "überkauft (RSI 76) – Rücksetzer möglich", "weitere_risiken": "", "stop_atr": 124.5171, "stop_struktur": 112.6521, "stop_abstand_pct": 5.202, "atr_pct": 2.601, "beta": 1.426, "rsi14": 75.5218, "perf_1m": 15.0377, "perf_3m": 22.5737, "vs_sma200": 25.3742, "val_rel": 1.0, "short_pct_float": 0.0128, "naechste_earnings": "2027-02-01", "tage_bis_earnings": 60, "earnings_warnung": false, "umsatz_yoy": 15.5048, "gewinn_ttm_mrd": 9.899, "fcf_ttm_mrd": 10.572, "nettoschulden_mrd": 40.639, "insider_verkauf_mio": 46.1246, "insider_kauf_mio": 0, "sec_quartal": "2026-10-03"}, {"seite": "long", "ticker": "PG", "name": "Procter & Gamble Company (The)", "sektor": "Consumer Defensive", "kurs": 174.32, "score": 6, "these": "Procter & Gamble Company (The) (PG) dürfte weiter steigen: +15,7 % über 200-Tage-Linie, +18,6 % in 3 Monaten.", "gegenargument": "Rückschlag des Gesamtmarkts", "weitere_risiken": "", "stop_atr": 168.8243, "stop_struktur": 160.5087, "stop_abstand_pct": 3.1527, "atr_pct": 1.5763, "beta": 0.361, "rsi14": 66.8921, "perf_1m": 7.5651, "perf_3m": 18.6496, "vs_sma200": 15.6626, "val_rel": 1.0, "short_pct_float": 0.0118, "naechste_earnings": "2027-01-22", "tage_bis_earnings": 50.0, "earnings_warnung": false, "umsatz_yoy": 3.9757, "gewinn_ttm_mrd": 16.026, "fcf_ttm_mrd": 15.34, "nettoschulden_mrd": 23.56, "insider_verkauf_mio": 31.7616, "insider_kauf_mio": 0, "sec_quartal": "2026-09-30"}, {"seite": "long", "ticker": "AMGN", "name": "Amgen Inc.", "sektor": "Healthcare", "kurs": 482.4, "score": 6, "these": "Amgen Inc. (AMGN) dürfte weiter steigen: +24,7 % über 200-Tage-Linie, +8,6 % in 3 Monaten.", "gegenargument": "Rückschlag des Gesamtmarkts", "weitere_risiken": "", "stop_atr": 456.95, "stop_struktur": 430.1649, "stop_abstand_pct": 5.2757, "atr_pct": 2.6379, "beta": 0.417, "rsi14": 63.4029, "perf_1m": 4.5831, "perf_3m": 8.6193, "vs_sma200": 24.7112, "val_rel": 1.0866, "short_pct_float": 0.0248, "naechste_earnings": "2027-02-02", "tage_bis_earnings": 61, "earnings_warnung": false, "umsatz_yoy": 8.4545, "gewinn_ttm_mrd": 9.391, "fcf_ttm_mrd": 9.581, "nettoschulden_mrd": 40.817, "insider_verkauf_mio": 0, "insider_kauf_mio": 0, "sec_quartal": "2026-09-30"}, {"seite": "short", "ticker": "INTC", "name": "Intel Corporation", "sektor": "Technology", "kurs": 60.5, "score": 7, "these": "Intel Corporation (INTC) dürfte weiter fallen: -31,2 % zur 200-Tage-Linie, -34,0 % in 3 Monaten; Bewertung 1,3x Sektor-Median; schwache Substanz (Gewinn TTM -12,0 Mrd, FCF TTM 3,8 Mrd USD).", "gegenargument": "Insider kaufen (9,7 Mio USD)", "weitere_risiken": "sehr volatil (ATR 7,4 % pro Tag)", "stop_atr": 69.4086, "stop_struktur": 64.7006, "stop_abstand_pct": 14.7249, "atr_pct": 7.3625, "beta": 2.426, "rsi14": 44.2233, "perf_1m": -0.0826, "perf_3m": -34.0024, "vs_sma200": -31.1861, "val_rel": 1.2529, "short_pct_float": 0.032, "naechste_earnings": "2027-01-28", "tage_bis_earnings": 56, "earnings_warnung": false, "umsatz_yoy": 20.9478, "gewinn_ttm_mrd": -12.032, "fcf_ttm_mrd": 3.768, "nettoschulden_mrd": -3.871, "insider_verkauf_mio": 0, "insider_kauf_mio": 9.7097, "sec_quartal": "2026-09-26"}, {"seite": "short", "ticker": "LRCX", "name": "Lam Research Corporation", "sektor": "Technology", "kurs": 199.11, "score": 4, "these": "Lam Research Corporation (LRCX) dürfte weiter fallen: -29,4 % zur 200-Tage-Linie, -32,0 % in 3 Monaten; Insider verkauften 20 Mio USD (90 T.).", "gegenargument": "Umsatz wächst +54 % – Fundament stark", "weitere_risiken": "sehr volatil (ATR 8,2 % pro Tag)", "stop_atr": 231.5814, "stop_struktur": 244.016, "stop_abstand_pct": 16.3083, "atr_pct": 8.1541, "beta": 2.01, "rsi14": 42.4579, "perf_1m": -13.7006, "perf_3m": -31.9654, "vs_sma200": -29.436, "val_rel": 1.0566, "short_pct_float": 0.0236, "naechste_earnings": "2027-01-27", "tage_bis_earnings": 55, "earnings_warnung": false, "umsatz_yoy": 54.3792, "gewinn_ttm_mrd": 8.4499, "fcf_ttm_mrd": 6.5374, "nettoschulden_mrd": -3.7019, "insider_verkauf_mio": 19.892, "insider_kauf_mio": 0, "sec_quartal": "2026-09-27"}, {"seite": "short", "ticker": "NVDA", "name": "NVIDIA Corporation", "sektor": "Technology", "kurs": 151.72, "score": 2, "these": "NVIDIA Corporation (NVDA) dürfte weiter fallen: -25,0 % zur 200-Tage-Linie, -33,6 % in 3 Monaten; Insider verkauften 555 Mio USD (90 T.).", "gegenargument": "Bewertung nur 0,9x Sektor – nicht mehr teuer", "weitere_risiken": "Umsatz wächst +106 % – Fundament stark · sehr volatil (ATR 9,3 % pro Tag)", "stop_atr": 180.0886, "stop_struktur": 208.8579, "stop_abstand_pct": 18.698, "atr_pct": 9.349, "beta": 2.247, "rsi14": 39.6964, "perf_1m": -26.5954, "perf_3m": -33.5872, "vs_sma200": -24.9681, "val_rel": 0.9068, "short_pct_float": 0.0132, "naechste_earnings": "2027-02-24", "tage_bis_earnings": 83, "earnings_warnung": false, "umsatz_yoy": 105.8511, "gewinn_ttm_mrd": 192.879, "fcf_ttm_mrd": 127.006, "nettoschulden_mrd": -24.118, "insider_verkauf_mio": 554.7619, "insider_kauf_mio": 0, "sec_quartal": "2026-07-26"}], "empfehlung": [{"bereich": "gesamt", "text": "Das Umfeld ist Short-freundlich (15 Short- vs. 19 Long-Signale unter den 50 größten Werten).", "regime": "Short-freundlich", "regime_punkte": -4, "long_signale": 19, "short_signale": 15}, {"bereich": "long", "text": "Long-Favorit: DIS (Score 6/10). Stop um 124,52 USD (5 % entfernt) – Position so klein wählen, dass dort höchstens 1 % des Kapitals verloren geht.", "ticker": "DIS"}, {"bereich": "short", "text": "Short-Favorit: INTC (Score 7/10). Stop um 69,41 USD (15 % entfernt) – Position so klein wählen, dass dort höchstens 1 % des Kapitals verloren geht.", "ticker": "INTC"}, {"bereich": "risiko", "text": "Die Picks schwanken bis zu 9,3 % pro Tag. Bei 10x Hebel kostet ein solcher Tag 93 % des Kapitals – mehr als 2–3x Hebel passt zu keinem sinnvollen Stop."}], "news": [{"ticker": "DIS", "datum": "2026-12-03 11:50", "quelle": "Motley Fool", "titel": "Own Disney by Dec. 16 to Qualify for Its Semiannual Dividend. Here's How Many Shares You'd Need for $5,000 in Yearly Dividends.", "link": "https://www.fool.com/investing/2026/12/03/own-disney-dec-16-qualify-semiannual-dividend-how-many-shares-need-usd5000-yearly-dividends/"}, {"ticker": "DIS", "datum": "2026-12-03 03:27", "quelle": "Motley Fool", "titel": "Is Netflix Stock a Buy With Disney Closing In on Its Market Value?", "link": "https://www.fool.com/investing/2026/12/02/is-netflix-stock-a-buy-with-disney-closing-in-on-its-market-value/"}, {"ticker": "DIS", "datum": "2026-12-03 03:01", "quelle": "Stocktwits", "titel": "Why Did GTLB, SBUX, DIS Stocks Hit 52-Week Highs Today?", "link": "https://stocktwits.com/news-articles/markets/equity/why-did-gtlb-sbux-dis-stocks-hit-52-week-highs-today/cN55aakR9q7"}, {"ticker": "DIS", "datum": "2026-12-03 02:54", "quelle": "Benzinga", "titel": "Disney Nets Character.AI License for $20M, Company Says Deal Is ‘Not a Sale of User Data’", "link": "https://finance.yahoo.com/technology/ai/articles/disney-nets-character-ai-license-025428764.html"}, {"ticker": "DIS", "datum": "2026-12-03 01:13", "quelle": "TIKR", "titel": "Disney Is Now “Just 10% Away” From Netflix’s Market Cap as Streaming Profit Nearly Doubles", "link": "https://www.tikr.com/blog/disney-is-now-just-10-away-from-netflixs-market-cap-as-streaming-profit-nearly-doubles?ref=yahoofinance&tlnk=yf-261203-r4m45mrx"}, {"ticker": "PG", "datum": "2026-12-02 18:50", "quelle": "Motley Fool", "titel": "3 Dividend Stocks to Gift Yourself This Holiday Season and Hold Forever", "link": "https://www.fool.com/investing/2026/12/02/3-dividend-stocks-to-gift-yourself-this-holiday-season-and-hold-forever/"}, {"ticker": "PG", "datum": "2026-12-02 17:13", "quelle": "MarketBeat", "titel": "Procter & Gamble Sees Share Gains, but CFO Warns Against Reading Too Much Into U.S. Sales", "link": "https://www.marketbeat.com/instant-alerts/event-procter-gamble-sees-share-gains-but-cfo-warns-against-reading-too-much-into-us-sales-2026-12-02/?utm_source=yahoofinance&utm_medium=yahoofinance"}, {"ticker": "PG", "datum": "2026-12-02 16:02", "quelle": "Insider Monkey", "titel": "Before Ted and Todd: Top 5 Pure Warren Buffett Stocks From the Pre-2011 Era (And the 3 He Never Sold)", "link": "https://finance.yahoo.com/markets/stocks/articles/ted-todd-top-5-pure-160222516.html"}, {"ticker": "PG", "datum": "2026-12-02 14:11", "quelle": "Simply Wall St.", "titel": "What Procter & Gamble Doubters Missed", "link": "https://finance.yahoo.com/markets/stocks/articles/procter-gamble-doubters-missed-141126022.html"}, {"ticker": "PG", "datum": "2026-12-02 13:32", "quelle": "24/7 Wall St.", "titel": "You Probably Paid These 3 Companies This Week. Their Dividends Pay You Back", "link": "https://247wallst.com/investing/2026/12/02/you-probably-paid-these-3-companies-this-week-their-dividends-pay-you-back/"}, {"ticker": "AMGN", "datum": "2026-12-03 08:14", "quelle": "Zacks", "titel": "Stock Market News for Dec 3, 2026", "link": "https://finance.yahoo.com/markets/stocks/articles/stock-market-news-dec-3-081400488.html"}, {"ticker": "AMGN", "datum": "2026-12-03 03:12", "quelle": "MarketBeat", "titel": "Moderna CEO Sees AI Cutting Drug Development Time—But Data Holds the Key", "link": "https://www.marketbeat.com/instant-alerts/event-moderna-ceo-sees-ai-cutting-drug-development-timebut-data-holds-the-key-2026-12-02/?utm_source=yahoofinance&utm_medium=yahoofinance"}, {"ticker": "AMGN", "datum": "2026-12-02 21:56", "quelle": "The Wall Street Journal", "titel": "Dow Rises to Seventh Straight Gain", "link": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-12-02-2026/card/dow-moves-toward-seventh-straight-gain-D0G8Wjqv0JxaWbcMjGiX?siteid=yhoof2&yptr=yahoo"}, {"ticker": "AMGN", "datum": "2026-12-02 21:18", "quelle": "Reuters", "titel": "Wall Street ends mixed; Nvidia weighs on Nasdaq", "link": "https://finance.yahoo.com/markets/stocks/articles/nasdaq-futures-slip-ai-rebound-105440990.html"}, {"ticker": "AMGN", "datum": "2026-12-02 21:11", "quelle": "MT Newswires", "titel": "US Equity Markets Mixed Amid Rising Government Bond Yields, Crude Oil Prices", "link": "https://finance.yahoo.com/markets/stocks/articles/us-equity-markets-mixed-amid-211111074.html"}, {"ticker": "INTC", "datum": "2026-12-03 12:15", "quelle": "24/7 Wall St.", "titel": "Taiwan Semiconductor Just Dropped 24% to $371—Why I Can’t Stop Buying Before Wall Street Wakes Up", "link": "https://247wallst.com/investing/2026/12/03/taiwan-semiconductor-just-dropped-24-to-371-why-i-cant-stop-buying-before-wall-street-wakes-up/"}, {"ticker": "INTC", "datum": "2026-12-03 11:42", "quelle": "24/7 Wall St.", "titel": "Why Wealthy Investors Own 500 Individual Stocks Instead of an S&P 500 Fund: The Losers Erase the Tax Bill on the Winners", "link": "https://247wallst.com/personal-finance/2026/12/03/why-wealthy-investors-own-500-individual-stocks-instead-of-an-sp-500-fund-the-losers-erase-the-tax-bill-on-the-winners/"}, {"ticker": "INTC", "datum": "2026-12-03 11:30", "quelle": "GuruFocus.com", "titel": "Intel Stocks Fall 3.02% Despite Report of Tesla Chipmaking Talks", "link": "https://finance.yahoo.com/markets/stocks/articles/intel-stocks-fall-3-02-113034023.html"}, {"ticker": "INTC", "datum": "2026-12-03 11:30", "quelle": "GuruFocus.com", "titel": "Tesla Stocks Slip 1.15% as Terafab Chip Plant Faces Delays", "link": "https://finance.yahoo.com/markets/stocks/articles/tesla-stocks-slip-1-15-113009911.html"}, {"ticker": "INTC", "datum": "2026-12-03 11:03", "quelle": "Trefis", "titel": "Nvidia Drops 3% After Huang's Testimony. Sell Before He Testifies Again?", "link": "https://www.trefis.com/stock/nvda/articles/630522/nvidia-drops-3-before-huang-s-senate-hearing-sell-now/2026-12-03"}, {"ticker": "LRCX", "datum": "2026-12-03 12:29", "quelle": "Trefis", "titel": "Buy, Sell Or Hold Nvidia Stock At $152?", "link": "https://www.trefis.com/stock/nvda/articles/629552/buy-sell-or-hold-nvidia-stock-at-152/2026-12-03"}, {"ticker": "LRCX", "datum": "2026-12-02 16:46", "quelle": "Barchart", "titel": "Is Lam Research Stock Outperforming the Dow?", "link": "https://www.barchart.com/story/news/9104295/is-lam-research-stock-outperforming-the-dow"}, {"ticker": "LRCX", "datum": "2026-12-02 13:45", "quelle": "24/7 Wall St.", "titel": "The Real AI Bottleneck Isn’t New Fabs—It’s ASML Slots Priced Into 2030", "link": "https://247wallst.com/investing/2026/12/02/the-real-ai-bottleneck-isnt-new-fabs-its-asml-slots-priced-into-2030/"}, {"ticker": "LRCX", "datum": "2026-12-02 13:02", "quelle": "Investing.com", "titel": "New buybacks will offer support to chip stocks: BofA", "link": "https://finance.yahoo.com/markets/stocks/articles/buybacks-offer-support-chip-stocks-130211077.html"}, {"ticker": "LRCX", "datum": "2026-12-02 12:13", "quelle": "MarketBeat", "titel": "Lam Research Sees Advanced Packaging Growth Above 70% as Chipmakers Push for Speed", "link": "https://www.marketbeat.com/instant-alerts/event-lam-research-sees-advanced-packaging-growth-above-70-as-chipmakers-push-for-speed-2026-12-02/?utm_source=yahoofinance&utm_medium=yahoofinance"}, {"ticker": "NVDA", "datum": "2026-12-03 09:18", "quelle": "Yahoo Finance", "titel": "Stock market today: Dow, S&P 500, Nasdaq futures drop amid encryption fears, with Nvidia CEO hearing ahead", "link": "https://finance.yahoo.com/markets/live/stock-market-today-thursday-december-3-dow-sp-500-nasdaq-091840533.html"}, {"ticker": "NVDA", "datum": "2026-12-03 12:00", "quelle": "Yahoo Finance", "titel": "Nvidia CEO testimony live: Jensen Huang appears before Senate Banking Committee", "link": "https://finance.yahoo.com/technology/live/nvidia-ceo-testimony-live-jensen-huang-appears-before-senate-banking-committee-120000965.html"}, {"ticker": "NVDA", "datum": "2026-12-03 03:11", "quelle": "Yahoo Finance", "titel": "Nvidia CEO Jensen Huang commits to stopping chip smuggling ahead of Senate testimony", "link": "https://finance.yahoo.com/technology/article/nvidia-ceo-jensen-huang-commits-to-stopping-chip-smuggling-ahead-of-senate-testimony-031114430.html"}, {"ticker": "NVDA", "datum": "2026-12-02 20:41", "quelle": "Yahoo Finance", "titel": "Wall Street would rather own Uncrustables than Nvidia right now", "link": "https://finance.yahoo.com/markets/article/wall-street-would-rather-own-uncrustables-than-nvidia-right-now-204152071.html"}, {"ticker": "NVDA", "datum": "2026-12-03 11:00", "quelle": "Yahoo Finance", "titel": "Nvidia's circular financing unwind could do the work of two Fed rate hikes, Apollo's Sløk says: Chart of the Day", "link": "https://finance.yahoo.com/markets/article/nvidias-circular-financing-unwind-could-do-the-work-of-two-fed-rate-hikes-apollos-sl%C3%B8k-says-chart-of-the-day-110000964.html"}], "termine": [{"ticker": "AVGO", "name": "Broadcom Inc.", "datum": "2026-12-09", "tage": 6.0, "signal": "Neutral"}, {"ticker": "COST", "name": "Costco Wholesale Corporation", "datum": "2026-12-10", "tage": 7.0, "signal": "Long"}, {"ticker": "ORCL", "name": "Oracle Corporation", "datum": "2026-12-14", "tage": 11.0, "signal": "Short"}, {"ticker": "MU", "name": "Micron Technology, Inc.", "datum": "2026-12-17", "tage": 14.0, "signal": "Short"}]};
+const BUILT = "03.12.2026, 15:11";
+
+/* ---------- Helfer ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const nf = (d) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const isNum = (v) => v !== null && v !== undefined && v !== "" && !isNaN(+v);
+const f = (v, d = 2) => isNum(v) ? nf(d).format(+v) : "—";
+const pc = (v, d = 1) => isNum(v) ? (+v >= 0 ? "+" : "−") + nf(d).format(Math.abs(+v)) + " %" : "—";
+const cl = (v) => isNum(v) ? (+v >= 0 ? "pos" : "neg") : "";
+const dateOf = (s) => s ? new Date(String(s).slice(0, 10) + "T12:00:00Z") : null;
+const dShort = (s) => { const d = dateOf(s); return d ? d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "—"; };
+const dLong = (s) => { const d = dateOf(s); return d ? d.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long" }) : "—"; };
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const rows = (n) => (DATA[n] || []);
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem("ck." + k)) ?? d; } catch { return d; } },
+                set: (k, v) => { try { localStorage.setItem("ck." + k, JSON.stringify(v)); } catch {} } };
+const state = { tab: "heute", side: "long", filter: "", q: "", sort: "perf_3m:-1", range: 3,
+                lev: store.get("lev", 2), cap: store.get("cap", 10000), pick: null };
+
+/* ---------- Kopf, Tabs ---------- */
+const TITLES = { heute: "Heute", ideen: "Ideen", markt: "Markt", liste: "Top 50", rechner: "Hebel-Rechner" };
+function showTab(t, push = true) {
+  if (!TITLES[t]) t = "heute";
+  state.tab = t;
+  $$(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === t));
+  $$("#tabbar button").forEach((b) => b.dataset.tab === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("#title").textContent = TITLES[t];
+  if (push) history.replaceState(null, "", "#" + t);
+  window.scrollTo({ top: 0 });
+  if (t === "markt") requestAnimationFrame(drawCharts);
+}
+$$("#tabbar button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+window.addEventListener("scroll", () => $("#top").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
+$("#reload").addEventListener("click", () => { $("#reload").classList.add("spin"); location.reload(); });
+
+/* ---------- HEUTE ---------- */
+function renderHeute() {
+  const emp = Object.fromEntries(rows("empfehlung").map((r) => [r.bereich, r]));
+  const g = emp.gesamt || {};
+  const spx = rows("markt").find((r) => r.id === "spx");
+  $("#stamp").textContent = `Börsendaten ${spx ? dLong(spx.stand) : "—"} · aktualisiert ${BUILT}`;
+  const reg = $("#regime"); reg.textContent = g.regime || "—";
+  reg.className = "regime " + (/Long/.test(g.regime || "") ? "long" : /Short/.test(g.regime || "") ? "short" : "");
+  $("#hero").style.setProperty("--hero-a", /Long/.test(g.regime || "") ? "var(--long-bg)" : "transparent");
+  $("#hero").style.setProperty("--hero-b", /Short/.test(g.regime || "") ? "var(--short-bg)" : "transparent");
+  const sig = rows("regime"); const nl = sig.filter((r) => r.erfuellt === true).length;
+  $("#gauge").replaceChildren(...sig.map((_, i) => h("i", { class: i < sig.length - nl ? "s" : "l" })));
+  $("#gauge-txt").textContent = `${nl} von ${sig.length} Signalen für Long`;
+  $("#lead").textContent = g.text || "";
+
+  $("#chips").replaceChildren(...rows("markt").map(kpiChip));
+  const recoCard = (key, cls, label, tickerSide) => {
+    const r = emp[key]; if (!r) return null;
+    const p = r.ticker ? rows("picks").find((x) => x.ticker === r.ticker) : null;
+    return h("div", { class: `card ${cls} ${p ? "tap" : ""}`, onclick: p ? () => openPick(p) : null },
+      h("div", { class: "tag" }, h("span", {}, label), p ? h("span", {}, `${p.ticker} · Score ${p.score}/10 ›`) : h("span")),
+      h("p", {}, r.text));
+  };
+  $("#reco").replaceChildren(...[recoCard("long", "c-long", "Long"), recoCard("short", "c-short", "Short"), recoCard("risiko", "c-warn", "Risiko & Hebel")].filter(Boolean));
+
+  const t = rows("termine");
+  $("#termine").replaceChildren(...(t.length ? t.map((r) => h("div", { class: "row" },
+    h("div", { class: "badge " + r.signal }, r.ticker),
+    h("div", { class: "grow" }, h("div", { class: "t1" }, dLong(r.datum)), h("div", { class: "t2" }, r.name)),
+    h("div", { class: "right" }, h("div", { class: "num " + (r.tage <= 14 ? "alert" : "muted") }, `in ${f(r.tage, 0)} T.`), h("span", { class: "pill " + r.signal }, r.signal))))
+    : [h("div", { class: "empty" }, "Keine Earnings in den nächsten 30 Tagen.")]));
+
+  const n = rows("news").slice(0, 10);
+  $("#news").replaceChildren(...(n.length ? n.map(newsRow) : [h("div", { class: "empty" }, "Keine aktuellen Schlagzeilen.")]));
+}
+function kpiChip(r) {
+  const dec = r.einheit === "Pkt" ? 0 : 2;
+  const u = r.change_unit, ch = +r.veraenderung;
+  const chTxt = (ch >= 0 ? "+" : "−") + f(Math.abs(ch), u === "bp" ? 0 : 1) + (u === "%" ? " %" : " " + u);
+  return h("div", { class: "chip" },
+    h("div", { class: "l" }, r.kennzahl),
+    h("div", { class: "v num" }, f(r.wert, dec) + (r.einheit && r.einheit !== "Pkt" ? " " + r.einheit : "")),
+    h("div", { class: "c num " + (r.gut_fuer === "long" ? "pos" : r.gut_fuer === "short" ? "neg" : "muted") }, `${chTxt} · ${r.vergleich}`));
+}
+function newsRow(r) {
+  const link = String(r.link || "");
+  const ok = link.startsWith("https://") || link.startsWith("http://");
+  const title = ok ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer" }, r.titel) : h("div", { class: "t1" }, r.titel);
+  return h("div", { class: "row" }, h("div", { class: "grow" }, title,
+    h("div", { class: "t2" }, `${r.ticker} · ${r.quelle || ""} · ${r.datum ? String(r.datum).slice(5, 16).replace("-", ".").replace(" ", ", ") : ""}`)));
+}
+
+/* ---------- IDEEN ---------- */
+function ring(score, side) {
+  const c = side === "long" ? "var(--long)" : "var(--short)";
+  const R = 22, L = 2 * Math.PI * R;
+  const svg = `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--line)" stroke-width="5"/>` +
+    `<circle cx="27" cy="27" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L * score / 10} ${L}"/></svg>`;
+  const w = h("div", { class: "ring", "aria-label": `Score ${score} von 10`, role: "img" });
+  w.innerHTML = svg; w.append(h("b", {}, String(score)));
+  return w;
+}
+function mini(l, v, cls = "") { return h("div", { class: "mini" }, h("div", { class: "l" }, l), h("div", { class: "v num " + cls }, v)); }
+function renderIdeen() {
+  const list = rows("picks").filter((p) => p.seite === state.side).sort((a, b) => b.score - a.score);
+  $$("#side-seg button").forEach((b) => {
+    const n = rows("picks").filter((p) => p.seite === b.dataset.side).length;
+    b.textContent = `${b.dataset.side === "long" ? "Long" : "Short"} · ${n}`;
+    b.setAttribute("aria-pressed", String(b.dataset.side === state.side));
+  });
+  $("#picks").replaceChildren(...(list.length ? list.map((p) => h("div", { class: `card pick tap c-${p.seite}`, onclick: () => openPick(p) },
+    h("div", { class: "pick-head" }, h("div", { class: "grow" }, h("div", { class: "tk" }, p.ticker), h("div", { class: "nm" }, p.name)), ring(p.score, p.seite)),
+    h("div", { class: "pricebar num" }, h("span", {}, f(p.kurs) + " $"), h("span", { class: cl(p.perf_1m) }, "1M " + pc(p.perf_1m)), h("span", { class: cl(p.perf_3m) }, "3M " + pc(p.perf_3m)),
+      p.earnings_warnung ? h("span", { class: "alert" }, "⚠ Earnings " + dShort(p.naechste_earnings)) : null),
+    h("p", { class: "thesis" }, p.these),
+    h("div", { class: "contra" }, h("b", {}, "Dagegen: "), p.gegenargument),
+    h("div", { class: "minis" }, mini("Stop", f(p.stop_atr)), mini("Abstand", f(p.stop_abstand_pct, 1) + " %"), mini("ATR/Tag", f(p.atr_pct, 1) + " %"))))
+    : [h("div", { class: "card empty" }, `Heute erfüllt kein Wert die ${state.side === "long" ? "Long" : "Short"}-Kriterien.`)]));
+}
+$$("#side-seg button").forEach((b) => b.addEventListener("click", () => { state.side = b.dataset.side; renderIdeen(); }));
+
+/* ---------- Detail-Sheet ---------- */
+function openSheet(nodes) {
+  $("#sheet-body").replaceChildren(...nodes);
+  $("#sheet").scrollTop = 0;
+  $("#sheet").classList.add("open"); $("#backdrop").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeSheet() { $("#sheet").classList.remove("open"); $("#backdrop").classList.remove("open"); document.body.style.overflow = ""; }
+$("#backdrop").addEventListener("click", closeSheet); $("#sheet-close").addEventListener("click", closeSheet);
+(() => { let y0 = null; const s = $("#sheet");
+  s.addEventListener("touchstart", (e) => { y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  s.addEventListener("touchmove", (e) => { if (y0 !== null && e.touches[0].clientY - y0 > 90) { y0 = null; closeSheet(); } }, { passive: true }); })();
+
+function openPick(p) {
+  const side = p.seite;
+  const news = rows("news").filter((n) => n.ticker === p.ticker).slice(0, 5);
+  openSheet([
+    h("div", { class: "pick-head", style: "padding-right:48px" }, h("div", { class: "grow" },
+      h("span", { class: "pill " + (side === "long" ? "Long" : "Short") }, side === "long" ? "Long-Idee" : "Short-Idee"),
+      h("div", { class: "tk", style: "margin-top:6px" }, p.ticker), h("div", { class: "nm" }, `${p.name} · ${p.sektor || ""}`)), ring(p.score, side)),
+    h("div", { class: "pricebar num" }, h("b", {}, f(p.kurs) + " $"), h("span", { class: cl(p.perf_1m) }, "1M " + pc(p.perf_1m)),
+      h("span", { class: cl(p.perf_3m) }, "3M " + pc(p.perf_3m)), h("span", { class: cl(p.vs_sma200) }, "vs. 200T " + pc(p.vs_sma200))),
+    h("div", { class: "card" }, h("div", { class: "eyebrow" }, "These"), h("p", { class: "thesis", style: "margin-top:6px" }, p.these)),
+    h("div", { class: "contra" }, h("b", {}, "Stärkstes Gegenargument: "), p.gegenargument,
+      p.weitere_risiken ? h("div", { class: "muted", style: "margin-top:4px;font-size:.8rem" }, p.weitere_risiken) : null),
+    h("div", { class: "eyebrow" }, "Risiko"),
+    h("div", { class: "stats" },
+      mini("Stop 2×ATR", `${f(p.stop_atr)} (${f(p.stop_abstand_pct, 1)} %)`), mini("Stop Struktur", f(p.stop_struktur)),
+      mini("ATR pro Tag", f(p.atr_pct, 1) + " %"), mini("Beta", f(p.beta, 2)),
+      mini("RSI 14", f(p.rsi14, 0)), mini("Short-Quote", isNum(p.short_pct_float) ? f(p.short_pct_float * 100, 1) + " %" : "—")),
+    h("div", { class: "eyebrow" }, "Fundamental (SEC)"),
+    h("div", { class: "stats" },
+      mini("Umsatz ggü. Vj.", pc(p.umsatz_yoy, 0), cl(p.umsatz_yoy)), mini("Gewinn 12M", f(p.gewinn_ttm_mrd, 1) + " Mrd $", cl(p.gewinn_ttm_mrd)),
+      mini("FCF 12M", f(p.fcf_ttm_mrd, 1) + " Mrd $", cl(p.fcf_ttm_mrd)), mini("Nettoschulden", f(p.nettoschulden_mrd, 1) + " Mrd $"),
+      mini("Insider-Verkauf 90T", f(p.insider_verkauf_mio, 1) + " Mio $"), mini("Insider-Kauf 90T", f(p.insider_kauf_mio, 1) + " Mio $"),
+      mini("Bewertung vs. Sektor", isNum(p.val_rel) ? f(p.val_rel, 2) + "x" : "—"),
+      mini("Nächste Earnings", p.naechste_earnings ? dShort(p.naechste_earnings) : "—", p.earnings_warnung ? "alert" : "")),
+    h("button", { class: "btn", onclick: () => { state.pick = p.ticker; closeSheet(); showTab("rechner"); renderCalc(); } }, `${p.ticker} im Hebel-Rechner prüfen`),
+    news.length ? h("div", { class: "eyebrow" }, "Schlagzeilen") : null,
+    news.length ? h("div", { class: "card list news" }, ...news.map(newsRow)) : null,
+  ].filter(Boolean));
+}
+function openSignal(r) {
+  const p = rows("picks").find((x) => x.ticker === r.ticker);
+  if (p) return openPick(p);
+  openSheet([
+    h("div", { style: "padding-right:48px" }, h("span", { class: "pill " + r.signal }, r.signal),
+      h("div", { class: "tk", style: "margin-top:6px" }, r.ticker), h("div", { class: "nm" }, `${r.name} · ${r.sector || ""}`)),
+    h("div", { class: "pricebar num" }, h("b", {}, f(r.price) + " $"), h("span", { class: cl(r.perf_1m) }, "1M " + pc(r.perf_1m)), h("span", { class: cl(r.perf_3m) }, "3M " + pc(r.perf_3m))),
+    h("div", { class: "stats" },
+      mini("vs. 50-Tage", pc(r.vs_sma50), cl(r.vs_sma50)), mini("vs. 200-Tage", pc(r.vs_sma200), cl(r.vs_sma200)),
+      mini("RSI 14", f(r.rsi14, 0)), mini("ATR pro Tag", f(r.atr_pct, 1) + " %"),
+      mini("Forward-KGV", f(r.forward_pe, 1)), mini("Bewertung vs. Sektor", isNum(r.val_rel) ? f(r.val_rel, 2) + "x" : "—"),
+      mini("Beta", f(r.beta, 2)), mini("Short-Quote", isNum(r.short_pct_float) ? f(r.short_pct_float * 100, 1) + " %" : "—"),
+      mini("Days to Cover", f(r.days_to_cover, 1)), mini("Nächste Earnings", r.next_earnings ? dShort(r.next_earnings) : "—")),
+    h("p", { class: "note" }, r.signal === "Neutral" ? "Kein klares Trend-Signal – weder Long- noch Short-Kriterien erfüllt." :
+      `Erfüllt die ${r.signal}-Kriterien, gehört aber heute nicht zu den drei stärksten Ideen.`),
+  ]);
+}
+
+/* ---------- MARKT ---------- */
+function renderMarkt() {
+  $("#kgrid").replaceChildren(...rows("markt").map(kpiChip));
+  const sig = rows("regime"); const nl = sig.filter((r) => r.erfuellt === true).length;
+  $("#regime-count").textContent = `${nl} von ${sig.length} für Long`;
+  $("#checks").replaceChildren(...sig.map((r) => h("div", { class: "check" },
+    h("span", { class: "dot " + (r.erfuellt ? "l" : "s") }, r.erfuellt ? "✓" : "✕"), h("span", {}, r.signal))));
+}
+$$("#range button").forEach((b) => b.addEventListener("click", () => {
+  state.range = +b.dataset.m; $$("#range button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); drawCharts();
+}));
+function lineChart(el, data, series, opts) {
+  const W = Math.max(260, el.clientWidth), H = opts.height, ml = 4, mr = 46, mt = 8, mb = 22;
+  const xs = data.map((d) => d.t);
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  const vals = data.flatMap((d) => series.map((s) => d[s.k])).filter(isNum);
+  let lo = Math.min(...vals, ...(opts.ref ? [opts.ref] : [])), hi = Math.max(...vals, ...(opts.ref ? [opts.ref] : []));
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const X = (t) => ml + (W - ml - mr) * (t - x0) / Math.max(1, x1 - x0);
+  const Y = (v) => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", opts.label);
+  const add = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e; };
+  const step = (hi - lo) / 4;
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + step * i, y = Y(v);
+    add("line", { x1: ml, x2: W - mr, y1: y, y2: y, stroke: "var(--line)", "stroke-width": 1 });
+    const t = add("text", { x: W - mr + 6, y: y + 3.5 }); t.textContent = nf(opts.dec ?? 0).format(v);
+  }
+  const months = [];
+  data.forEach((d, i) => { const m = new Date(d.t).getUTCMonth(); if (i > 0 && m !== new Date(data[i - 1].t).getUTCMonth()) months.push(d.t); });
+  const every = Math.ceil(months.length / Math.max(2, Math.floor(W / 70)));
+  months.filter((_, i) => i % every === 0).forEach((t) => {
+    const tx = add("text", { x: X(t), y: H - 6, "text-anchor": "middle" });
+    tx.textContent = new Date(t).toLocaleDateString("de-DE", { month: "short" }).replace(".", "");
+  });
+  if (opts.ref) add("line", { x1: ml, x2: W - mr, y1: Y(opts.ref), y2: Y(opts.ref), stroke: "var(--warn)", "stroke-dasharray": "4 4", "stroke-width": 1.2 });
+  series.forEach((s) => {
+    let dPath = "", pen = false;
+    data.forEach((d) => { if (isNum(d[s.k])) { dPath += (pen ? "L" : "M") + X(d.t).toFixed(1) + "," + Y(d[s.k]).toFixed(1); pen = true; } else pen = false; });
+    if (s.fill) {
+      const first = data.find((d) => isNum(d[s.k])), last = [...data].reverse().find((d) => isNum(d[s.k]));
+      add("path", { d: dPath + `L${X(last.t)},${H - mb}L${X(first.t)},${H - mb}Z`, fill: s.color, opacity: 0.09 });
+    }
+    add("path", { d: dPath, fill: "none", stroke: s.color, "stroke-width": s.w || 1.6, "stroke-dasharray": s.dash || "", "stroke-linejoin": "round" });
+  });
+  const lastD = data[data.length - 1];
+  add("circle", { cx: X(lastD.t), cy: Y(lastD[series[0].k]), r: 3.5, fill: series[0].color });
+  const rule = add("line", { y1: mt, y2: H - mb, stroke: "var(--muted)", "stroke-width": 1, opacity: 0 });
+  const dot = add("circle", { r: 4.5, fill: series[0].color, stroke: "var(--panel)", "stroke-width": 2, opacity: 0 });
+  const tip = h("div", { class: "tip", hidden: "" });
+  const move = (clientX) => {
+    const rect = svg.getBoundingClientRect(); const sx = (clientX - rect.left) * W / rect.width;
+    let best = 0, bd = Infinity; data.forEach((d, i) => { const dd = Math.abs(X(d.t) - sx); if (dd < bd) { bd = dd; best = i; } });
+    const d = data[best];
+    rule.setAttribute("x1", X(d.t)); rule.setAttribute("x2", X(d.t)); rule.setAttribute("opacity", 0.6);
+    dot.setAttribute("cx", X(d.t)); dot.setAttribute("cy", Y(d[series[0].k])); dot.setAttribute("opacity", 1);
+    tip.replaceChildren(h("b", {}, new Date(d.t).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "2-digit" })),
+      ...series.map((s) => h("div", {}, h("span", { class: "muted" }, s.name + " "), nf(opts.dec ?? 0).format(d[s.k] ?? NaN))));
+    tip.hidden = false;
+    const px = X(d.t) * rect.width / W;
+    tip.style.left = Math.max(0, Math.min(px - tip.offsetWidth / 2, rect.width - tip.offsetWidth)) + "px";
+    tip.style.top = "-6px";
+  };
+  const end = () => { rule.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); tip.hidden = true; };
+  svg.addEventListener("pointermove", (e) => move(e.clientX));
+  svg.addEventListener("pointerdown", (e) => move(e.clientX));
+  svg.addEventListener("pointerleave", end);
+  svg.addEventListener("touchend", () => setTimeout(end, 1200));
+  el.replaceChildren(svg, tip);
+}
+function drawCharts() {
+  if (state.tab !== "markt") return;
+  const all = rows("spx").map((r) => ({ t: dateOf(r.datum).getTime(), spx: r.spx, s50: r.sma50, s200: r.sma200, vix: r.vix })).filter((d) => isNum(d.spx));
+  if (!all.length) return;
+  const cut = all[all.length - 1].t - state.range * 30.5 * 864e5;
+  const data = all.filter((d) => d.t >= cut);
+  const last = data[data.length - 1], first = data[0];
+  $("#spx-val").textContent = f(last.spx, 0);
+  const ch = (last.spx / first.spx - 1) * 100;
+  $("#spx-chg").className = "num " + cl(ch);
+  $("#spx-chg").textContent = `${pc(ch)} · ${{ 1: "1 Monat", 3: "3 Monate", 6: "6 Monate", 12: "1 Jahr" }[state.range]}`;
+  lineChart($("#chart-spx"), data, [
+    { k: "spx", name: "S&P", color: "var(--accent)", w: 2.2, fill: true },
+    { k: "s50", name: "50T", color: "var(--warn)", w: 1.4 },
+    { k: "s200", name: "200T", color: "var(--muted)", w: 1.4, dash: "5 4" }], { height: 220, label: "S&P 500 mit 50- und 200-Tage-Linie" });
+  const lastVix = [...all].reverse().find((d) => isNum(d.vix));
+  $("#vix-val").textContent = lastVix ? f(lastVix.vix, 1) : "—";
+  lineChart($("#chart-vix"), data.filter((d) => isNum(d.vix)), [{ k: "vix", name: "VIX", color: "var(--short)", w: 1.6, fill: true }],
+    { height: 120, ref: 20, dec: 0, label: "VIX mit Marke bei 20" });
+}
+let rw = window.innerWidth;
+window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - rw) > 20) { rw = window.innerWidth; drawCharts(); } });
+
+/* ---------- LISTE ---------- */
+function renderListe() {
+  const [k, dir] = state.sort.split(":"); const d = +dir;
+  const q = state.q.trim().toLowerCase();
+  let list = rows("signale").filter((r) => (!state.filter || r.signal === state.filter) &&
+    (!q || r.ticker.toLowerCase().includes(q) || String(r.name || "").toLowerCase().includes(q)));
+  list.sort((a, b) => {
+    const va = a[k], vb = b[k];
+    if (!isNum(va) && typeof va !== "string") return 1; if (!isNum(vb) && typeof vb !== "string") return -1;
+    return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * d;
+  });
+  $$("#sig-filter button").forEach((b) => {
+    const n = rows("signale").filter((r) => !b.dataset.f || r.signal === b.dataset.f).length;
+    b.textContent = `${b.dataset.f || "Alle"} ${n}`; b.setAttribute("aria-pressed", String(b.dataset.f === state.filter));
+  });
+  $("#siglist").replaceChildren(...(list.length ? list.map((r) => h("div", { class: "row tap", onclick: () => openSignal(r) },
+    h("div", { class: "badge " + r.signal }, r.ticker.length > 4 ? r.ticker.slice(0, 5) : r.ticker),
+    h("div", { class: "grow" }, h("div", { class: "t1" }, r.name || r.ticker),
+      h("div", { class: "t2 num" }, `${f(r.price)} $ · 200T ${pc(r.vs_sma200, 0)} · ATR ${f(r.atr_pct, 1)} %`)),
+    h("div", { class: "right num" }, h("div", { class: cl(r.perf_3m), style: "font-weight:600" }, pc(r.perf_3m)), h("div", { class: "t2 " + cl(r.perf_1m) }, "1M " + pc(r.perf_1m)))))
+    : [h("div", { class: "empty" }, "Kein Treffer.")]));
+}
+$("#q").addEventListener("input", (e) => { state.q = e.target.value; renderListe(); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderListe(); });
+$$("#sig-filter button").forEach((b) => b.addEventListener("click", () => { state.filter = b.dataset.f; renderListe(); }));
+
+/* ---------- RECHNER ---------- */
+function renderCalc() {
+  const picks = rows("picks");
+  const sel = $("#calc-pick");
+  if (!state.pick || !picks.some((p) => p.ticker === state.pick)) state.pick = picks[0] ? picks[0].ticker : null;
+  sel.replaceChildren(...picks.map((p) => new Option(`${p.ticker} – ${p.seite === "long" ? "Long" : "Short"} (Stop ${f(p.stop_abstand_pct, 1)} %)`, p.ticker)));
+  sel.value = state.pick || "";
+  $("#cap").value = state.cap;
+  $$("#lev-seg button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.l === state.lev)));
+  const p = picks.find((x) => x.ticker === state.pick);
+  if (!p) { $("#calc-out").replaceChildren(h("div", { class: "empty" }, "Keine Ideen vorhanden.")); return; }
+  const K = Math.max(0, +state.cap || 0), L = state.lev, atr = +p.atr_pct, stop = +p.stop_abstand_pct;
+  const pos = stop > 0 ? K * 0.01 / (stop / 100) : 0;
+  const lossStop = Math.min(100, stop * L);
+  const bar = (label, pct) => {
+    const loss = Math.min(100, pct);
+    const col = loss >= 50 ? "var(--short)" : loss >= 20 ? "var(--warn)" : "var(--long)";
+    return h("div", { class: "b" }, h("div", { class: "bt" }, h("span", {}, label),
+      h("b", { class: "num", style: `color:${col}` }, `−${f(loss, 0)} % · −${f(K * loss / 100, 0)} €${pct >= 100 ? " ✕" : ""}`)),
+      h("div", { class: "track" }, h("i", { style: `width:${loss}%;background:${col}` })));
+  };
+  $("#calc-out").replaceChildren(
+    h("div", { class: "eyebrow" }, `${p.ticker} · ${L}x Hebel · Position ${f(K * L, 0)} €`),
+    h("div", { class: "bigout num " + (lossStop >= 50 ? "neg" : "") }, `−${f(K * lossStop / 100, 0)} €`),
+    h("div", { class: "note", style: "margin-bottom:14px" }, `Verlust, wenn der Stop bei ${f(stop, 1)} % Abstand greift (${f(lossStop, 0)} % deines Kapitals)`),
+    h("div", { class: "bars" },
+      bar("Gegenlauf 5 %", 5 * L), bar("Gegenlauf 10 %", 10 * L),
+      bar(`Ein normaler Tag (ATR ${f(atr, 1)} %)`, atr * L), bar(`Bis zum Stop (${f(stop, 1)} %)`, stop * L)),
+    h("div", { class: "contra", style: "margin-top:14px" }, h("b", {}, "1 %-Regel: "),
+      `Position höchstens ${f(pos, 0)} € (≈ ${f(pos / Math.max(K, 1), 2)}x Hebel). Kurslücken über Nacht können den Stop überspringen.`));
+}
+$("#cap").addEventListener("input", (e) => { state.cap = +e.target.value || 0; store.set("cap", state.cap); renderCalc(); });
+$("#calc-pick").addEventListener("change", (e) => { state.pick = e.target.value; renderCalc(); });
+$$("#lev-seg button").forEach((b) => b.addEventListener("click", () => { state.lev = +b.dataset.l; store.set("lev", state.lev); renderCalc(); }));
+
+/* ---------- Start ---------- */
+$("#foot").textContent = `Automatisch erzeugt am ${BUILT} · Daten: Yahoo Finance, FRED, SEC · keine Anlageberatung`;
+renderHeute(); renderIdeen(); renderMarkt(); renderListe(); renderCalc();
+showTab((location.hash || "#heute").slice(1), false);
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
