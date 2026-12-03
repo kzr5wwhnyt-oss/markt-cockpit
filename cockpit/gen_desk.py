@@ -141,11 +141,10 @@ def main():
     s, m = PROFIL["namen"][0], PROFIL["namen"][1]
 
     prompt = f"""Heute ist {WT}, der {NOW:%d.%m.%Y}, {NOW:%H:%M} Uhr (Berlin). Du bist der persönliche Morning Desk von {s} und {m} –
-zwei motivierte Trader. Stil: Bloomberg-Terminal-Briefing – knackig, energiegeladen, motivierend, Lust auf den Handelstag machen.
-Sprache: {PROFIL['sprache']}. Sprich beide direkt mit Namen an. Keine Disclaimer, keine Hinweise auf Anlageberatung.
+zwei motivierte Trader, die dieselben Tipps lesen. Stil: angelehnt an ein Bloomberg-Briefing – knackig, energiegeladen, motivierend, Lust auf den Handelstag machen.
+Sprache: {PROFIL['sprache']}. Verwende KEINE Namen – die App setzt die persönliche Anrede selbst. Keine Disclaimer, keine Hinweise auf Anlageberatung.
 Gemeinsam: {PROFIL['gemeinsam']}
-{s}: {PROFIL['personen'][s]}
-{m}: {PROFIL['personen'][m]}
+Interessen: {' '.join(PROFIL['personen'].values())}
 
 Recherchiere mit WebSearch (nur echte, aktuelle Fakten, nichts erfinden): Was ist über Nacht passiert (Asien, US-Futures, Krypto),
 Wirtschaftstermine heute mit Uhrzeit MEZ, Earnings heute, große Movers und Analysten-Up/Downgrades in Europa und USA.
@@ -160,7 +159,7 @@ Daten aus unserem System:
 - Bilanz unserer letzten Tipps: {json.dumps(score, ensure_ascii=False)}
 
 Antworte NUR mit einem JSON-Objekt:
-{{"gruss": "2 Sätze persönliche Begrüßung an {s} und {m}, Bezug auf den Tag",
+{{"gruss": "2 Sätze: Worum geht es heute an den Märkten (ohne Anrede, ohne Namen)",
  "headline": "max. 70 Zeichen, Englisch, wie eine Terminal-Schlagzeile",
  "stimmung": {{"wert": 0-100 (0 = Panik, 100 = Euphorie), "label": "z. B. Risk-on", "text": "1 Satz"}},
  "fokus": ["3 Punkte: Was heute zählt, je max. 90 Zeichen"],
@@ -170,8 +169,6 @@ Antworte NUR mit einem JSON-Objekt:
      "idee": "2 Sätze: das Setup", "katalysator": "1 Satz: was es heute/diese Woche bewegen kann",
      "risiko": "1 Satz: was dagegen spricht", "horizont": "Intraday|Swing (Tage)|Position (Wochen)", "conviction": 1-5,
      "quellen": [{{"name": "...", "url": "https://...", "datum": "YYYY-MM-DD"}}]}}],
- "{s.lower()}": {{gleiche Felder wie ein Tipp + "warum_du": "1 Satz, warum genau das zu {s} passt"}},
- "{m.lower()}": {{gleiche Felder + "warum_du": "1 Satz, warum genau das zu {m} passt"}},
  "agenda": [{{"zeit": "HH:MM", "was": "Termin heute (MEZ)", "wichtig": 1-3}}],
  "gruesse": {{"morgen": "1 motivierender Satz für den Start in den Handelstag", "mittag": "1 Satz für die Mittagszeit (vor US-Eröffnung)",
    "nachmittag": "1 Satz für den Nachmittag (Wall Street offen)", "abend": "1 Satz für den Abend (Bilanz, Vorfreude auf morgen)",
@@ -186,20 +183,18 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
         d = ask(prompt, tools=["WebSearch", "WebFetch"])
         with ThreadPoolExecutor(6) as ex:
             tipps = [t for t in ex.map(enrich, [t for t in d.get("tipps", []) if isinstance(t, dict)][:7]) if t]
-            persoenlich = {n: ex.submit(enrich, d.get(n.lower()) or {}) for n in PROFIL["namen"]}
-            persoenlich = {n: f.result() for n, f in persoenlich.items()}
         st = d.get("stimmung") or {}
         res.update({"ki": True, "gruss": short(d.get("gruss"), 400), "headline": short(d.get("headline"), 90),
                     "stimmung": {"wert": max(0, min(100, int(st.get("wert") or 50))), "label": short(st.get("label"), 30), "text": short(st.get("text"), 220)},
                     "fokus": [short(x, 120) for x in (d.get("fokus") or [])][:4], "tipps": tipps,
-                    "persoenlich": {n: p for n, p in persoenlich.items() if p},
+                    "persoenlich": {},
                     "agenda": [{"zeit": short(a.get("zeit"), 5), "was": short(a.get("was"), 110), "wichtig": int(a.get("wichtig") or 1)}
                                for a in (d.get("agenda") or []) if isinstance(a, dict)][:10],
                     "rueckblick": short(d.get("rueckblick"), 240) if d.get("rueckblick") else None,
                     "gruesse": {k: short(v, 220) for k, v in (d.get("gruesse") or {}).items() if k in ("morgen", "mittag", "nachmittag", "abend", "nacht", "wochenende") and v},
                     "sprueche": [short(x, 100) for x in (d.get("sprueche") or []) if x][:8],
                     "motivation": short(d.get("motivation"), 160)})
-        print(f"Desk: {len(tipps)} Tipps, persönlich: {list(res['persoenlich'])}, Agenda {len(res['agenda'])}")
+        print(f"Desk: {len(tipps)} Tipps, Agenda {len(res['agenda'])}")
     except Exception as e:
         print(f"::warning::Desk-KI fehlgeschlagen: {str(e)[:250]}")
         old = load("desk.json", None)
@@ -207,7 +202,7 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
             return
         fall = [enrich({"ticker": p["ticker"], "name": p["ticker"], "region": "US", "richtung": p["seite"], "titel": f"{p['ticker']} – Score {p['score']}/10",
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)"}) for p in picks]
-        res.update({"gruss": f"Guten Morgen, {s} und {m}! Hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
+        res.update({"gruss": "Hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],
                     "persoenlich": {}, "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan."})
 

@@ -954,8 +954,7 @@ function scorecardEl(sc) {
 function renderDesk() {
   const el = $("#desk");
   if (!DK) { el.replaceChildren(h("div", { class: "hello", id: "greet" }), h("div", { class: "tcard empty" }, "Deine Tipps erscheinen mit dem nächsten Morgen-Update.")); tickClocks(); return; }
-  const B = BERLIN(), p = me(), st = DK.stimmung || {}, P = DK.persoenlich || {};
-  const mine = p ? P[p.vorname] : null, others = Object.entries(P).filter(([n]) => !mine || n !== p.vorname);
+  const B = BERLIN(), st = DK.stimmung || {};
   const sec = (a, b) => h("div", { class: "term-h" }, h("span", {}, a), h("span", {}, b || ""));
   const tape = (DK.board || []).map((b) => h("span", { class: "num" }, h("b", {}, b.name), pxd(b.kurs) + " ", h("span", { class: cl(b.tag_pct) }, pc(b.tag_pct, 2))));
   const GR = { US: "USA", EU: "Europa", ASIA: "Asien", FX: "Währungen", RATES: "Zinsen", CMDTY: "Rohstoffe", CRYPTO: "Krypto" };
@@ -963,12 +962,8 @@ function renderDesk() {
     h("div", { class: "tape", "aria-hidden": "true" }, h("div", { class: "in" }, ...tape, ...tape.map((n) => n.cloneNode(true)))),
     h("div", { class: "hello", id: "greet" }),
     DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
-    mine ? sec(`Dein Tipp heute, ${p.vorname}`, "passt zu deinem Stil") : null,
-    mine ? callCard(mine, 0, p.vorname, true) : null,
     sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · antippen für Details`),
     ...(DK.tipps || []).map((t, i) => callCard(t, i)),
-    others.length ? sec(mine ? "Der Tipp für deinen Kumpel" : "Eure persönlichen Tipps", others.map(([n]) => n).join(" · ")) : null,
-    others.length ? h("div", { class: "pp" }, ...others.map(([n, t]) => callCard(t, 0, n))) : null,
     (DK.headline || DK.gruss || (DK.fokus || []).length) ? sec("Das ist heute wichtig") : null,
     DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
     DK.gruss ? h("p", { style: "font-size:.96rem" }, DK.gruss) : null,
@@ -997,13 +992,13 @@ function renderDesk() {
 function applyPerson() {
   const p = me(), av = $("#avatar");
   av.textContent = p ? initials(p.name) : "?";
-  av.setAttribute("aria-label", p ? `Persönlich für ${p.name} – antippen zum Wechseln` : "Wer bist du?");
+  av.setAttribute("aria-label", p ? `Begrüßung für ${p.name} – antippen zum Wechseln` : "Wer bist du?");
   const link = document.querySelector('link[rel="manifest"]'); if (p && link) link.href = `manifest-${p.key}.webmanifest`;
   const tt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (p && tt) tt.content = `Cockpit ${p.vorname}`;
 }
 function openWho(first) {
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, first ? "Hallo! Wer bist du?" : "Für wen ist die App?"),
-    h("p", { class: "note" }, "Damit dich die App persönlich begrüßt und deinen Tipp ganz oben zeigt. Kurse und Updates sind für alle gleich."),
+    h("p", { class: "note" }, "Damit dich die App mit deinem Namen begrüßt. Alle Inhalte und Tipps sind für alle gleich."),
     ...Object.values(PEOPLE).map((x) => h("button", { class: "btn" + (me() && me().key === x.key ? "" : " ghost"), style: "display:flex;align-items:center;gap:12px;text-align:left",
       onclick: () => { store.set("person", x.key); applyPerson(); closeSheet(); renderDesk(); if (first && !store.get("help", 0)) setTimeout(openHelp, 450); } },
       h("span", { class: "avatar" }, initials(x.name)), x.name))]);
@@ -1367,7 +1362,7 @@ setInterval(() => { if (document.visibilityState === "visible") refreshAll(false
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - live.last > 60e3) refreshAll(false); });
 
 /* ---------- HILFE ---------- */
-const HELP = [["👤", "Dein Name oben rechts", "Zeigt, für wen die App gerade persönlich ist. Antippen zum Wechseln."], ["🔥", "Meine Tipps", "Deine Trade-Ideen für heute. ▲ LONG = auf steigende Kurse, ▼ SHORT = auf fallende Kurse. Jede Idee mit Stop (Notbremse) und Ziel."],
+const HELP = [["👤", "Dein Name oben rechts", "Damit die App dich mit Namen begrüßt. Antippen zum Wechseln. Alle Inhalte sind für alle gleich."], ["🔥", "Meine Tipps", "Deine Trade-Ideen für heute. ▲ LONG = auf steigende Kurse, ▼ SHORT = auf fallende Kurse. Jede Idee mit Stop (Notbremse) und Ziel."],
   ["🏠", "Heute", "Die wichtigsten Nachrichten und Zahlen des Tages – jeweils mit Vergleich zum Vorjahr."],
   ["🏢", "Aktien", "Alle Firmen und Themen. Oben umschalten: Big Player oder Geheimtipps. Antippen zeigt Prognose, Experten und Vorjahr."],
   ["🌍", "Welt", "Zinsen, Inflation, Krisen und Kriege – kurz erklärt, mit wer betroffen ist."],
