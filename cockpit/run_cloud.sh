@@ -8,6 +8,8 @@ if [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] && [ -f "out/done-$DAY" ]; then ech
 python build_data.py || { echo "::error::build_data fehlgeschlagen"; exit 1; }
 python build_info.py || echo "::warning::build_info fehlgeschlagen – alte info.json bleibt"
 if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+  T="$(claude -p "Antworte nur mit dem Wort OK" --model sonnet --max-turns 1 2>&1 | tr '\n' ' ' | head -c 300)"
+  echo "::warning::Claude-Selbsttest: ${T}"
   python gen_texts.py || echo "::warning::KI-Texte fehlgeschlagen"
   python gen_desk.py  || echo "::warning::Desk fehlgeschlagen"
 else
