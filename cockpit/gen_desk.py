@@ -201,7 +201,10 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
                     "motivation": short(d.get("motivation"), 160)})
         print(f"Desk: {len(tipps)} Tipps, persönlich: {list(res['persoenlich'])}, Agenda {len(res['agenda'])}")
     except Exception as e:
-        print("Desk-KI fehlgeschlagen – regelbasierte Tipps:", e, file=sys.stderr)
+        print(f"::warning::Desk-KI fehlgeschlagen: {str(e)[:250]}")
+        old = load("desk.json", None)
+        if old and old.get("ki") and old.get("datum") == TODAY:  # heutige KI-Tipps behalten
+            return
         fall = [enrich({"ticker": p["ticker"], "name": p["ticker"], "region": "US", "richtung": p["seite"], "titel": f"{p['ticker']} – Score {p['score']}/10",
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)"}) for p in picks]
         res.update({"gruss": f"Guten Morgen, {s} und {m}! Hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",

@@ -141,7 +141,7 @@ def main():
         res.update(world())
         print(f"Weltlage: {len(res['weltlage'])} Themen, {len(res['wichtigstes'])} Tagesthemen")
     except Exception as e:
-        print("Weltlage fehlgeschlagen:", e, file=sys.stderr)
+        print(f"::warning::Weltlage fehlgeschlagen: {str(e)[:250]}")
     themen = [w["titel"] for w in res["weltlage"]]
     ents = [compact(e) for e in info["entities"]]
     batches = [ents[i:i + 20] for i in range(0, len(ents), 20)]
@@ -150,13 +150,22 @@ def main():
         try:
             return entity_batch(b, themen)
         except Exception as e:
-            print("Batch fehlgeschlagen:", e, file=sys.stderr)
+            print(f"::warning::Batch fehlgeschlagen: {str(e)[:250]}")
             return {}
 
     with ThreadPoolExecutor(4) as ex:
         for part in ex.map(run, batches):
             res["entities"].update(part)
     print(f"Texte für {len(res['entities'])} von {len(ents)} Einträgen")
+    old_p = os.path.join(OUT, "texte.json")
+    if os.path.exists(old_p):  # bei Fehlern lieber die letzten guten Texte behalten
+        old = json.load(open(old_p, encoding="utf-8"))
+        if not res["weltlage"] and old.get("weltlage"):
+            res.update({k: old.get(k) for k in ("tageslage", "wichtigstes", "weltlage", "stand", "hinweis")})
+        if not res["entities"]:
+            res["entities"] = old.get("entities", {})
+    if not res["weltlage"] and not res["entities"]:
+        sys.exit("::error::KI-Texte komplett fehlgeschlagen")
     with open(os.path.join(OUT, "texte.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False)
 
