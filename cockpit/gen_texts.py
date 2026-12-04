@@ -97,11 +97,27 @@ Antworte NUR mit einem JSON-Objekt, ohne weiteren Text:
 
 # ------------------------------------------------------------------ 2) Unternehmen & Themen
 def kern_fp(e):
-    """Kerndaten: Analysten, Kursziel, Vorjahreswerte (grob gerundet). Ändern die sich, muss der Text neu geschrieben werden."""
+    """Kerndaten, auf die sich ein Text stützt (Werte zum Zeitpunkt, als der Text geschrieben wurde)."""
     v, a = e.get("vorjahr") or {}, e.get("analysten") or {}
     ziel = a.get("ziel_mittel") / e["kurs"] * 100 - 100 if a.get("ziel_mittel") and e.get("kurs") else None
-    return ki.fingerprint({"an": [a.get("positiv"), a.get("neutral"), a.get("negativ"), ki.stufe(ziel, 5)],
-                           "vj": [ki.stufe(v.get("kurs_pct"), 5), ki.stufe(v.get("umsatz_pct"), 5), ki.stufe(v.get("gewinn_pct"), 5)]})
+    r = lambda x: round(x, 1) if isinstance(x, (int, float)) else None
+    return {"pos": r(a.get("positiv_pct")), "ziel": r(ziel), "kurs": r(v.get("kurs_pct")), "umsatz": r(v.get("umsatz_pct")), "gewinn": r(v.get("gewinn_pct"))}
+
+
+# Ab welcher Änderung ein Text inhaltlich nicht mehr stimmt (Prozentpunkte). Umsatz/Gewinn ändern sich nur mit neuen Quartalszahlen.
+SCHWELLE = {"pos": 10, "ziel": 15, "kurs": 15, "umsatz": 2, "gewinn": 2}
+
+
+def kern_geaendert(alt, neu):
+    if not isinstance(alt, dict):
+        return False  # alter Fingerabdruck (Umstellung): Text gilt als passend, Werte werden neu gemerkt
+    for k, grenze in SCHWELLE.items():
+        x, y = alt.get(k), neu.get(k)
+        if (x is None) != (y is None) and k in ("umsatz", "gewinn"):
+            return True
+        if x is not None and y is not None and abs(x - y) >= grenze:
+            return True
+    return False
 
 
 def news_fp(e):
@@ -199,7 +215,9 @@ def main():
         alt = old_efp.get(t)
         if isinstance(alt, str) or (alt is None and seed and old_e.get(t)):
             alt = {"kern": k, "news": n, "datum": heute}
-        if alt and old_e.get(t) and alt.get("kern") == k:
+        if alt and old_e.get(t) and not kern_geaendert(alt.get("kern"), k):
+            if not isinstance(alt.get("kern"), dict):
+                alt = dict(alt, kern=k)
             res["entities"][t], res["fp"]["entities"][t] = bereinigen(old_e[t]), alt
             behalten += 1
             if alt.get("news") != n:
