@@ -1,5 +1,5 @@
 #!/bin/bash
-# Morgen-Update in der Cloud (GitHub Actions): Daten, Analysen, KI-Texte (Regeln: ki.py), App bauen, veröffentlichen.
+# Morgen-Update in der Cloud (GitHub Actions): Daten, Analysen, KI-Texte (Regeln: ki.py), Morning Briefing, App bauen, veröffentlichen.
 set -uo pipefail
 cd "$(dirname "$0")"
 DAY="$(date +%F)"
@@ -23,5 +23,5 @@ git config user.name "markt-cockpit"
 git config user.email "markt-cockpit@users.noreply.github.com"
 git add -A
 git commit -qm "Morgen-Update $DAY" || echo "nichts Neues"
-for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin main && exit 0; sleep 10; done
-exit 1
+for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin main && exit 0; git rebase --abort 2>/dev/null; sleep 10; done
+echo "::error::Hochladen fehlgeschlagen (git pull/push)"; exit 1
