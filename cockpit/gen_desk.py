@@ -93,7 +93,15 @@ def scorecard(history):
     for e in [x for x in history if cutoff <= x["datum"] < TODAY]:
         try:
             h = hist(e["ticker"], "1mo")
-            h = h[h.index.strftime("%Y-%m-%d") > e["datum"]]
+            tage = h.index.strftime("%Y-%m-%d")
+            # Gezählt wird ab dem Handelstag NACH dem Kurs, zu dem der Tipp gegeben wurde. Bei Aktien ist das der Tag des Tipps selbst
+            # (Tipp morgens zum Schlusskurs des Vortags) – der wurde früher übersprungen.
+            ref = e.get("kurs_datum")
+            if not ref:  # ältere Einträge: Tag suchen, dessen Schlusskurs der Tipp-Kurs war
+                treffer = [d for d, c in zip(tage, h["Close"]) if d <= e["datum"] and abs(float(c) / e["kurs"] - 1) < 1e-4]
+                ref = treffer[-1] if treffer else e["datum"]
+            schluss = h["Close"][tage >= ref]  # letzter Schlusskurs seit dem Tipp (bei Gold, Öl, Währungen, Krypto zählt auch der Tipp-Tag selbst)
+            h = h[tage > ref]
             long_ = e["richtung"] == "long"
             status, exitp = "offen", None
             for _, r in h.iterrows():
@@ -101,7 +109,7 @@ def scorecard(history):
                     status, exitp = "Stop", e["stop"]; break
                 if (long_ and r["High"] >= e["ziel"]) or (not long_ and r["Low"] <= e["ziel"]):
                     status, exitp = "Ziel", e["ziel"]; break
-            last = exitp if exitp is not None else (float(h["Close"].iloc[-1]) if len(h) else e["kurs"])
+            last = exitp if exitp is not None else (float(schluss.iloc[-1]) if len(schluss) else e["kurs"])
             perf = (last / e["kurs"] - 1) * 100 * (1 if long_ else -1)
             res.append({**{k: e[k] for k in ("datum", "ticker", "name", "richtung", "kurs")}, "jetzt": last, "perf_pct": perf, "status": status})
         except Exception as ex:
@@ -148,7 +156,7 @@ def write(res, history):
     keep = (NOW - timedelta(days=60)).strftime("%Y-%m-%d")
     history = [h for h in history if h["datum"] != TODAY and h["datum"] >= keep]
     for t in res["tipps"] + res.get("geheimtipps", []):
-        history.append({k: t[k] for k in ("ticker", "name", "richtung", "kurs", "stop", "ziel")} | {"datum": TODAY})
+        history.append({k: t[k] for k in ("ticker", "name", "richtung", "kurs", "stop", "ziel")} | {"datum": TODAY, "kurs_datum": t.get("kurs_datum")})
     with open(os.path.join(OUT, "desk_history.json"), "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False)
     with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
@@ -194,14 +202,17 @@ def main():
                          "board": [(b["ticker"], ki.stufe(b["tag_pct"], 1)) for b in board],
                          "score": [(x["ticker"], x["datum"], x["status"]) for x in score], "wochenende": NOW.weekday() >= 5})
     old = load("desk.json", None)
-    if old and old.get("ki") and old.get("fp") == fp:
+    def behalten(grund):
         old.update({"board": board, "scorecard": score, "status": "behalten"})
         if not old.get("briefing"):
             old["briefing_ki"] = False
             old["briefing"] = briefing_regel(board, emp, old.get("tipps") or [], old.get("geheimtipps") or [])
         with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
             json.dump(old, f, ensure_ascii=False)
-        print("Desk: Daten unverändert – letztes Briefing bleibt")
+        print(f"Desk: {grund} – letztes Briefing bleibt")
+
+    if old and old.get("ki") and old.get("fp") == fp:
+        behalten("Daten unverändert")
         return
 
     res = {"stand": NOW.strftime("%d.%m.%Y %H:%M"), "datum": TODAY, "namen": PROFIL["namen"], "board": board, "scorecard": score,
@@ -255,6 +266,9 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
         res["status"] = "limit"
         print("Desk: Tageslimit erreicht – regelbasierte Tipps")
 
+    if not d and old and old.get("ki") and old.get("datum") == TODAY:
+        behalten("kein neuer KI-Text möglich, das Briefing von heute früh ist noch gültig")  # nie ein gutes Briefing durch Regel-Tipps ersetzen
+        return
     if d:
         with ThreadPoolExecutor(6) as ex:
             tipps = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("tipps") or []) if isinstance(t, dict)][:7]) if t]
@@ -282,7 +296,8 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
                     "motivation": T(d.get("motivation"), 200)})
         print(f"Desk: neu, {len(tipps)} Tipps, Agenda {len(res['agenda'])} · KI-Texte heute noch frei: {ki.rest()}")
     else:
-        fall = [enrich({"ticker": p["ticker"], "name": p["ticker"], "region": "US", "richtung": p["seite"], "titel": f"{p['ticker']} – Score {p['score']}/10",
+        nm = lambda t: re.sub(r",?\s+(Company|Corporation|Incorporated|Inc\.?|Corp\.?|Holdings?|Group|plc|N\.V\.|\(The\)).*$", "", str((ents.get(t) or {}).get("name") or t)).strip()
+        fall = [enrich({"ticker": p["ticker"], "name": nm(p["ticker"]), "region": "US", "richtung": p["seite"], "titel": f"{nm(p['ticker'])}: Screening-Score {p['score']}/10",
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)", "quellen": ["K"]}) for p in picks]
         res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS", "briefing": [],
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],

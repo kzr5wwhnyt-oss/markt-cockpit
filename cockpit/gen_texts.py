@@ -45,7 +45,19 @@ def world():
             x["heute_diff"] = round(m["wert"] - m["wert"] / (1 + m["tag_pct"] / 100), 2)  # Veränderung zum Vortag in der Einheit des Werts
         makro.append(x)
     tickers = sorted({e["ticker"] for e in info["entities"]})
-    prompt = f"""Heute ist der {STAND}. Du schreibst für eine Info-App über Wirtschaft und Börse – für Laien, in einfachem Deutsch
+    # Am Wochenende und an Feiertagen stammen die Börsenkurse vom letzten Handelstag – dann darf nicht „heute“ stehen
+    WT = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+    spx = next((m for m in info["makro"] if m["id"] == "^GSPC"), None)
+    handelstag = ""
+    try:
+        d_spx = datetime.strptime(str(spx["datum"])[:10], "%Y-%m-%d")
+        if d_spx.date() != datetime.now().date():
+            handelstag = (f"WICHTIG: Heute ({WT[datetime.now().weekday()]}) wurde an den Börsen noch nicht gehandelt. Die Kurse von Aktien, Indizes, Öl und Gold "
+                          f"sind vom letzten Handelstag, {WT[d_spx.weekday()]}, {d_spx:%d.%m.}. Schreibe für deren Bewegung nie „heute“, sondern "
+                          f"„am {WT[d_spx.weekday()]}“ oder „zuletzt“. Nur Bitcoin wird rund um die Uhr gehandelt.\n")
+    except Exception:
+        pass
+    prompt = f"""{handelstag}Heute ist der {STAND}. Du schreibst für eine Info-App über Wirtschaft und Börse – für Laien, in einfachem Deutsch
 (kurze Sätze, Fachbegriffe sofort erklären, keine Disclaimer). Jeder einzelne Text höchstens {ki.MAX_WOERTER} Wörter.
 
 Nutze AUSSCHLIESSLICH diese Kennzahlen (Wert heute und genau ein Jahr vorher) und diese nummerierten Schlagzeilen. Erfinde nichts,

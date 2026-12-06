@@ -31,6 +31,7 @@ def ask(prompt, timeout=600):
 def text(s, zeichen=900, woerter=MAX_WOERTER):
     """Leerraum glätten, auf Zeichen- und Wortgrenze kürzen (höchstens 120 Wörter)."""
     s = re.sub(r"\s+", " ", str(s or "")).strip()
+    s = re.sub(r"(?<![\w.,])-(?=\d)", "−", s)  # echtes Minuszeichen vor Zahlen (einheitlich mit der App)
     w = s.split(" ")
     if len(w) > woerter:
         s = " ".join(w[:woerter]).rstrip(",;:–-") + "…"

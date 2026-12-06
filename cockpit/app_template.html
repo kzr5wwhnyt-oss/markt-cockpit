@@ -134,7 +134,11 @@ main { max-width: 760px; margin: 0 auto; padding: 4px 16px 0; }
 .search input, .inp { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 11px 14px; font-size: 16px; outline: none; }
 .search input:focus, .inp:focus { border-color: var(--accent); }
 .search .bar { display: flex; gap: 8px; align-items: center; }
-.search select { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 12px; font-size: .86rem; flex: none; }
+.search .srow { display: flex; gap: 8px; align-items: stretch; }
+.search .srow input { flex: 1 1 auto; width: auto; min-width: 0; }
+.search select { -webkit-appearance: none; appearance: none; flex: 0 1 auto; max-width: 48%; border: 1px solid var(--line); border-radius: 12px; padding: 0 32px 0 13px; font-size: 16px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; outline: none;
+  background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23857e75' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 11px; }
+.search select:focus { border-color: var(--accent); }
 
 /* Entity-Karten */
 .ecard { display: flex; flex-direction: column; gap: 8px; }
@@ -240,6 +244,9 @@ details.more > *:not(summary) { margin-top: 8px; }
 .reco .tag2 span:last-child { color: var(--muted); font-weight: 500; letter-spacing: 0; text-transform: none; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; color: var(--muted); }
 .field input, .field select { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 12px 14px; font-size: 1.05rem; color: var(--fg); width: 100%; }
+.field select { -webkit-appearance: none; appearance: none; padding-right: 38px; text-overflow: ellipsis; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23857e75' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 11px; }
+.field input[type=number] { -moz-appearance: textfield; } .field input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .bigout { font-family: var(--serif); font-size: 2.2rem; line-height: 1.05; margin: 4px 0; }
 .bars { display: flex; flex-direction: column; gap: 12px; }
 .bars .b { display: flex; flex-direction: column; gap: 5px; }
@@ -326,6 +333,7 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
 .who { font-size: .72rem; font-weight: 800; color: var(--accent); letter-spacing: .08em; }
 .board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (min-width: 620px) { .board { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 619px) { .board .g:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .board .g { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .board .g > b { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .62rem; color: var(--accent); letter-spacing: .1em; }
 .board .r { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font-size: .74rem; padding: 4px 0; border-top: 1px solid var(--line); }
@@ -416,9 +424,9 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
     <div class="ngrid" id="h-zahlen"></div>
     <div class="h2">Das Wichtigste <small>antippen für mehr</small></div>
     <div id="h-wichtig" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div class="h2">Größte Bewegungen <small>Big Player, heute</small></div>
+    <div class="h2">Größte Bewegungen <small id="h-moves-l"></small></div>
     <div class="card list" id="h-moves" style="padding-top:4px;padding-bottom:4px"></div>
-    <div class="h2">Marktkarte <small>die 50 Größten nach Branche, heute</small></div>
+    <div class="h2">Marktkarte <small id="h-map-l"></small></div>
     <div class="card" id="h-map"></div>
     <div class="h2">Nachrichten</div>
     <div class="card list news" id="h-news"></div>
@@ -433,15 +441,15 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
     </div>
     <p class="note" id="m-intro"></p>
     <div class="search">
-      <input id="m-q" type="search" placeholder="Name oder Ticker suchen" autocomplete="off" spellcheck="false">
-      <div class="bar"><div class="filters" id="m-kind" style="flex:1">
+      <div class="srow"><input id="m-q" type="search" placeholder="Suchen…" autocomplete="off" spellcheck="false">
+        <select id="m-sort" aria-label="Sortieren">
+          <option value="cap">Größte zuerst</option><option value="yoy-">Vorjahr: beste</option><option value="yoy+">Vorjahr: schwächste</option>
+          <option value="day">Tagesbewegung</option><option value="an">Analysten positiv</option><option value="az">A–Z</option>
+        </select></div>
+      <div class="filters" id="m-kind">
         <button class="fchip" data-k="" aria-pressed="true">Alle</button>
         <button class="fchip" data-k="firma" aria-pressed="false">Unternehmen</button>
         <button class="fchip" data-k="thema" aria-pressed="false">Themen</button></div>
-        <select id="m-sort" aria-label="Sortieren">
-          <option value="cap">Größte zuerst</option><option value="yoy-">Vorjahr: beste</option><option value="yoy+">Vorjahr: schwächste</option>
-          <option value="day">Heute bewegt</option><option value="an">Analysten positiv</option><option value="az">A–Z</option>
-        </select></div>
     </div>
     <div id="m-list" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
@@ -503,12 +511,12 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
     </div>
     <div class="sub" data-sub="liste">
       <div class="search">
-        <input id="q" type="search" placeholder="Ticker oder Name suchen" autocomplete="off" spellcheck="false">
-        <div class="bar"><div class="filters" id="sig-filter" style="flex:1">
-          <button class="fchip" data-f="" aria-pressed="true">Alle</button><button class="fchip" data-f="Long" aria-pressed="false">Long</button>
-          <button class="fchip" data-f="Short" aria-pressed="false">Short</button><button class="fchip" data-f="Neutral" aria-pressed="false">Neutral</button></div>
+        <div class="srow"><input id="q" type="search" placeholder="Suchen…" autocomplete="off" spellcheck="false">
           <select id="sort" aria-label="Sortieren"><option value="perf_3m:-1">3M ↓</option><option value="perf_3m:1">3M ↑</option><option value="perf_1m:-1">1M ↓</option>
             <option value="perf_1m:1">1M ↑</option><option value="vs_sma200:-1">vs. 200T ↓</option><option value="atr_pct:-1">Volatilität ↓</option><option value="ticker:1">A–Z</option></select></div>
+        <div class="filters" id="sig-filter">
+          <button class="fchip" data-f="" aria-pressed="true">Alle</button><button class="fchip" data-f="Long" aria-pressed="false">Long</button>
+          <button class="fchip" data-f="Short" aria-pressed="false">Short</button><button class="fchip" data-f="Neutral" aria-pressed="false">Neutral</button></div>
       </div>
       <div class="card list" id="siglist" style="padding-top:4px;padding-bottom:4px"></div>
       <p class="note">Long: Kurs über 50- und 200-Tage-Linie, 3 Monate positiv. Short: unter beiden Linien, 1 und 3 Monate negativ. Quelle: Yahoo Finance.</p>
@@ -555,9 +563,13 @@ const isNum = (v) => v !== null && v !== undefined && v !== "" && !isNaN(+v);
 const f = (v, d = 2) => isNum(v) ? nf(d).format(+v) : "—";
 const pc = (v, d = 1) => { if (!isNum(v)) return "—"; const r = +(+v).toFixed(d); return (r === 0 ? "±" : r > 0 ? "+" : "−") + nf(d).format(Math.abs(r)) + " %"; };
 const sg = (v, d = 2) => { if (!isNum(v)) return "—"; const r = +(+v).toFixed(d); return (r === 0 ? "±" : r > 0 ? "+" : "−") + nf(d).format(Math.abs(r)); };
-const cl = (v) => isNum(v) ? (+v >= 0 ? "pos" : "neg") : "";
+const cl = (v) => isNum(v) && Math.abs(+v) >= 0.05 ? (+v > 0 ? "pos" : "neg") : "";  // ±0 bleibt neutral statt grün
 const dateOf = (s) => s ? new Date(String(s).slice(0, 10) + "T12:00:00Z") : null;
 const dS = (s) => { const d = dateOf(s); return d ? d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"; };
+const WTAG = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."];
+/* Von wann ist eine Tagesbewegung? „heute“ nur, wenn der Kurs wirklich von heute ist – sonst der Wochentag (z. B. „Fr.“ am Wochenende). */
+const tagL = (d) => { d = String(d || "").slice(0, 10); if (!d || d === BERLIN().date) return "heute"; const x = dateOf(d); return WTAG[x.getUTCDay()]; };
+const tagLang = (d) => { d = String(d || "").slice(0, 10); if (!d || d === BERLIN().date) return "heute"; const x = dateOf(d); return `${WTAG[x.getUTCDay()]} ${x.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}`; };
 const dM = (s) => { const d = dateOf(s); return d ? d.toLocaleDateString("de-DE", { month: "short", year: "numeric" }) : "—"; };
 const dL = (s) => { const d = dateOf(s); return d ? d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "—"; };
 const big = (v, unit = "$") => { if (!isNum(v)) return "—"; const a = Math.abs(v);
@@ -651,7 +663,7 @@ function numCard(m) {
   return h("div", { class: "ncard tap", onclick: () => openMakro(m) },
     h("div", { class: "l" }, m.name),
     h("div", { class: "v num" }, makroValue(m)),
-    isNum(m.tag_pct) ? h("div", { class: "c num " + cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} heute`) : h("div", { class: "c muted" }, `Stand ${dM(m.datum)}`),
+    isNum(m.tag_pct) ? h("div", { class: "c num " + cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} ${tagL(m.datum)}`) : h("div", { class: "c muted" }, `Stand ${dM(m.datum)}`),
     h("div", { class: "yj num" }, "Vorjahr ", h("b", {}, vj.thenN), " · ", h("span", { class: vj.cls }, vj.delta.replace(" Pkt.", " Pkt"))));
 }
 function openMakro(m) {
@@ -693,7 +705,7 @@ function entCard(e) {
 /* ---------- Entity-Detail mit Reitern ---------- */
 function facts(e) {
   const v = e.vorjahr || {}, a = e.analysten || {}, out = [];
-  out.push(`Kurs ${f(e.kurs, e.kurs > 1000 ? 0 : 2)} ${e.waehrung === "USD" ? "$" : e.waehrung}` + (isNum(e.tag_pct) ? ` (${pc(e.tag_pct, 1)} heute)` : ""));
+  out.push(`Kurs ${f(e.kurs, e.kurs > 1000 ? 0 : 2)} ${e.waehrung === "USD" ? "$" : e.waehrung}` + (isNum(e.tag_pct) ? ` (${pc(e.tag_pct, 1)} ${tagL(e.kurs_datum)})` : ""));
   if (isNum(v.kurs_pct)) out.push(`Seit einem Jahr ${pc(v.kurs_pct, 1)} (am ${dS(v.datum)}: ${f(v.kurs, v.kurs > 1000 ? 0 : 2)})`);
   if (a.positiv_pct != null) out.push(`${f(a.positiv_pct, 0)} % der Analysten positiv` + (a.ziel_mittel ? `, Kursziel im Schnitt ${pc((a.ziel_mittel / e.kurs - 1) * 100, 0)}` : ""));
   if (isNum(v.umsatz_pct)) out.push(`Umsatz (12 Monate) ${big(v.umsatz_heute)} · ${pc(v.umsatz_pct, 0)} zum Vorjahr`);
@@ -1044,7 +1056,7 @@ function renderDesk() {
     sec("Börsen weltweit", `Stand ${DK.stand}`),
     h("div", { class: "board" }, ...Object.entries(GR).map(([g, l]) => { const r = (DK.board || []).filter((b) => b.gruppe === g);
       return r.length ? h("div", { class: "g" }, h("b", {}, l), ...r.map((b) => h("div", { class: "r num" }, h("span", { class: "n" }, b.name), h("span", { class: "v" }, pxd(b.kurs)),
-        h("span", { class: "c " + cl(b.tag_pct) }, `${pc(b.tag_pct, 2)} heute`)))) : null; })),
+        h("span", { class: "c " + cl(b.tag_pct) }, `${pc(b.tag_pct, 2)} ${tagL(b.datum)}`)))) : null; })),
     sec("Bilanz der letzten Tipps", "letzte 7 Tage"),
     scorecardEl(DK.scorecard || []),
     DK.motivation ? h("div", { class: "motiv" }, DK.motivation) : null,
@@ -1129,6 +1141,8 @@ function renderHeute() {
     h("div", { class: "right num" }, h("div", { class: cl(e.tag_pct), style: "font-weight:700" }, pc(e.tag_pct, 1)), h("div", { class: "t2" }, f(e.kurs))))),
     src("Yahoo Finance", `Stand ${I.stand}`));
   const big = I.entities.filter((e) => e.gruppe === "big" && e.art === "firma" && isNum(e.tag_pct)), sek = {};
+  const tagBig = tagLang(big.map((e) => e.kurs_datum || "").sort().pop());
+  $("#h-moves-l").textContent = `Big Player, ${tagBig}`; $("#h-map-l").textContent = `die 50 Größten nach Branche, ${tagBig}`;
   big.forEach((e) => (sek[e.sektor || "Sonstige"] = sek[e.sektor || "Sonstige"] || []).push(e));
   const tone = (p) => { const r = +(+p).toFixed(1); return r === 0 ? "var(--panel2)" : `rgba(${r > 0 ? "34,147,94" : "212,72,59"},${(0.12 + Math.min(Math.abs(r) / 3, 1) * 0.58).toFixed(2)})`; };
   $("#h-map").replaceChildren(...Object.entries(sek).sort((a, b) => b[1].length - a[1].length).map(([name, L]) => {
@@ -1137,7 +1151,7 @@ function renderHeute() {
       h("div", { class: "hmap" }, ...L.sort((a, b) => b.tag_pct - a.tag_pct).map((e) => h("button", { class: "htile", style: `background:${tone(e.tag_pct)}`, "aria-label": `${shortName(e.name)} ${pc(e.tag_pct, 1)}`, onclick: () => openEntity(e) },
         h("b", {}, e.ticker), h("span", { class: "num" }, pc(e.tag_pct, 1)))))]; }).flat(),
     h("div", { class: "hleg" }, "−3 %", h("i"), "+3 %"),
-    h("p", { class: "note", style: "margin-top:8px" }, "Je kräftiger die Farbe, desto größer die Bewegung heute. Ø = einfacher Durchschnitt der gezeigten Firmen. Antippen öffnet den Wert."),
+    h("p", { class: "note", style: "margin-top:8px" }, "Je kräftiger die Farbe, desto größer die Tagesbewegung. Ø = einfacher Durchschnitt der gezeigten Firmen. Antippen öffnet den Wert."),
     src("Yahoo Finance", `Stand ${I.stand}`));
   $("#h-news").replaceChildren(...(I.marktnews || []).slice(0, 8).map(newsRow));
   const g = emp.gesamt || {};
@@ -1373,7 +1387,7 @@ function openPick(p) {
   openSheet([
     h("div", { class: "pick-head", style: "padding-right:48px" }, h("div", { class: "grow" },
       h("span", { class: "pill " + (side === "long" ? "Long" : "Short") }, side === "long" ? "Long-Idee" : "Short-Idee"),
-      h("div", { class: "tk", style: "margin-top:6px" }, p.ticker), h("div", { class: "nm" }, `${shortName(p.name)} · ${p.sektor || ""}`)), ring(p.score, side)),
+      h("div", { class: "tk", style: "margin-top:6px" }, p.ticker), h("div", { class: "nm" }, [shortName(p.name), (ENT[p.ticker] || {}).sektor || p.sektor].filter(Boolean).join(" · "))), ring(p.score, side)),
     h("div", { class: "pricebar num" }, h("b", {}, f(p.kurs) + " $"), h("span", { class: cl(p.perf_1m) }, "1M " + pc(p.perf_1m)), h("span", { class: cl(p.perf_3m) }, "3M " + pc(p.perf_3m)), h("span", { class: cl(p.vs_sma200) }, "vs. 200T " + pc(p.vs_sma200))),
     h("div", { class: "card" }, h("div", { class: "eyebrow" }, "These"), h("p", { style: "margin-top:6px" }, p.these)),
     h("div", { class: "contra" }, h("b", {}, "Stärkstes Gegenargument: "), p.gegenargument, p.weitere_risiken ? h("div", { class: "muted", style: "margin-top:4px;font-size:.8rem" }, p.weitere_risiken) : null),
@@ -1420,11 +1434,11 @@ function renderCalc() {
   const p = picks.find((x) => x.ticker === state.pick);
   if (!p) { $("#calc-out").replaceChildren(h("div", { class: "empty" }, "Keine Ideen vorhanden.")); return; }
   const K = Math.max(0, +state.cap || 0), L = state.lev, atr = +p.atr_pct, stop = +p.stop_abstand_pct, pos = stop > 0 ? K * 0.01 / (stop / 100) : 0, lossStop = Math.min(100, stop * L);
-  const bar = (label, pct) => { const loss = Math.min(100, pct), col = loss >= 50 ? "var(--short)" : loss >= 20 ? "var(--warn)" : "var(--long)";
-    return h("div", { class: "b" }, h("div", { class: "bt" }, h("span", {}, label), h("b", { class: "num", style: `color:${col}` }, `−${f(loss, 0)} % · −${f(K * loss / 100, 0)} €${pct >= 100 ? " ✕" : ""}`)),
+  const bar = (label, pct) => { const loss = Math.min(100, pct), col = loss >= 50 ? "var(--short)" : loss >= 20 ? "var(--warn)" : "var(--neutral)", tcol = loss >= 20 ? col : "var(--fg)";  // Verluste nie grün
+    return h("div", { class: "b" }, h("div", { class: "bt" }, h("span", {}, label), h("b", { class: "num", style: `color:${tcol}` }, `−${f(loss, 0)} % · −${f(K * loss / 100, 0)} €${pct >= 100 ? " ✕" : ""}`)),
       h("div", { class: "track" }, h("i", { style: `width:${loss}%;background:${col}` }))); };
   $("#calc-out").replaceChildren(h("div", { class: "eyebrow" }, `${p.ticker} · ${L}x Hebel · Position ${f(K * L, 0)} €`),
-    h("div", { class: "bigout num " + (lossStop >= 50 ? "neg" : "") }, `−${f(K * lossStop / 100, 0)} €`),
+    h("div", { class: "bigout num neg" }, `−${f(K * lossStop / 100, 0)} €`),
     h("div", { class: "note", style: "margin-bottom:14px" }, `Verlust, wenn der Stop bei ${f(stop, 1)} % Abstand greift (${f(lossStop, 0)} % deines Kapitals)`),
     h("div", { class: "bars" }, bar("Gegenlauf 5 %", 5 * L), bar("Gegenlauf 10 %", 10 * L), bar(`Ein normaler Tag (ATR ${f(atr, 1)} %)`, atr * L), bar(`Bis zum Stop (${f(stop, 1)} %)`, stop * L)),
     h("div", { class: "contra", style: "margin-top:14px" }, h("b", {}, "1 %-Regel: "), `Position höchstens ${f(pos, 0)} € (≈ ${f(pos / Math.max(K, 1), 2)}x Hebel). Kurslücken über Nacht können den Stop überspringen.`));
@@ -1447,7 +1461,7 @@ function sinceCall(t) {
   const lg = t.richtung === "long", k = t.kurs;
   const hit = lg ? (k <= t.stop ? "stop" : k >= t.ziel ? "ziel" : null) : (k >= t.stop ? "stop" : k <= t.ziel ? "ziel" : null);
   const s = isNum(t.call_kurs) ? (k / t.call_kurs - 1) * 100 * (lg ? 1 : -1) : null;
-  return h("span", { class: "num" }, "heute ", h("span", { class: cl(t.tag_pct) }, pc(t.tag_pct, 1)),
+  return h("span", { class: "num" }, tagL(t.kurs_datum) + " ", h("span", { class: cl(t.tag_pct) }, pc(t.tag_pct, 1)),
     s !== null && Math.abs(s) >= 0.05 ? [" · seit Call ", h("b", { class: cl(s) }, pc(s, 1))] : null,
     hit ? [" ", h("span", { class: "pill " + (hit === "ziel" ? "pos" : "neg") }, hit === "ziel" ? "ZIEL ✓" : "STOP")] : null);
 }
@@ -1475,7 +1489,7 @@ function applyQuotes(QM) {
     const v = e.vorjahr; if (v && isNum(v.kurs)) { v.kurs_diff = e.kurs - v.kurs; v.kurs_pct = (e.kurs / v.kurs - 1) * 100; } });
   I.makro.forEach((m) => { const x = get(m.id); if (!x) return; m.wert = x.p; m.tag_pct = x.pct; m.datum = x.d;
     if (isNum(m.vorjahr_wert)) { m.diff = m.wert - m.vorjahr_wert; m.diff_pct = (m.wert / m.vorjahr_wert - 1) * 100; } });
-  if (DK) { (DK.board || []).forEach((b) => { const x = get(b.ticker); if (x) { b.kurs = x.p; b.tag_pct = x.pct; } });
+  if (DK) { (DK.board || []).forEach((b) => { const x = get(b.ticker); if (x) { b.kurs = x.p; b.tag_pct = x.pct; b.datum = x.d; } });
     allTips().forEach((t) => { const x = get(t.ticker); if (!x) return; t.kurs = x.p; t.tag_pct = x.pct; t.kurs_datum = x.d; t.stop_abstand_pct = Math.abs(t.kurs - t.stop) / t.kurs * 100; t.ziel_pct = Math.abs(t.ziel - t.kurs) / t.kurs * 100;
       const risk = (t.richtung === "long" ? t.kurs - t.stop : t.stop - t.kurs), rew = (t.richtung === "long" ? t.ziel - t.kurs : t.kurs - t.ziel);
       t.crv = risk > 0 && rew > 0 ? rew / risk : null; }); }
