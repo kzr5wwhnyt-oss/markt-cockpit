@@ -201,10 +201,14 @@ def main():
             print(f"Weltlage: neu, {len(res['weltlage'])} Themen, {len(res['wichtigstes'])} Tagesthemen")
         except Exception as e:
             res["status"]["welt"] = "fehler"
-            print(f"::warning::Weltlage fehlgeschlagen – Grundtexte: {str(e)[:250]}")
+            print(f"::warning::Weltlage fehlgeschlagen – letzter Text bleibt: {str(e)[:250]}")
     else:
         res["status"]["welt"] = "limit"
-        print("Weltlage: Tageslimit erreicht – Grundtexte")
+        print("Weltlage: Tageslimit erreicht – letzter Text bleibt")
+    if res["status"]["welt"] in ("fehler", "limit") and old.get("weltlage"):
+        # nie leer anzeigen: den letzten Text (mit seinem Stand) behalten; der alte Fingerabdruck sorgt für die Erneuerung beim nächsten Lauf
+        res.update({k: old.get(k) for k in ("tageslage", "wichtigstes", "weltlage", "stand", "hinweis")})
+        res["fp"]["welt"] = old_fp.get("welt")
 
     # 2) Unternehmen & Themen
     themen = [w["titel"] for w in res["weltlage"]]

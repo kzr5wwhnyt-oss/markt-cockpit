@@ -169,6 +169,23 @@ def macro_rows():
     return rows
 
 
+KURVE = [("DGS3MO", "3 M"), ("DGS1", "1 J"), ("DGS2", "2 J"), ("DGS5", "5 J"), ("DGS10", "10 J"), ("DGS30", "30 J")]
+
+
+def zinskurve():
+    """US-Zinskurve: Renditen von Staatsanleihen je Laufzeit, heute und vor einem Jahr (FRED)."""
+    pts = []
+    for sid, lab in KURVE:
+        try:
+            s = fred(sid)
+            d0, v0 = s.index[-1], float(s.iloc[-1])
+            d1, v1 = at_or_before(s, d0 - pd.DateOffset(years=1))
+            pts.append({"id": sid, "laufzeit": lab, "wert": v0, "datum": d0, "vorjahr": float(v1) if v1 is not None else None, "vorjahr_datum": d1})
+        except Exception as e:
+            print("FRED", sid, e, file=sys.stderr)
+    return pts if len(pts) >= 4 else []
+
+
 # ------------------------------------------------------------------ Unternehmen / Themen
 def analyst_block(tk, info):
     out = {}
@@ -421,7 +438,7 @@ def main():
 
     info = {"stand": STAND, "erstellt": NOW.strftime("%Y-%m-%d %H:%M UTC"),
             "vorjahr_datum": YAGO.strftime("%Y-%m-%d"),
-            "makro": macro_rows(), "entities": ents, "marktnews": market_news[:12]}
+            "makro": macro_rows(), "zinskurve": zinskurve(), "entities": ents, "marktnews": market_news[:12]}
     with open(os.path.join(OUT, "info.json"), "w", encoding="utf-8") as f:
         json.dump(clean(info), f, ensure_ascii=False)
     print(f"info.json: {len(ents)} Einträge "

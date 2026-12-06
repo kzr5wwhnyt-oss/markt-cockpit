@@ -184,6 +184,8 @@ details.more > *:not(summary) { margin-top: 8px; }
 .range .track { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--short-bg), var(--panel2), var(--long-bg)); }
 .range .mk { position: absolute; top: 6px; width: 3px; height: 22px; border-radius: 2px; transform: translateX(-50%); }
 .range .lab { position: absolute; top: -16px; transform: translateX(-50%); font-size: .7rem; white-space: nowrap; font-weight: 600; }
+.range .lab.low { top: 30px; }
+.range.two { height: 48px; margin-bottom: 18px; } .range.two .ends { top: 46px; }
 .range .ends { position: absolute; top: 30px; left: 0; right: 0; display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
 
 /* Weltlage-Karten */
@@ -363,6 +365,14 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
 .avatar { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--amber); color: #fff; font-weight: 800; font-size: .82rem; flex: none; }
 .iconbtn.avatar-btn { background: var(--amber); color: #fff; border: 0; font-weight: 800; font-size: .8rem; }
 @media (prefers-color-scheme: dark) { .dir, .refresh, .avatar, .iconbtn.avatar-btn, .check-ic.on, .check .dot { color: #121110; } }
+.hsec { display: flex; justify-content: space-between; align-items: baseline; font-size: .78rem; font-weight: 650; margin: 12px 0 5px; }
+.hsec:first-child { margin-top: 0; }
+.hmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
+.htile { border: 0; border-radius: 9px; padding: 7px 2px; text-align: center; color: var(--fg); font: inherit; cursor: pointer; min-width: 0; }
+.htile b { display: block; font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: .74rem; }
+.htile span { display: block; font-size: .7rem; margin-top: 1px; }
+.hleg { display: flex; align-items: center; gap: 6px; font-size: .7rem; color: var(--muted); margin-top: 12px; }
+.hleg i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(212,72,59,.7), rgba(212,72,59,.12), rgba(34,147,94,.12), rgba(34,147,94,.7)); }
 .brief { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px 18px 6px; }
 .brief p { font-family: var(--serif); font-size: 1.12rem; line-height: 1.55; margin-bottom: 12px; }
 .foot { font-size: .72rem; color: var(--muted); text-align: center; margin: 18px 10px 6px; line-height: 1.5; }
@@ -408,6 +418,8 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
     <div id="h-wichtig" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="h2">Größte Bewegungen <small>Big Player, heute</small></div>
     <div class="card list" id="h-moves" style="padding-top:4px;padding-bottom:4px"></div>
+    <div class="h2">Marktkarte <small>die 50 Größten nach Branche, heute</small></div>
+    <div class="card" id="h-map"></div>
     <div class="h2">Nachrichten</div>
     <div class="card list news" id="h-news"></div>
     <div class="card tap" id="h-trading"></div>
@@ -439,6 +451,7 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
     <div class="card hero"><div class="eyebrow">Wirtschaftliche Lage</div><p class="big" id="w-lead"></p><div class="src" id="w-lead-src"></div></div>
     <div class="h2">Konjunktur, Zinsen &amp; Inflation <small id="w-vj"></small></div>
     <div class="ngrid" id="w-zahlen"></div>
+    <div class="card" id="w-kurve" hidden></div>
     <div class="h2">Themen, Krisen &amp; Konflikte</div>
     <div class="filters" id="w-cat"></div>
     <div id="w-list" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -702,8 +715,10 @@ function spark(e) {
 function rangeBar(lo, hi, marks) {
   if (!isNum(lo) || !isNum(hi) || hi <= lo) return null;
   const pad = (hi - lo) * 0.06, a = lo - pad, b = hi + pad, P = (v) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
-  return h("div", { class: "range" }, h("div", { class: "track" }),
-    ...marks.filter((m) => isNum(m.v)).map((m) => [h("div", { class: "mk", style: `left:${P(m.v)}%;background:${m.c}` }), h("div", { class: "lab", style: `left:${P(m.v)}%;color:${m.c}` }, m.l)]).flat(),
+  marks = marks.filter((m) => isNum(m.v));
+  const L = (v) => Math.max(7, Math.min(93, P(v)));  // Beschriftung bleibt am Rand im Bild
+  return h("div", { class: "range" + (marks.length > 1 ? " two" : "") }, h("div", { class: "track" }),
+    ...marks.map((m, i) => [h("div", { class: "mk", style: `left:${P(m.v)}%;background:${m.c}` }), h("div", { class: "lab" + (i % 2 ? " low" : ""), style: `left:${L(m.v)}%;color:${m.c}` }, m.l)]).flat(),
     h("div", { class: "ends num" }, h("span", {}, f(lo)), h("span", {}, f(hi))));
 }
 function relatedWorld(e) {
@@ -726,6 +741,8 @@ function tabOverview(e) {
       e.kgv_forward ? mini("KGV (erwartet)", f(e.kgv_forward, 1)) : null,
       isNum(e.dividende_pct) ? mini("Dividende", f(e.dividende_pct, 2) + " %") : null,
       isNum(e.beta) ? mini("Schwankung (Beta)", f(e.beta, 2)) : null,
+      (() => { const m = I.makro.find((x) => x.id === "^GSPC"), a = e.vorjahr?.kurs_pct; if (!m || !isNum(m.diff_pct) || !isNum(a)) return null;
+        return mini("1 Jahr ggü. S&P 500", `${sg(a - m.diff_pct, 0)} Pkt.`, cl(a - m.diff_pct)); })(),
       e.sektor ? mini("Sektor", e.sektor) : null,
       s ? mini("Trading-Signal", s.signal) : null),
     (e.news || []).length ? h("div", { class: "card list news" }, h("div", { class: "eyebrow" }, "Aktuelle Nachrichten"), ...(e.news || []).map(newsRow)) : null,
@@ -1111,6 +1128,17 @@ function renderHeute() {
     h("div", { class: "grow" }, h("div", { class: "t1" }, shortName(e.name)), h("div", { class: "t2" }, `Vorjahr ${pc(e.vorjahr?.kurs_pct, 0)} · ${e.sektor || ""}`)),
     h("div", { class: "right num" }, h("div", { class: cl(e.tag_pct), style: "font-weight:700" }, pc(e.tag_pct, 1)), h("div", { class: "t2" }, f(e.kurs))))),
     src("Yahoo Finance", `Stand ${I.stand}`));
+  const big = I.entities.filter((e) => e.gruppe === "big" && e.art === "firma" && isNum(e.tag_pct)), sek = {};
+  big.forEach((e) => (sek[e.sektor || "Sonstige"] = sek[e.sektor || "Sonstige"] || []).push(e));
+  const tone = (p) => { const r = +(+p).toFixed(1); return r === 0 ? "var(--panel2)" : `rgba(${r > 0 ? "34,147,94" : "212,72,59"},${(0.12 + Math.min(Math.abs(r) / 3, 1) * 0.58).toFixed(2)})`; };
+  $("#h-map").replaceChildren(...Object.entries(sek).sort((a, b) => b[1].length - a[1].length).map(([name, L]) => {
+    const avg = L.reduce((s, e) => s + +e.tag_pct, 0) / L.length;
+    return [h("div", { class: "hsec" }, h("span", {}, name), h("span", { class: "num " + cl(avg) }, `Ø ${pc(avg, 1)}`)),
+      h("div", { class: "hmap" }, ...L.sort((a, b) => b.tag_pct - a.tag_pct).map((e) => h("button", { class: "htile", style: `background:${tone(e.tag_pct)}`, "aria-label": `${shortName(e.name)} ${pc(e.tag_pct, 1)}`, onclick: () => openEntity(e) },
+        h("b", {}, e.ticker), h("span", { class: "num" }, pc(e.tag_pct, 1)))))]; }).flat(),
+    h("div", { class: "hleg" }, "−3 %", h("i"), "+3 %"),
+    h("p", { class: "note", style: "margin-top:8px" }, "Je kräftiger die Farbe, desto größer die Bewegung heute. Ø = einfacher Durchschnitt der gezeigten Firmen. Antippen öffnet den Wert."),
+    src("Yahoo Finance", `Stand ${I.stand}`));
   $("#h-news").replaceChildren(...(I.marktnews || []).slice(0, 8).map(newsRow));
   const g = emp.gesamt || {};
   $("#h-trading").replaceChildren(h("div", { class: "emeta" }, h("span", { class: "eyebrow" }, "Trading-Umfeld"), h("span", { class: "chev" }, "›")),
@@ -1147,6 +1175,34 @@ $$("#m-kind button").forEach((b) => b.addEventListener("click", () => { state.ki
 $("#m-q").addEventListener("input", (e) => { state.q = e.target.value; renderMaerkte(); });
 $("#m-sort").addEventListener("change", (e) => { state.sort = e.target.value; renderMaerkte(); });
 
+/* ---------- ZINSKURVE (wie Bloomberg YCRV) ---------- */
+function renderKurve() {
+  const K = (I.zinskurve || []).filter((p) => isNum(p.wert)), el = $("#w-kurve");
+  if (K.length < 4) { el.hidden = true; return; }
+  el.hidden = false;
+  const vj = K.every((p) => isNum(p.vorjahr)), all = K.flatMap((p) => vj ? [p.wert, p.vorjahr] : [p.wert]);
+  const W = 320, H = 150, lo = Math.min(...all), hi = Math.max(...all), sp = Math.max(0.2, hi - lo);
+  const X = (i) => 22 + i * (W - 44) / (K.length - 1), Y = (v) => 26 + (hi - v) / sp * (H - 62);
+  const path = (k) => K.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p[k]).toFixed(1)).join("");
+  const by = Object.fromEntries(K.map((p) => [p.id, p])), d = by.DGS10 && by.DGS2 ? by.DGS10.wert - by.DGS2.wert : null;
+  const c = h("div", { class: "chart", role: "img", "aria-label": "US-Zinskurve: " + K.map((p) => `${p.laufzeit} ${f(p.wert)} %`).join(", ") });
+  c.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">` +
+    (vj ? `<path d="${path("vorjahr")}" fill="none" stroke="var(--neutral)" stroke-width="1.5" stroke-dasharray="4 3"/>` : "") +
+    `<path d="${path("wert")}" fill="none" stroke="var(--accent)" stroke-width="2.2"/>` +
+    K.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.wert).toFixed(1)}" r="3" fill="var(--accent)"/>` +
+      `<text x="${X(i).toFixed(1)}" y="${(Y(p.wert) - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--fg)">${f(p.wert)}</text>` +
+      `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--muted)">${p.laufzeit}</text>`).join("") + `</svg>`;
+  el.replaceChildren(
+    h("div", { class: "eyebrow" }, "US-Zinskurve"),
+    h("p", { class: "note", style: "margin-top:4px" }, "Rendite von US-Staatsanleihen je Laufzeit, in Prozent"),
+    c,
+    h("div", { class: "note", style: "display:flex;gap:14px;margin-top:2px" }, h("span", {}, h("b", { style: "color:var(--accent)" }, "━ "), "heute"), vj ? h("span", {}, h("b", { style: "color:var(--neutral)" }, "┅ "), "vor einem Jahr") : null),
+    d === null ? null : h("p", { style: "margin-top:10px" }, h("b", {}, d < 0 ? "Kurve invertiert: " : "Kurve normal: "),
+      d < 0 ? `2-jährige Anleihen bringen mehr als 10-jährige (Abstand ${sg(d, 2)} Punkte). Das gilt an den Märkten als Warnsignal für eine schwächere Konjunktur.`
+            : `10-jährige Anleihen bringen ${f(d, 2)} Punkte mehr als 2-jährige. Wer sein Geld länger verleiht, bekommt mehr Zins – der Normalfall.`),
+    src("FRED (" + K.map((p) => p.id).join(", ") + ")", `Stand ${dS(K[K.length - 1].datum)}`));
+}
+
 /* ---------- WELTLAGE ---------- */
 function renderWelt() {
   const W = TX.weltlage || [];
@@ -1154,6 +1210,7 @@ function renderWelt() {
   $("#w-lead-src").replaceChildren(...[TX.tageslage ? `Zusammenfassung · Stand ${TX.stand}` : "", limitNote((TX.status || {}).welt, "Die Weltlage ist heute nicht neu zusammengefasst.")].filter(Boolean));
   $("#w-vj").textContent = `Vorjahr = gleicher Monat ${new Date(VJ).getFullYear()}`;
   $("#w-zahlen").replaceChildren(...I.makro.filter((m) => m.punkte || ["CL=F", "GC=F", "EURUSD=X", "^VIX"].includes(m.id)).map(numCard));
+  safe(renderKurve, "renderKurve");
   const cats = [...new Set(W.map((w) => w.kategorie))];
   $("#w-cat").replaceChildren(...["", ...cats].map((c) => h("button", { class: "fchip", "aria-pressed": String(c === state.wcat), onclick: () => { state.wcat = c; renderWelt(); } }, c ? `${CAT_ICON[c] || ""} ${c}` : "Alle")));
   const L = W.filter((w) => !state.wcat || w.kategorie === state.wcat);
