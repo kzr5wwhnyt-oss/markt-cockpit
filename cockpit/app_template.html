@@ -363,6 +363,8 @@ body.term-off { --bg:#000; --panel:#0b0b0c; --panel2:#161618; --line:#26262a; --
 .avatar { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--amber); color: #fff; font-weight: 800; font-size: .82rem; flex: none; }
 .iconbtn.avatar-btn { background: var(--amber); color: #fff; border: 0; font-weight: 800; font-size: .8rem; }
 @media (prefers-color-scheme: dark) { .dir, .refresh, .avatar, .iconbtn.avatar-btn, .check-ic.on, .check .dot { color: #121110; } }
+.brief { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px 18px 6px; }
+.brief p { font-family: var(--serif); font-size: 1.12rem; line-height: 1.55; margin-bottom: 12px; }
 .foot { font-size: .72rem; color: var(--muted); text-align: center; margin: 18px 10px 6px; line-height: 1.5; }
 </style>
 </head>
@@ -944,10 +946,11 @@ function greetNodes() {
     h("p", { class: "ctx" }, contextLine(slot, B)),
     ai ? h("p", { class: "ctx" }, ai) : null,
     h("div", { class: "spruch" }, "„" + pool[hashStr(B.date + slot) % pool.length] + "“"),
-    h("div", { class: "clocks" }, ...clocks)].filter(Boolean);
+    h("div", { class: "clocks" }, ...clocks),
+    DK && (DK.briefing || []).length ? h("button", { class: "btn ghost", style: "margin-top:4px;padding:10px 14px;font-size:.9rem", onclick: openBriefing }, "☕ Morning Briefing lesen ›") : null].filter(Boolean);
 }
 function tickClocks() { const g = $("#greet"); if (g) g.replaceChildren(...greetNodes()); }
-setInterval(tickClocks, 30000);
+setInterval(() => { tickClocks(); maybeBriefing(); }, 30000);
 function callCard(t, idx, who, mine, geheim) {
   return h("div", { class: "tcard call tap" + (mine ? " mine" : ""), style: who ? "" : `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}`, onclick: () => openTip(t, who) },
     who ? h("div", { class: "who" }, whoLabel(who)) : null,
@@ -1040,6 +1043,27 @@ function openGeheim() {
     ...(gt.length ? gt.map((t, i) => callCard(t, i, null, false, true)) : [h("div", { class: "card empty" }, "Heute keine Geheimtipps.")]),
     h("div", { class: "src" }, `Stand ${DK ? DK.stand : ""} · Kurse, Stops & Ziele: Yahoo Finance, eigene Berechnung`)]);
 }
+/* ---------- MORNING BRIEFING: erscheint beim ersten Öffnen ab 05:00 Uhr (deutsche Zeit), einmal pro Tag ---------- */
+function openBriefing() {
+  const B = BERLIN(), slot = slotOf(B), p = me(), abs = (DK && DK.briefing) || [];
+  const v = p ? p.vorname : Object.values(PEOPLE).map((x) => x.vorname).join(" & ");
+  const n = DK ? (DK.tipps || []).length : 0, g = DK ? (DK.geheimtipps || []).length : 0;
+  openSheet([
+    h("div", { style: "padding-right:48px" }, h("div", { class: "eyebrow" }, `Morning Briefing · ${dL(DK ? DK.datum : B.date)}`),
+      h("div", { class: "gm", style: "margin-top:6px" }, slot === "nacht" ? `Hallo, ${v}!` : `${GREET[slot]}, ${v}!`)),
+    DK && DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
+    h("div", { class: "brief" }, ...(abs.length ? abs : ["Das Briefing wird mit dem nächsten Morgen-Update erstellt."]).map((a) => h("p", {}, a))),
+    DK && !DK.briefing_ki ? limitNote(DK.status, "Das Briefing ist heute aus den Zahlen zusammengestellt (ohne KI-Text).") : null,
+    h("button", { class: "btn", onclick: () => { closeSheet(); showTab("desk"); } }, n ? `Zu den ${n + g} Tipps von heute ›` : "Zu den Tipps ›"),
+    h("div", { class: "src" }, `Stand ${DK ? DK.stand : ""} · ${DK && DK.briefing_ki ? "KI-Zusammenfassung (Claude) aus Kursdaten und Schlagzeilen" : "aus Kursdaten zusammengestellt"} · Quellen: Yahoo Finance, FRED`)]);
+}
+function maybeBriefing() {
+  const B = BERLIN();
+  if (!DK || !me() || B.h < 5 || DK.datum !== B.date || !(DK.briefing || []).length) return;
+  if (store.get("brief", "") === B.date || $("#sheet").classList.contains("open")) return;
+  store.set("brief", B.date); openBriefing();
+}
+
 function limitNote(status, was) {
   if (status === "limit") return h("div", { class: "stale" }, `⚠️ KI-Tageslimit erreicht: ${was} Die Zahlen und Kurse sind trotzdem aktuell – morgen früh geht es normal weiter.`);
   if (status === "fehler") return h("div", { class: "stale" }, `⚠️ Die KI war beim letzten Update nicht erreichbar: ${was} Zahlen und Kurse sind aktuell.`);
@@ -1378,9 +1402,8 @@ function setStamp() {
 async function getJSON(url, opts = {}) { const r = await fetch(url, { cache: "no-store", ...opts }); if (!r.ok) throw new Error(r.status); return r.json(); }
 async function fetchLive() {
   const tries = [
-    () => getJSON(`https://api.github.com/repos/${REPO}/contents/live.json?ref=main`, { headers: { Accept: "application/vnd.github.raw+json" } }),
-    () => getJSON(`https://raw.githubusercontent.com/${REPO}/main/live.json?t=${Date.now()}`),
-    () => getJSON(`live.json?t=${Date.now()}`)];
+    () => getJSON(`https://api.github.com/repos/${REPO}/contents/live.json?ref=live`, { headers: { Accept: "application/vnd.github.raw+json" } }),
+    () => getJSON(`https://raw.githubusercontent.com/${REPO}/live/live.json?t=${Date.now()}`)];
   for (const f of tries) { try { const d = await f(); if (d && d.q) return d; } catch {} }
   return null;
 }
@@ -1426,8 +1449,8 @@ async function refreshAll(manual) {
     if (manual) toast(n > 2 ? "✓ Aktuell – neueste Kurse geladen" : n ? "✓ Krypto live – Aktienkurse sind schon die neuesten" : "Keine Verbindung – zeige letzten Stand");
   } finally { busy = false; btn.classList.remove("spin"); lab.textContent = "Aktualisieren"; }
 }
-setInterval(() => { if (document.visibilityState === "visible") refreshAll(false); }, 5 * 60e3);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - live.last > 60e3) refreshAll(false); });
+setInterval(() => { if (document.visibilityState === "visible") refreshAll(false); }, 3 * 60e3);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (Date.now() - live.last > 60e3) refreshAll(false); setTimeout(maybeBriefing, 1200); } });
 
 /* ---------- HILFE ---------- */
 const HELP = [["👤", "Dein Name oben rechts", "Damit die App dich mit Namen begrüßt. Antippen zum Wechseln. Alle Inhalte sind für alle gleich."], ["🔥", "Meine Tipps", "Deine Trade-Ideen für heute. ▲ LONG = auf steigende Kurse, ▼ SHORT = auf fallende Kurse. Jede Idee mit Stop (Notbremse) und Ziel."],
@@ -1437,7 +1460,8 @@ const HELP = [["👤", "Dein Name oben rechts", "Damit die App dich mit Namen be
   ["🌍", "Welt", "Zinsen, Inflation, Krisen und Kriege – kurz erklärt, mit wer betroffen ist."],
   ["📊", "Vergleich", "Mehrere Werte nebeneinander: heute gegen genau ein Jahr vorher."],
   ["📈", "Trading", "Weitere Setups, die Top-50-Liste und der Hebel-Rechner."],
-  ["↻", "Aktualisieren", "Holt sofort die neuesten Kurse. Tipps und Texte kommen jeden Morgen früh neu (gegen 5–6 Uhr)."]];
+  ["☕", "Morning Briefing", "Jeden Morgen ab 5 Uhr: beim ersten Öffnen ein kurzer Text zum Lesen, was los war und was heute zählt. Später wieder aufrufbar über den Knopf unter der Begrüßung."],
+  ["↻", "Aktualisieren", "Holt sofort die neuesten Kurse (werktags alle 5 Minuten frisch). Tipps und Texte kommen jeden Morgen vor 5 Uhr neu."]];
 function openHelp() {
   store.set("help", 1);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "So funktioniert die App"),
@@ -1455,7 +1479,7 @@ showTab((location.hash || "#desk").slice(1), false);
 setStamp();
 setTimeout(() => refreshAll(false), 400);
 applyPerson();
-if (!me()) setTimeout(() => openWho(true), 700); else if (!store.get("help", 0)) setTimeout(openHelp, 900);
+if (!me()) setTimeout(() => openWho(true), 700); else if (!store.get("help", 0)) setTimeout(openHelp, 900); else setTimeout(maybeBriefing, 900);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>

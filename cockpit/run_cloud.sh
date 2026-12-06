@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 DAY="$(date +%F)"
-if [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] && [ -f "out/done-$DAY" ]; then echo "Heute schon erledigt"; exit 0; fi
+if { [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] || [ -n "${COCKPIT_AUTO:-}" ]; } && [ -f "out/done-$DAY" ]; then echo "Heute schon erledigt"; exit 0; fi
 
 python build_data.py || { echo "::error::build_data fehlgeschlagen"; exit 1; }
 python build_info.py || echo "::warning::build_info fehlgeschlagen – alte info.json bleibt"

@@ -1,30 +1,37 @@
 name: Live-Kurse
+# Dauerlauf: holt alle 5 Minuten Kurse (siehe .github/live_loop.py) und startet am Ende den nächsten Lauf.
+# Der Zeitplan ist nur das Sicherheitsnetz: Er stellt einen wartenden Lauf bereit, falls die Kette einmal reißt.
 on:
   schedule:
-    - cron: "*/10 5-21 * * 1-5"
-    - cron: "0 * * * 0,6"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
-    paths: ["tickers.json", ".github/live.py", ".github/workflows/live.yml"]
+    branches: [main]
+    paths: [".github/live_loop.py", ".github/workflows/live.yml"]
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: live
   cancel-in-progress: false
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 355
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PYTHONWARNINGS: ignore
     steps:
+      - run: date +%s > /tmp/start
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q yfinance
-      - run: python .github/live.py
-      - run: |
-          git config user.name "markt-cockpit"
-          git config user.email "markt-cockpit@users.noreply.github.com"
-          git add live.json
-          git commit -qm "Live-Kurse" || exit 0
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin main && break; sleep 5; done
+      - run: python .github/live_loop.py
+      - name: Nächsten Lauf starten
+        if: always()
+        # nur nach einem normalen, langen Lauf – bricht er sofort ab, startet ihn erst der Zeitplan neu (keine Endlosschleife)
+        run: |
+          if [ $(( $(date +%s) - $(cat /tmp/start) )) -gt 900 ]; then gh workflow run live.yml || true; fi

@@ -1,9 +1,15 @@
 name: Morgen-Update
 on:
   schedule:
-    - cron: "15 3 * * *"   # 04:15 Winter / 05:15 Sommer (deutsche Zeit)
-    - cron: "15 5 * * *"   # Nachholtermin, falls der erste ausfällt
+    # Normalerweise startet der Live-Dauerlauf das Update pünktlich um 04:10 deutscher Zeit; das hier sind nur Nachholtermine.
+    - cron: "45 3 * * *"
+    - cron: "15 5 * * *"
   workflow_dispatch:
+    inputs:
+      auto:
+        description: "Automatisch vom Live-Dauerlauf gestartet (überspringt, wenn heute schon erledigt)"
+        required: false
+        default: ""
   push:
     paths: [".github/workflows/daily.yml", "cockpit/run_cloud.sh"]
 permissions:
@@ -20,6 +26,7 @@ jobs:
       COCKPIT_SITE: ${{ github.workspace }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       PYTHONWARNINGS: ignore
+      COCKPIT_AUTO: ${{ github.event.inputs.auto }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

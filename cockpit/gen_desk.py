@@ -128,6 +128,22 @@ def geheim_regel(underdogs):
     return out
 
 
+def briefing_regel(board, emp, tipps, geheim):
+    """Morning Briefing ohne KI: Fließtext nur aus unseren Zahlen."""
+    de = lambda x, d=1: f"{x:+.{d}f}".replace(".", ",").replace("-", "−") + " %"
+    b = {x["ticker"]: x for x in board}
+    teile = [f"{n} {de(b[t]['tag_pct'])}" for t, n in (("^GSPC", "der S&P 500"), ("^NDX", "der Nasdaq 100"), ("^GDAXI", "der DAX")) if t in b]
+    extra = [f"{n} {de(b[t]['tag_pct'])}" for t, n in (("CL=F", "Öl"), ("GC=F", "Gold"), ("BTC-USD", "Bitcoin")) if t in b]
+    a1 = ("Zuletzt an den Börsen: " + ", ".join(teile) + "." if teile else "") + (" Dazu " + ", ".join(extra) + "." if extra else "")
+    a2 = (emp.get("gesamt") or "").split(". Bei den Einzelwerten")[0].split(". Die Einzelwerte")[0].strip()
+    a2 = a2 + "." if a2 and not a2.endswith(".") else a2
+    kurz = lambda n: re.sub(r",?\s+(Company|Corporation|Incorporated|Inc\.?|Corp\.?|Holdings?|Group|plc|N\.V\.|\(The\)).*$", "", str(n)).strip()
+    ideen = [f"{kurz(t['name'])} ({'Long' if t['richtung'] == 'long' else 'Short'})" for t in tipps[:3]]
+    a3 = ("Unsere stärksten Ideen heute: " + ", ".join(ideen) + "." if ideen else "") + \
+         (f" Als Geheimtipps stehen {' und '.join(kurz(t['name']) for t in geheim[:2])} auf der Liste." if geheim else "") + " Stops setzen, Plan halten."
+    return [T(x, 600) for x in (a1.strip(), a2, a3.strip()) if x]
+
+
 def write(res, history):
     keep = (NOW - timedelta(days=60)).strftime("%Y-%m-%d")
     history = [h for h in history if h["datum"] != TODAY and h["datum"] >= keep]
@@ -180,6 +196,9 @@ def main():
     old = load("desk.json", None)
     if old and old.get("ki") and old.get("fp") == fp:
         old.update({"board": board, "scorecard": score, "status": "behalten"})
+        if not old.get("briefing"):
+            old["briefing_ki"] = False
+            old["briefing"] = briefing_regel(board, emp, old.get("tipps") or [], old.get("geheimtipps") or [])
         with open(os.path.join(OUT, "desk.json"), "w", encoding="utf-8") as f:
             json.dump(old, f, ensure_ascii=False)
         print("Desk: Daten unverändert – letztes Briefing bleibt")
@@ -211,6 +230,7 @@ Erlaubte Ticker für Tipps: {', '.join(erlaubt)}
 Antworte NUR mit einem JSON-Objekt:
 {{"gruss": "2 Sätze an {s} und {m} gemeinsam: Worum geht es heute an den Märkten",
  "headline": "max. 70 Zeichen, Englisch, wie eine Terminal-Schlagzeile",
+ "briefing": ["Morning Briefing als Fließtext zum Lesen: genau 3 kurze Absätze, zusammen höchstens {ki.MAX_WOERTER} Wörter, ganze Sätze, keine Aufzählung, keine Anrede mit Namen. Absatz 1: was über Nacht und zuletzt an den Märkten passiert ist (mit den wichtigsten Zahlen aus den Daten). Absatz 2: was heute wichtig wird. Absatz 3: worauf wir heute setzen (unsere stärksten Ideen in Worten) – motivierender Schluss."],
  "stimmung": {{"wert": 0-100 (0 = Panik, 100 = Euphorie), "label": "z. B. Risk-on", "text": "1 Satz"}},
  "fokus": ["3 Punkte: Was heute zählt, je max. 90 Zeichen"],
  "tipps": [5 bis 6 Trade-Ideen aus den erlaubten Tickern, Long und Short gemischt, mindestens 2 außerhalb der US-Einzelaktien (Europa, Asien, Rohstoffe, FX, Krypto):
@@ -245,7 +265,13 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
             wert = max(0, min(100, int(st.get("wert") or 50)))
         except (TypeError, ValueError):
             wert = 50
-        res.update({"ki": True, "fp": fp, "status": "neu", "geheimtipps": geheim or geheim_regel(underdogs), "gruss": T(d.get("gruss"), 500), "headline": T(d.get("headline"), 90),
+        absaetze, frei = [], ki.MAX_WOERTER
+        for a in (d.get("briefing") if isinstance(d.get("briefing"), list) else [d.get("briefing")]):
+            a = T(a, 900, woerter=max(1, frei)) if a and frei > 0 else ""
+            if a:
+                absaetze.append(a)
+                frei -= len(a.split(" "))
+        res.update({"ki": True, "fp": fp, "status": "neu", "briefing": absaetze[:4], "geheimtipps": geheim or geheim_regel(underdogs), "gruss": T(d.get("gruss"), 500), "headline": T(d.get("headline"), 90),
                     "stimmung": {"wert": wert, "label": T(st.get("label"), 30), "text": T(st.get("text"), 300)},
                     "fokus": [T(x, 120) for x in (d.get("fokus") or [])][:4], "tipps": tipps,
                     "agenda": [{"zeit": T(a.get("zeit"), 5), "was": T(a.get("was"), 110), "wichtig": a.get("wichtig") if isinstance(a.get("wichtig"), int) else 1}
@@ -258,9 +284,12 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
     else:
         fall = [enrich({"ticker": p["ticker"], "name": p["ticker"], "region": "US", "richtung": p["seite"], "titel": f"{p['ticker']} – Score {p['score']}/10",
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)", "quellen": ["K"]}) for p in picks]
-        res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS",
+        res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS", "briefing": [],
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],
                     "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan.", "geheimtipps": geheim_regel(underdogs)})
+    res["briefing_ki"] = bool(res.get("briefing"))
+    if not res.get("briefing"):
+        res["briefing"] = briefing_regel(board, emp, res.get("tipps") or [], res.get("geheimtipps") or [])
     write(res, history)
 
 
