@@ -32,6 +32,27 @@ jobs:
           python-version: "3.12"
       - run: pip install -q yfinance pywebpush cryptography
       - run: npm install -g @anthropic-ai/claude-code
+      - name: Push-Schlüssel prüfen
+        # zeigt nur „passt“ oder „passt nicht“, nie den Schlüssel selbst
+        run: |
+          python - <<'PY'
+          import base64, os, re
+          from cryptography.hazmat.primitives.asymmetric import ec
+          from cryptography.hazmat.primitives import serialization
+          k = re.sub(r"\s", "", os.getenv("VAPID_PRIVATE", ""))
+          app = re.search(r'const VAPID = "([^"]+)"', open("cockpit/app_template.html", encoding="utf-8").read()).group(1)
+          if not k:
+              print("::warning::Push-Schlüssel fehlt (Secret VAPID_PRIVATE leer)")
+          else:
+              try:
+                  raw = base64.urlsafe_b64decode(k + "=" * (-len(k) % 4))
+                  pub = ec.derive_private_key(int.from_bytes(raw, "big"), ec.SECP256R1()).public_key().public_bytes(
+                      serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+                  ok = base64.urlsafe_b64encode(pub).rstrip(b"=").decode() == app
+                  print("::notice::Push-Schlüssel passt" if ok else f"::warning::Push-Schlüssel passt nicht zur App (Länge {len(k)})")
+              except Exception as e:
+                  print(f"::warning::Push-Schlüssel ungültig ({type(e).__name__}, Länge {len(k)})")
+          PY
       - name: Live-Kurse und Meldungen
         run: |
           export CLAUDE_CODE_OAUTH_TOKEN="$(printf %s "${CLAUDE_CODE_OAUTH_TOKEN:-}" | tr -d '[:space:]')"

@@ -248,7 +248,7 @@ class Push:
     def __init__(self, priv_b64):
         from cryptography.hazmat.primitives.asymmetric import ec
         from cryptography.fernet import Fernet
-        self.raw = priv_b64.strip()
+        self.raw = re.sub(r"\s", "", priv_b64)
         self.key = ec.derive_private_key(int.from_bytes(_b64d(self.raw), "big"), ec.SECP256R1())
         self.fernet = Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"cockpit-state" + _b64d(self.raw)).digest()))
 
@@ -340,7 +340,7 @@ def zyklus(jetzt, live, state, quotes):
     meldungen = [m for m in live.get("meldungen", []) if m["z"] >= (jetzt - timedelta(days=BEHALTEN_TAGE)).isoformat()]
     scan = live.get("scan") or {}
 
-    priv = os.getenv("VAPID_PRIVATE", "").strip()
+    priv = re.sub(r"\s", "", os.getenv("VAPID_PRIVATE", ""))
     push = None
     if priv:
         try:
