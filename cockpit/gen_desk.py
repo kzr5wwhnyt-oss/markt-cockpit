@@ -136,6 +136,17 @@ def geheim_regel(underdogs):
     return out
 
 
+def letzter_handelstag(board):
+    """Der Desk entsteht vor Börsenbeginn: Die Kurse sind vom letzten Handelstag – dann darf nicht „heute“ stehen."""
+    WT = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+    tage = sorted(str(b.get("datum", ""))[:10] for b in board if b.get("gruppe") in ("US", "EU") and b.get("datum"))
+    if not tage or tage[-1] >= TODAY:
+        return ""
+    d = datetime.strptime(tage[-1], "%Y-%m-%d")
+    return (f"WICHTIG: Heute wurde an den Börsen noch nicht gehandelt. Die Kurse sind vom letzten Handelstag ({WT[d.weekday()]}, {d:%d.%m.}). "
+            f"Schreibe für diese Bewegungen nie „heute“, sondern „am {WT[d.weekday()]}“, „gestern“ (nur wenn es wirklich gestern war) oder „zuletzt“. Nur Krypto läuft rund um die Uhr.")
+
+
 def briefing_regel(board, emp, tipps, geheim):
     """Morning Briefing ohne KI: Fließtext nur aus unseren Zahlen."""
     de = lambda x, d=1: f"{x:+.{d}f}".replace(".", ",").replace("-", "−") + " %"
@@ -227,6 +238,7 @@ Sprache: {PROFIL['sprache']}. Du darfst {s} und {m} gemeinsam mit Namen ansprech
 Gemeinsam: {PROFIL['gemeinsam']} Interessen: {' '.join(PROFIL['personen'].values())}
 Jeder einzelne Text höchstens {ki.MAX_WOERTER} Wörter. Nutze AUSSCHLIESSLICH die folgenden Daten, erfinde keine Nachrichten, Termine oder Zahlen.
 {"Heute ist Wochenende: Fokus auf Krypto und die Vorschau auf die neue Woche." if NOW.weekday() >= 5 else ""}
+{letzter_handelstag(board)}
 - Weltbörsen jetzt: {json.dumps([{k: (round(v, 2) if isinstance(v, float) else v) for k, v in b.items() if k in ('name', 'ticker', 'kurs', 'tag_pct', 'perf_5t')} for b in board], ensure_ascii=False)}
 - Regelbasierte Kandidaten: {json.dumps(picks, ensure_ascii=False)}
 - Trend Long (Top 50 USA): {', '.join(longs)} | Trend Short: {', '.join(shorts)}

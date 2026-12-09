@@ -11,6 +11,9 @@ from zoneinfo import ZoneInfo
 
 import yfinance as yf
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit"))
+import meldungen  # noqa: E402  Markt-Scanner, Übernahme-Radar, Push
+
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -43,8 +46,24 @@ def kurse():
     return {"stand": datetime.now(timezone.utc).isoformat(timespec="seconds"), "anzahl": len(q), "q": q}, len(T)
 
 
-def veroeffentlichen(data):
-    """live.json als einzigen Commit auf den Zweig „live“ schieben."""
+def zustand_laden():
+    """Letzte live.json und den internen Zustand vom Zweig „live“ holen (überlebt so den Neustart alle 5,7 Stunden)."""
+    url = f"https://x-access-token:{TOKEN}@github.com/{REPO}.git"
+    if sh("git", "clone", "-q", "--depth", "1", "-b", "live", url, LIVE_DIR).returncode == 0:
+        sh("git", "config", "user.name", "markt-cockpit", cwd=LIVE_DIR)
+        sh("git", "config", "user.email", "markt-cockpit@users.noreply.github.com", cwd=LIVE_DIR)
+    out = []
+    for n in ("live.json", "state.json"):
+        try:
+            with open(os.path.join(LIVE_DIR, n), encoding="utf-8") as f:
+                out.append(json.load(f))
+        except Exception:
+            out.append({})
+    return out
+
+
+def veroeffentlichen(data, state):
+    """live.json (öffentlich, liest die App) und state.json (intern) als einzigen Commit auf den Zweig „live“ schieben."""
     if not os.path.isdir(os.path.join(LIVE_DIR, ".git")):
         os.makedirs(LIVE_DIR, exist_ok=True)
         sh("git", "init", "-q", cwd=LIVE_DIR, check=True)
@@ -53,8 +72,10 @@ def veroeffentlichen(data):
         sh("git", "remote", "add", "origin", f"https://x-access-token:{TOKEN}@github.com/{REPO}.git", cwd=LIVE_DIR)
         sh("git", "checkout", "-q", "--orphan", "live", cwd=LIVE_DIR)
     with open(os.path.join(LIVE_DIR, "live.json"), "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    sh("git", "add", "live.json", cwd=LIVE_DIR, check=True)
+        json.dump(data, f, ensure_ascii=False)
+    with open(os.path.join(LIVE_DIR, "state.json"), "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in state.items() if not k.startswith("_")}, f)
+    sh("git", "add", "live.json", "state.json", cwd=LIVE_DIR, check=True)
     hat_commit = sh("git", "rev-parse", "--verify", "-q", "HEAD", cwd=LIVE_DIR).returncode == 0
     sh("git", "commit", "-q", *(["--amend"] if hat_commit else []), "-m", "Live-Kurse", cwd=LIVE_DIR, check=True)
     sh("git", "push", "-q", "-f", "origin", "HEAD:live", cwd=LIVE_DIR, check=True)
@@ -83,6 +104,7 @@ def pause(jetzt):
     return 300 if werktag and 7 * 60 + 30 <= t <= 22 * 60 + 30 else 1800
 
 
+alt_live, state = zustand_laden()
 fehler = 0
 while time.time() - START < LAUFZEIT:
     jetzt = datetime.now(BERLIN)
@@ -93,8 +115,16 @@ while time.time() - START < LAUFZEIT:
     try:
         sh("git", "pull", "-q", "--rebase", "origin", "main")  # neue Ticker-Liste nach dem Morgen-Update
         data, n = kurse()
+        for k in ("scan", "meldungen", "meldungen_an"):
+            if k in alt_live:
+                data[k] = alt_live[k]
+        try:
+            meldungen.zyklus(datetime.now(BERLIN), data, state, data["q"])
+        except Exception as e:
+            print(f"::warning::Meldungen: {str(e)[:200]}", flush=True)
         if data["anzahl"]:
-            veroeffentlichen(data)
+            veroeffentlichen(data, state)
+            alt_live = data
             fehler = 0
         print(f"{jetzt:%a %H:%M} {data['anzahl']} von {n} Kursen", flush=True)
     except Exception as e:

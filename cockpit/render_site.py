@@ -72,6 +72,20 @@ self.addEventListener("fetch", (e) => {{
     return r;
   }}).catch(() => caches.match(e.request.mode === "navigate" ? "./" : e.request).then((r) => r || caches.match("./"))));
 }});
+// Push-Meldungen (Markt-Scanner, Übernahmen, Morning Briefing)
+self.addEventListener("push", (e) => {{
+  let d = {{}};
+  try {{ d = e.data ? e.data.json() : {{}}; }} catch (err) {{ d = {{ title: "Markt-Cockpit", body: e.data ? e.data.text() : "" }}; }}
+  e.waitUntil(self.registration.showNotification(d.title || "Markt-Cockpit", {{ body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", data: {{ url: d.url || "./" }}, tag: d.tag }}));
+}});
+self.addEventListener("notificationclick", (e) => {{
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(self.clients.matchAll({{ type: "window", includeUncontrolled: true }}).then((cs) => {{
+    for (const c of cs) {{ if ("focus" in c) {{ return c.focus().then((w) => (w || c).navigate ? (w || c).navigate(url) : null).catch(() => self.clients.openWindow(url)); }} }}
+    return self.clients.openWindow(url);
+  }}));
+}});
 """
 with open(os.path.join(SITE, "sw.js"), "w", encoding="utf-8") as f:
     f.write(sw)

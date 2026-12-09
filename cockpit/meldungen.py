@@ -1,0 +1,476 @@
+"""Meldungen fürs Handy: Markt-Scanner, Übernahme-Radar und Push-Benachrichtigungen.
+
+Läuft im Live-Dauerlauf (.github/live_loop.py) bei jedem Durchgang (tagsüber alle 5 Minuten):
+- Markt-Scanner: größte Gewinner/Verlierer am ganzen US-Markt und in Deutschland (ab 1 Mrd. Börsenwert), nicht nur unsere Liste.
+- Übernahme-Radar: neue Schlagzeilen zu Übernahmen/Angeboten in Milliardenhöhe (Google News), sobald sie erscheinen.
+- Unsere Werte: Sprünge ab 6 % bei den Werten aus der App.
+Zu jeder Meldung schreibt die KI (Haiku, ohne Tools, nur unsere Schlagzeilen und Zahlen): was passiert ist, was es für den Markt
+heißen kann und einen persönlichen Tipp. Eigenes Tageskontingent KI_PRO_TAG (getrennt von den 15 Texten des Morgen-Updates).
+Push: Web Push an die Handys, die Meldungen in der App eingeschaltet haben. Die Anmeldung kommt verschlüsselt über ntfy.sh
+(nur mit unserem privaten Schlüssel lesbar) und wird verschlüsselt im Zweig „live“ gespeichert. Nachts (23–7 Uhr) keine Pushes.
+"""
+import base64, hashlib, html, json, math, os, re, time, urllib.parse
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
+
+import yfinance as yf
+from yfinance import EquityQuery as Q
+
+BERLIN, NY = ZoneInfo("Europe/Berlin"), ZoneInfo("America/New_York")
+HERE = os.path.dirname(os.path.abspath(__file__))
+NTFY = "https://ntfy.sh/mc-599f7a47786a111ad2341d48"
+APP_URL = "https://kzr5wwhnyt-oss.github.io/markt-cockpit/"
+KI_PRO_TAG = 20          # KI-Aufrufe pro Tag nur für Meldungen (ein Aufruf schreibt bis zu 6 Meldungen)
+MAX_PUSH_PRO_TAG = 12    # danach nur noch in der App
+BEHALTEN_TAGE = 3
+US = {"NMS", "NYQ", "NGM", "NCM", "ASE", "PCX", "BTS"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh) markt-cockpit"}
+INFO = os.path.join(HERE, "out", "info.json")
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ---------- Hilfen ----------
+def kurzname(n):
+    n = re.sub(r"\s{2,}.*$", "", (n or "").strip())  # Xetra-Namen: "TUI AG          N"
+    n = re.sub(r",?\s+(Inc\.?|Corp\.?|Corporation|Holdings?|Ltd\.?|plc|PLC|N\.V\.|S\.A\.|SA|SE|AG|Co\.|Company|Group|Technologies|Solutions|Platforms|Therapeutics|& Co\.? KGaA|KGaA)\b\.?", "", n)
+    n = re.sub(r"^The\s+", "", n)
+    return re.sub(r"[\s,]+$", "", n).strip() or n
+
+
+def holen(url, timeout=15):
+    import requests
+    r = requests.get(url, headers=UA, timeout=timeout)
+    r.raise_for_status()
+    return r.text
+
+
+def entity_namen():
+    try:
+        with open(INFO, encoding="utf-8") as f:
+            return {e["ticker"]: e.get("name") or e["ticker"] for e in json.load(f).get("entities", [])}
+    except Exception:
+        return {}
+
+
+_NEWS = {}
+
+
+def schlagzeilen(sym, n=4, stunden=40):
+    """Neueste Schlagzeilen zu einem Wert (Yahoo Finance), 20 Minuten zwischengespeichert."""
+    t, v = _NEWS.get(sym, (0, None))
+    if v is not None and time.time() - t < 1200:
+        return v
+    out, grenze = [], datetime.now(timezone.utc) - timedelta(hours=stunden)
+    try:
+        for it in yf.Ticker(sym).news or []:
+            c = it.get("content", it)
+            d = c.get("pubDate") or ""
+            try:
+                dt = datetime.fromisoformat(d.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if dt < grenze:
+                continue
+            url = ((c.get("canonicalUrl") or {}).get("url") or (c.get("clickThroughUrl") or {}).get("url") or "")
+            out.append({"t": c.get("title", "").strip(), "q": (c.get("provider") or {}).get("displayName", ""), "u": url, "z": dt.isoformat(timespec="minutes")})
+    except Exception as e:
+        log(f"::warning::Schlagzeilen {sym}: {str(e)[:120]}")
+    out.sort(key=lambda x: x["z"], reverse=True)
+    _NEWS[sym] = (time.time(), out[:n])
+    return out[:n]
+
+
+# ---------- Markt-Scanner ----------
+def _screen(region, hoch, pct, mcap):
+    q = Q("and", [Q("gt" if hoch else "lt", ["percentchange", pct if hoch else -pct]), Q("eq", ["region", region]),
+                  Q("gte", ["intradaymarketcap", mcap]), Q("gt", ["dayvolume", 50000])])
+    return yf.screen(q, sortField="percentchange", sortAsc=not hoch, size=30).get("quotes", [])
+
+
+def boerse_offen(region, jetzt):
+    if region == "us":
+        t = jetzt.astimezone(NY)
+        return t.weekday() < 5 and 9 * 60 + 32 <= t.hour * 60 + t.minute <= 16 * 60 + 20
+    t = jetzt.astimezone(BERLIN)
+    return t.weekday() < 5 and 9 * 60 + 5 <= t.hour * 60 + t.minute <= 17 * 60 + 45
+
+
+def scanner(region, jetzt):
+    tz, boersen = (NY, US) if region == "us" else (BERLIN, {"GER"})
+    heute = jetzt.astimezone(tz).date()
+    rows = {}
+    for hoch in (True, False):
+        for x in _screen(region, hoch, 3, 1e9):
+            sym, roh = x.get("symbol"), (x.get("shortName") or x.get("longName") or "")
+            if x.get("quoteType") != "EQUITY" or x.get("exchange") not in boersen or not sym:
+                continue
+            if region == "de" and x.get("financialCurrency") != "EUR":  # nur Zweitlisting in Frankfurt (z. B. US-Aktien) → weglassen
+                continue
+            zeit = x.get("regularMarketTime")
+            if not zeit or datetime.fromtimestamp(zeit, tz).date() != heute:  # Feiertag: keine alten Bewegungen melden
+                continue
+            rows[sym] = {"s": sym, "n": kurzname(x.get("longName") or roh), "p": round(x.get("regularMarketChangePercent", 0), 2),
+                         "k": round(x.get("regularMarketPrice", 0), 2), "w": x.get("currency", ""), "m": round((x.get("marketCap") or 0) / 1e9, 2)}
+    alle = sorted(rows.values(), key=lambda r: r["p"], reverse=True)
+    for r in alle[:10] + alle[-10:]:  # eine Schlagzeile zu den großen Bewegungen (20 Minuten zwischengespeichert)
+        if abs(r["p"]) >= 5 and "h" not in r:
+            wort = r["n"].split()[0].lower() if r["n"] else ""
+            news = sorted(schlagzeilen(r["s"]), key=lambda x: wort not in x["t"].lower())
+            if news:
+                r["h"] = news[0]
+    return {"datum": str(heute), "stand": jetzt.astimezone(timezone.utc).isoformat(timespec="seconds"),
+            "hoch": [r for r in alle if r["p"] > 0][:10], "tief": [r for r in reversed(alle) if r["p"] < 0][:10]}
+
+
+def wichtig(r, region):
+    p, m = abs(r["p"]), r["m"]
+    if region == "de":
+        return (m >= 1 and p >= 10) or (m >= 20 and p >= 6)
+    return (m >= 100 and p >= 7) or (m >= 10 and p >= 12) or (m >= 2 and p >= 15) or (m >= 1 and p >= 20)
+
+
+# ---------- Übernahme-Radar ----------
+DEAL_SUCHEN = [
+    "https://news.google.com/rss/search?q=" + urllib.parse.quote('(takeover OR buyout OR "tender offer" OR "per share" OR "to acquire" OR "agrees to buy" OR merger) billion when:3h') + "&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=" + urllib.parse.quote("(Übernahme OR Übernahmeangebot OR übernimmt) Milliarden when:3h") + "&hl=de&gl=DE&ceid=DE:de",
+]
+OEFFENTLICH = re.compile(r"\b(takeover|buyout|tender offer|per share|a share|take-private|go private|bid for|offer for|approach|Übernahmeangebot|je Aktie|pro Aktie)\b", re.I)
+VERB = re.compile(r"\b(to acquire|acquires|to buy|agrees to buy|buys|to merge|merger|acquisition|übernimmt|Übernahme|kauft)\b", re.I)
+BETRAG = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:billion|bn\b|Milliarden|Mrd)", re.I)
+
+
+def deal_kandidaten(gesehen, jetzt):
+    out = []
+    for url in DEAL_SUCHEN:
+        try:
+            x = holen(url)
+        except Exception as e:
+            log(f"::warning::Übernahme-Radar: {str(e)[:120]}")
+            continue
+        for it in re.findall(r"<item>(.*?)</item>", x, re.S):
+            m_t, m_d = re.search(r"<title>(.*?)</title>", it, re.S), re.search(r"<pubDate>(.*?)</pubDate>", it)
+            if not m_t or not m_d:
+                continue
+            titel = html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", m_t.group(1))).strip()
+            try:
+                dt = parsedate_to_datetime(m_d.group(1))
+            except Exception:
+                continue
+            if jetzt - dt > timedelta(hours=3):
+                continue
+            key = hashlib.sha1(titel.lower().encode()).hexdigest()[:12]
+            if key in gesehen:
+                continue
+            gesehen[key] = jetzt.isoformat(timespec="minutes")
+            betrag = max([float(b.replace(",", ".")) for b in BETRAG.findall(titel)] or [0])
+            if (OEFFENTLICH.search(titel) and betrag >= 1) or (VERB.search(titel) and betrag >= 5):
+                quelle = titel.rsplit(" - ", 1)[1] if " - " in titel else ""
+                link = re.search(r"<link>(.*?)</link>", it)
+                out.append({"t": titel.rsplit(" - ", 1)[0], "q": quelle, "u": link.group(1).strip() if link else "", "z": dt.isoformat(timespec="minutes")})
+    return out[:12]
+
+
+def ticker_pruefen(firma, vorschlag):
+    """KI-Ticker gegen die Yahoo-Suche prüfen (nichts Erfundenes übernehmen)."""
+    try:
+        qs = [q for q in yf.Search(firma, max_results=6, news_count=0).quotes if q.get("quoteType") == "EQUITY"]
+    except Exception:
+        return None
+    syms = [q["symbol"] for q in qs]
+    if vorschlag and vorschlag in syms:
+        return vorschlag
+    wort = (firma or "").split()[0].lower() if firma else ""
+    for q in qs:
+        if q.get("exchange") in US | {"GER", "LSE", "PAR", "EBS", "AMS", "MIL", "MCE", "TOR", "KSC", "JPX", "HKG", "STO", "CPH"} \
+                and wort and wort in (q.get("shortname") or q.get("longname") or "").lower():
+            return q["symbol"]
+    return None
+
+
+def kurs(sym):
+    try:
+        fi = yf.Ticker(sym).fast_info
+        last, prev = float(fi.last_price), float(fi.previous_close)
+        return round(last, 2), round((last / prev - 1) * 100, 2), fi.currency
+    except Exception:
+        return None, None, ""
+
+
+# ---------- KI ----------
+def ki_schreiben(items, heute_gemeldet):
+    import ki
+    prompt = f"""Du bist der Trading-Analyst von Simon und Max (zwei private Trader, Long und Short, auch mit Hebel).
+Hier sind neue Ereignisse (JSON). Schreibe zu jedem relevanten Ereignis eine kurze Meldung auf Deutsch, locker und klar, ohne Floskeln.
+
+Regeln:
+- Nutze NUR die Fakten aus den Schlagzeilen und Zahlen unten. Erfinde keine Zahlen, Gründe oder Namen. Unklares als unklar benennen.
+- Bei typ "deal_kandidat": relevant ist es nur, wenn es eine NEUE Übernahme, ein neues Übernahmeangebot oder eine neue Fusion
+  mit mindestens einem börsennotierten Unternehmen ist. Doppelte Berichte zum selben Deal: nur einmal melden (die erste id).
+  Diese Deals wurden heute schon gemeldet und sind NICHT relevant: {json.dumps(heute_gemeldet, ensure_ascii=False)}
+  Nenne für "firma" das börsennotierte Unternehmen, dessen Aktie am stärksten betroffen ist (meist das Übernahmeziel), und "ticker" als Yahoo-Ticker, wenn du ihn sicher kennst, sonst null.
+- Bei typ "bewegung" ist das Ereignis immer relevant; erkläre den Grund nur aus den Schlagzeilen (keine Schlagzeilen = "Grund noch unklar").
+- titel: höchstens 70 Zeichen, Firmenname + Kern (z. B. "Modexus +23 %: Samsung übernimmt für 14,5 Mrd. $").
+- was: 1–2 Sätze, was passiert ist und warum. Kurs, Prozent und Börsenwert NICHT wiederholen (stehen schon in der Karte).
+- markt: 1–2 Sätze, was das für die Aktie, Konkurrenten, die Branche oder den Markt heißen kann (z. B. welche Werte mitziehen könnten).
+- tipp: 1–2 Sätze, dein persönlicher Tipp als konkreter Trade: Long oder Short (auch auf einen Konkurrenten oder Profiteur, wenn der klarer ist),
+  mit Begründung, Einstiegsidee (z. B. "nach Rücksetzer", "über dem Tageshoch") und dem größten Risiko bzw. wo der Stopp hingehört.
+  "Abwarten" nur, wenn wirklich nichts handelbar ist (z. B. Grund völlig unklar). Bei Übernahmen mit Angebotspreis: Abstand Kurs zu Angebot nennen
+  (das ist die Arbitrage-Chance) und ob sich ein Long auf weitere Übernahmekandidaten der Branche anbietet.
+- Kommentiere keine Abweichungen zwischen Prozentzahlen in Schlagzeilen und dem aktuellen Kurs; nimm die Zahlen aus "veraenderung_heute_prozent".
+- Wenn kein Kurs vorliegt (Deals), erwähne das nicht.
+- richtung: "long", "short" oder "abwarten".
+- quellen: Nummern der genutzten Schlagzeilen aus "schlagzeilen" (bei Deals die eigene Schlagzeile = 0).
+- Zusammen höchstens 90 Wörter pro Meldung. Zahlen deutsch (Komma, „Mrd.“).
+
+Ereignisse:
+{json.dumps(items, ensure_ascii=False)}
+
+Antworte NUR mit JSON: {{"meldungen": [{{"id": "...", "relevant": true, "firma": "...", "ticker": "...", "titel": "...", "was": "...", "markt": "...", "tipp": "...", "richtung": "...", "quellen": [0]}}]}}"""
+    return ki.ask(prompt, timeout=240).get("meldungen", [])
+
+
+# ---------- Web Push ----------
+def _b64d(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+class Push:
+    def __init__(self, priv_b64):
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.fernet import Fernet
+        self.raw = priv_b64.strip()
+        self.key = ec.derive_private_key(int.from_bytes(_b64d(self.raw), "big"), ec.SECP256R1())
+        self.fernet = Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"cockpit-state" + _b64d(self.raw)).digest()))
+
+    def entschluesseln(self, msg):
+        """Anmeldung aus der App: ECDH (Einmal-Schlüssel der App + unser Schlüssel) → HKDF → AES-GCM."""
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        d = json.loads(msg)
+        pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), _b64d(d["e"]))
+        geheim = self.key.exchange(ec.ECDH(), pub)
+        k = HKDF(algorithm=hashes.SHA256(), length=32, salt=b"markt-cockpit", info=b"anmeldung").derive(geheim)
+        return json.loads(AESGCM(k).decrypt(_b64d(d["iv"]), _b64d(d["c"]), None))
+
+    def sichern(self, obj):
+        return self.fernet.encrypt(json.dumps(obj).encode()).decode()
+
+    def laden(self, tok):
+        return json.loads(self.fernet.decrypt(tok.encode()))
+
+    def senden(self, sub, payload):
+        from pywebpush import webpush, WebPushException
+        try:
+            webpush(subscription_info=sub, data=json.dumps(payload, ensure_ascii=False), vapid_private_key=self.raw,
+                    vapid_claims={"sub": "https://kzr5wwhnyt-oss.github.io"}, ttl=6 * 3600, timeout=15)
+            return True
+        except WebPushException as e:
+            code = getattr(e.response, "status_code", None)
+            log(f"::warning::Push {code}: {str(e)[:120]}")
+            text = getattr(e.response, "text", "") or ""
+            # 404/410 = Abo erloschen, 400 mit ungültigem Geräte-Token = kaputtes Abo → entfernen (nicht bei Fehlern unseres Schlüssels)
+            return not (code in (404, 410) or (code == 400 and "WebPushToken" in text) or (code is None and "Invalid" in str(e)))
+
+
+ERLAUBT = ("push.apple.com", "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com", "web.push.apple.com")
+
+
+def anmeldungen_lesen(push, state):
+    """Neue An-/Abmeldungen der Handys von ntfy.sh holen."""
+    since = state.get("ntfy_seit") or "12h"
+    try:
+        roh = holen(f"{NTFY}/json?poll=1&since={since}")
+    except Exception as e:
+        log(f"::warning::Anmeldungen: {str(e)[:120]}")
+        return
+    subs = state.setdefault("_subs", {})
+    for zeile in roh.splitlines():
+        try:
+            ev = json.loads(zeile)
+        except ValueError:
+            continue
+        if ev.get("event") != "message":
+            continue
+        state["ntfy_seit"] = ev["id"]
+        try:
+            d = push.entschluesseln(ev.get("message", ""))
+        except Exception:
+            continue  # fremde oder kaputte Nachricht
+        geraet = str(d.get("g", ""))[:40]
+        if not geraet:
+            continue
+        sub = d.get("s")
+        if not sub:
+            subs.pop(geraet, None)
+            log(f"Meldungen ausgeschaltet ({d.get('p', '?')})")
+            continue
+        host = urllib.parse.urlparse(sub.get("endpoint", "")).hostname or ""
+        if not host.endswith(ERLAUBT) or not (sub.get("keys") or {}).get("p256dh"):
+            continue
+        neu = geraet not in subs
+        subs[geraet] = {"s": sub, "p": str(d.get("p", ""))[:12], "z": ev.get("time")}
+        if neu:
+            log(f"Meldungen eingeschaltet ({subs[geraet]['p']})")
+            push.senden(sub, {"title": "Meldungen sind an ✅", "body": "Du bekommst ab jetzt Übernahmen, große Kurssprünge und Tipps sofort aufs Handy.", "url": APP_URL})
+    while len(subs) > 12:  # Obergrenze gegen Missbrauch: älteste raus
+        subs.pop(min(subs, key=lambda k: subs[k].get("z") or 0))
+
+
+# ---------- Hauptschritt ----------
+def zyklus(jetzt, live, state, quotes):
+    """Ein Durchgang. live = öffentliche live.json (wird ergänzt), state = interner Zustand (Zweig live, teils verschlüsselt)."""
+    heute = jetzt.astimezone(BERLIN).strftime("%Y-%m-%d")
+    if state.get("datum") != heute:
+        state.update(datum=heute, ki=0, pushes=0, gemeldet={}, deals=[], briefing=False)
+    gesehen = state.setdefault("gesehen", {})
+    for k in [k for k, v in gesehen.items() if v < (jetzt - timedelta(days=2)).isoformat()]:
+        gesehen.pop(k)
+    meldungen = [m for m in live.get("meldungen", []) if m["z"] >= (jetzt - timedelta(days=BEHALTEN_TAGE)).isoformat()]
+    scan = live.get("scan") or {}
+
+    priv = os.getenv("VAPID_PRIVATE", "").strip()
+    push = None
+    if priv:
+        try:
+            push = Push(priv)
+            if state.get("subs"):
+                state["_subs"] = push.laden(state["subs"])
+            anmeldungen_lesen(push, state)
+        except Exception as e:
+            log(f"::warning::Push-Einrichtung: {str(e)[:160]}")
+            push = None
+
+    # 1) Markt-Scanner
+    kandidaten = []
+    for region in ("us", "de"):
+        if not boerse_offen(region, jetzt):
+            continue
+        try:
+            s = scanner(region, jetzt)
+        except Exception as e:
+            log(f"::warning::Scanner {region}: {str(e)[:160]}")
+            continue
+        scan[region] = s
+        for r in s["hoch"] + s["tief"]:
+            alt = state["gemeldet"].get(r["s"])
+            if wichtig(r, region) and (alt is None or abs(r["p"]) - abs(alt) >= 10):
+                kandidaten.append(dict(r, region=region))
+    # 2) unsere Werte (Live-Kurse der App)
+    namen = entity_namen()
+    for t, q in (quotes or {}).items():
+        if t not in namen or re.search(r"[=^]|-USD$", t) or q[2] != jetzt.astimezone(NY if "." not in t else BERLIN).strftime("%Y-%m-%d"):
+            continue
+        alt = state["gemeldet"].get(t)
+        if abs(q[1]) >= 6 and (alt is None or abs(q[1]) - abs(alt) >= 10) and not any(k["s"] == t for k in kandidaten):
+            kandidaten.append({"s": t, "n": namen[t], "p": round(q[1], 2), "k": round(q[0], 2), "w": "", "m": None, "unser": True})
+    # 3) Übernahme-Radar (06–23 Uhr, höchstens alle 10 Minuten)
+    deals = []
+    if 6 <= jetzt.astimezone(BERLIN).hour < 23 and time.time() - state.get("deal_zeit", 0) >= 590:
+        state["deal_zeit"] = time.time()
+        deals = deal_kandidaten(gesehen, jetzt.astimezone(timezone.utc))
+
+    neue = []
+    if kandidaten or deals:
+        kandidaten.sort(key=lambda r: -abs(r["p"]) * (3 if r.get("unser") else 1 + math.log10(max(r["m"] or 1, 1))))
+        kandidaten = kandidaten[:6]
+        items = []
+        for r in kandidaten:
+            items.append({"id": r["s"], "typ": "bewegung", "name": r["n"], "ticker": r["s"], "veraenderung_heute_prozent": r["p"],
+                          "kurs": r["k"], "waehrung": r["w"], "boersenwert_mrd": r["m"], "in_unserer_app": bool(r.get("unser")),
+                          "schlagzeilen": [f"{x['t']} ({x['q']})" for x in schlagzeilen(r["s"])]})
+        for i, d in enumerate(deals):
+            items.append({"id": f"deal{i}", "typ": "deal_kandidat", "schlagzeilen": [f"{d['t']} ({d['q']}, {d['z'][11:16]} UTC)"]})
+        texte = {}
+        if (os.getenv("CLAUDE_CODE_OAUTH_TOKEN") or os.getenv("COCKPIT_KI_LOKAL")) and state["ki"] < KI_PRO_TAG:
+            state["ki"] += 1
+            try:
+                texte = {m.get("id"): m for m in ki_schreiben(items, state["deals"])}
+            except Exception as e:
+                log(f"::warning::KI-Meldung: {str(e)[:160]}")
+        import ki
+        zeit = jetzt.astimezone(timezone.utc).isoformat(timespec="minutes")
+        for r, it in zip(kandidaten, items):
+            t = texte.get(r["s"]) or {}
+            news = schlagzeilen(r["s"])
+            wort = r["n"].split()[0].lower()
+            news = sorted(news, key=lambda x: wort not in x["t"].lower())
+            quellen = [news[i] for i in t.get("quellen", []) if isinstance(i, int) and 0 <= i < len(news)] or news[:2]
+            m = {"id": f"{heute}-{r['s']}-{int(abs(r['p']) // 10)}", "z": zeit, "typ": "unser" if r.get("unser") else "bewegung",
+                 "s": r["s"], "n": r["n"], "p": r["p"], "k": r["k"], "w": r["w"],
+                 "titel": ki.text(t.get("titel"), 90, 14) or f"{r['n']} {'+' if r['p'] > 0 else '−'}{abs(r['p']):.1f} %".replace(".", ","),
+                 "was": ki.text(t.get("was"), 400, 50) or (f"Neueste Schlagzeile: „{news[0]['t']}“" if news else "Grund noch unklar – keine Schlagzeile gefunden."),
+                 "markt": ki.text(t.get("markt"), 400, 50), "tipp": ki.text(t.get("tipp"), 400, 50),
+                 "richtung": t.get("richtung") if t.get("richtung") in ("long", "short", "abwarten") else "", "ki": bool(t), "quellen": quellen[:3]}
+            state["gemeldet"][r["s"]] = r["p"]
+            neue.append(m)
+        for i, d in enumerate(deals):
+            t = texte.get(f"deal{i}")
+            if not t or not t.get("relevant"):
+                continue
+            sym = ticker_pruefen(t.get("firma"), t.get("ticker"))
+            if sym and sym in state["gemeldet"]:
+                continue
+            k, p, w = kurs(sym) if sym else (None, None, "")
+            m = {"id": f"{heute}-deal-{sym or hashlib.sha1(d['t'].encode()).hexdigest()[:8]}", "z": zeit, "typ": "deal",
+                 "s": sym, "n": kurzname(t.get("firma") or ""), "p": p, "k": k, "w": w,
+                 "titel": ki.text(t.get("titel"), 90, 14), "was": ki.text(t.get("was"), 400, 50), "markt": ki.text(t.get("markt"), 400, 50),
+                 "tipp": ki.text(t.get("tipp"), 400, 50), "richtung": t.get("richtung") if t.get("richtung") in ("long", "short", "abwarten") else "",
+                 "ki": True, "quellen": [d]}
+            if sym:
+                state["gemeldet"][sym] = p or 0
+            state["deals"].append(m["titel"])
+            neue.append(m)
+
+    if neue:
+        alte = {m["id"] for m in meldungen}
+        neue = [m for m in neue if m["id"] not in alte]
+        meldungen = neue + meldungen
+        log(f"{len(neue)} neue Meldung(en): " + " | ".join(m["titel"] for m in neue))
+
+    # Push: höchstens eine Benachrichtigung pro Durchgang (mehrere werden gebündelt), nachts keine
+    std = jetzt.astimezone(BERLIN).hour
+    ruhe = std >= 23 or std < 7
+    if push and state.get("_subs") and not ruhe:
+        payload = None
+        if neue and state["pushes"] < MAX_PUSH_PRO_TAG:
+            if len(neue) == 1:
+                m = neue[0]
+                payload = {"title": m["titel"], "body": (m["was"] + (" 💡 " + m["tipp"] if m["tipp"] else ""))[:230], "url": f"{APP_URL}#m={m['id']}"}
+            else:
+                payload = {"title": f"{len(neue)} neue Meldungen", "body": " · ".join(m["titel"] for m in neue)[:230], "url": f"{APP_URL}#meldungen"}
+        elif not state.get("briefing") and jetzt.astimezone(BERLIN).weekday() < 5 and std >= 7 and std < 10:
+            b = briefing_heute(heute)
+            if b:
+                payload = {"title": "☕ Morning Briefing", "body": b[:230], "url": f"{APP_URL}#briefing"}
+                state["briefing"] = True
+        if payload:
+            state["pushes"] += 1 if neue else 0
+            for g, v in list(state["_subs"].items()):
+                url = payload["url"]
+                if v.get("p") and "?" not in url:
+                    payload = dict(payload, url=url.replace(APP_URL, f"{APP_URL}?p={v['p']}"))
+                if not push.senden(v["s"], payload):
+                    state["_subs"].pop(g, None)
+                payload = dict(payload, url=url)
+    if push:
+        state["subs"] = push.sichern(state.get("_subs", {}))
+    live["scan"] = scan
+    live["meldungen"] = meldungen[:40]
+    live["meldungen_an"] = len(state.get("_subs", {})) if push else None
+
+
+def briefing_heute(heute):
+    try:
+        with open(os.path.join(HERE, "out", "desk.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        if d.get("datum") == heute and d.get("briefing"):
+            return d["briefing"][0]
+    except Exception:
+        pass
+    return ""
