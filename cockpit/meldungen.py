@@ -192,10 +192,16 @@ def ticker_pruefen(firma, vorschlag):
 
 
 def kurs(sym):
+    """Kurs und Tagesveränderung aus den regulären Schlusskursen (nicht nachbörslich)."""
     try:
-        fi = yf.Ticker(sym).fast_info
-        last, prev = float(fi.last_price), float(fi.previous_close)
-        return round(last, 2), round((last / prev - 1) * 100, 2), fi.currency
+        t = yf.Ticker(sym)
+        c = t.history(period="5d", interval="1d", auto_adjust=False)["Close"].dropna()
+        last, prev = float(c.iloc[-1]), float(c.iloc[-2])
+        try:
+            w = t.fast_info.currency
+        except Exception:
+            w = ""
+        return round(last, 2), round((last / prev - 1) * 100, 2), w
     except Exception:
         return None, None, ""
 
