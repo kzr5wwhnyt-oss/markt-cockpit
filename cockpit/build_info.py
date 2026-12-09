@@ -142,7 +142,8 @@ def macro_rows():
         rows.append({"id": t, "name": name, "einheit": unit, "erklaerung": expl, "wert": v0, "datum": d0,
                      "tag_pct": (s.iloc[-1] / s.iloc[-2] - 1) * 100 if len(s) > 1 else None,
                      "vorjahr_wert": v1, "vorjahr_datum": d1, "diff": a, "diff_pct": p,
-                     "quelle": "Yahoo Finance", "stand": d0})
+                     "quelle": "Yahoo Finance", "stand": d0,
+                     "verlauf": [round(float(x), 6) for x in s.iloc[-60:].tolist()]})  # ~3 Monate für die Mini-Charts
     for sid, name, unit, expl in MACRO_FRED:
         try:
             if sid == "CPI_YOY":
