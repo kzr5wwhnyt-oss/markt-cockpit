@@ -1616,7 +1616,7 @@ setInterval(() => { if (document.visibilityState === "visible") refreshAll(false
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (Date.now() - live.last > 60e3) refreshAll(false); setTimeout(maybeBriefing, 1200); pushAuffrischen(); } });
 
 /* ---------- START: alles Wichtige auf einen Blick ---------- */
-const VAPID = "BChTfF5wUTwrAvb3RY77prs8USwtuXMC7gtJ5bKC3M2ksHTSpOkKvXqW4bwKGiqYXaSNMmLgjknqEoL6v9Bb7UM";
+const VAPID = "BOuPCaZT6CudtxZvm38sRF4TlaGQYkhVrCSSRm3sjAQsC6aifi_6dt2oBpwgeGaDsulG-Maq44RkGi-8Ly1NrFM";
 const NTFY = "https://ntfy.sh/mc-599f7a47786a111ad2341d48";
 let LV = null;  // letzte live.json (Kurse, Meldungen, Markt-Scanner)
 const sech = (title, more, fn) => h("div", { class: "sech" }, h("h2", {}, title), more ? h("button", { onclick: fn }, more) : null);
