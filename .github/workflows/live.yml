@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/live_loop.py", ".github/workflows/live.yml", "cockpit/meldungen.py"]
+    paths: [".github/live_loop.py", ".github/workflows/live.yml", "cockpit/meldungen.py", "cockpit/tipps_live.py"]
 permissions:
   contents: write
   actions: write

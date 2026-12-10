@@ -117,6 +117,25 @@ def scorecard(history):
     return res
 
 
+def rotation(history, old):
+    """Abwechslung: Was 3 Tage am Stück Tipp war, ist heute gesperrt – außer Simon oder Max haben es in der App behalten.
+    Die Geheimtipps von gestern sind heute gesperrt. Behaltene Tipps führt der Live-Dienst selbst weiter."""
+    behalten, aussortiert = set(), set()
+    try:
+        import requests
+        lv = requests.get("https://raw.githubusercontent.com/kzr5wwhnyt-oss/markt-cockpit/live/live.json", timeout=15).json()
+        behalten = {t["ticker"] for t in (lv.get("tipps") or {}).get("liste", []) if t.get("behalten")}
+        aussortiert = {r["ticker"] for r in (lv.get("tipps") or {}).get("raus", []) if "aussortiert" in r.get("grund", "")}
+    except Exception as e:
+        print("Rotation: live.json nicht lesbar", e, file=sys.stderr)
+    tage = sorted({h["datum"] for h in history if h["datum"] < TODAY})[-3:]
+    gesperrt = set()
+    if len(tage) == 3:
+        gesperrt = set.intersection(*({h["ticker"] for h in history if h["datum"] == d} for d in tage))
+    geheim_gestern = {t["ticker"] for t in ((old or {}).get("geheimtipps") or [])}
+    return gesperrt | behalten | aussortiert, geheim_gestern, behalten
+
+
 def geheim_regel(underdogs):
     """Regelbasierte Geheimtipps (ohne KI): Firmen mit der größten Analysten-Zuversicht und dem höchsten Kursziel-Abstand."""
     def score(e):
@@ -201,13 +220,17 @@ def main():
     news = [n for i, n in enumerate(news) if n.get("titel") and n["titel"] not in [x["titel"] for x in news[:i]]][:20]
     quellen = [{"name": T(n.get("quelle") or "Nachricht", 60), "url": n["link"] if str(n.get("link", "")).startswith("http") else "",
                 "datum": str(n.get("datum", ""))[:10]} for n in news]
-    underdogs = [e for e in ents.values() if e.get("gruppe") == "underdog"]
+    gesperrt, geheim_gestern, behalten = rotation(history, load("desk.json", None))
+    picks = [p for p in picks if p["ticker"] not in gesperrt]
+    underdogs = [e for e in ents.values() if e.get("gruppe") == "underdog" and e["ticker"] not in gesperrt]
+    if len([e for e in underdogs if e["ticker"] not in geheim_gestern]) >= 4:
+        underdogs = [e for e in underdogs if e["ticker"] not in geheim_gestern]
     ud_info = [{"ticker": e["ticker"], "name": e["name"], "art": e["art"], "sektor": e.get("sektor"), "umsatzwachstum_pct": e.get("umsatzwachstum_pct"),
                 "vorjahr_kurs_pct": round((e.get("vorjahr") or {}).get("kurs_pct") or 0), "analysten_positiv_pct": (e.get("analysten") or {}).get("positiv_pct"),
                 "kursziel_pct": round(((e.get("analysten") or {}).get("ziel_mittel") or e["kurs"]) / e["kurs"] * 100 - 100) if e.get("kurs") else None,
                 "news": [n["titel"] for n in e.get("news", [])[:2]]} for e in underdogs]
     ud_set = {e["ticker"] for e in underdogs}
-    erlaubt = sorted({b["ticker"] for b in board} | {p["ticker"] for p in picks} | {r["ticker"] for r in sig} | set(ents))
+    erlaubt = sorted(({b["ticker"] for b in board} | {p["ticker"] for p in picks} | {r["ticker"] for r in sig} | set(ents)) - gesperrt)
 
     fp = ki.fingerprint({"picks": [(p["ticker"], p["seite"], p["score"]) for p in picks], "news": sorted(n["titel"] for n in news),
                          "board": [(b["ticker"], ki.stufe(b["tag_pct"], 1)) for b in board],
@@ -249,6 +272,8 @@ Jeder einzelne Text höchstens {ki.MAX_WOERTER} Wörter. Nutze AUSSCHLIESSLICH d
 - Geheimtipp-Kandidaten (kleinere Firmen und Nischen-Themen, die kaum einer auf dem Schirm hat): {json.dumps(ud_info, ensure_ascii=False)}
 - Schlagzeilen (nummeriert): {json.dumps([{"nr": i, "titel": n["titel"], "quelle": n.get("quelle")} for i, n in enumerate(news)], ensure_ascii=False)}
 Erlaubte Ticker für Tipps: {', '.join(erlaubt)}
+Abwechslung: Diese Ticker sind heute gesperrt (3 Tage in Folge Tipp, gestern von Simon oder Max aussortiert, oder laufen schon als behaltener Tipp weiter): {', '.join(sorted(gesperrt)) or 'keine'}.
+Mindestens 3 der Tipps sollen Werte sein, die gestern NICHT dabei waren.
 
 Antworte NUR mit einem JSON-Objekt:
 {{"gruss": "2 Sätze an {s} und {m} gemeinsam: Worum geht es heute an den Märkten",
@@ -283,7 +308,9 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
         return
     if d:
         with ThreadPoolExecutor(6) as ex:
-            tipps = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("tipps") or []) if isinstance(t, dict)][:7]) if t]
+            tipps = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("tipps") or []) if isinstance(t, dict)
+                                                                          and str(t.get("ticker", "")).upper() not in gesperrt][:7]) if t]
+            tipps.sort(key=lambda t: -t["conviction"])  # feste Reihenfolge: stärkste Überzeugung oben
             geheim = [t for t in ex.map(lambda t: enrich(t, quellen), [t for t in (d.get("geheimtipps") or []) if isinstance(t, dict)
                                                                           and str(t.get("ticker", "")).upper() in ud_set][:3]) if t]
         st = d.get("stimmung") or {}

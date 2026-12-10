@@ -232,7 +232,7 @@ main { max-width: 760px; margin: 0 auto; padding: 2px 14px 0; }
 .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .backdrop.open { opacity: 1; pointer-events: auto; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 14px 14px 0 0; border-top: 1px solid var(--line2);
-  padding: 8px 14px calc(24px + var(--safe-b)); transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1); max-width: 760px; margin: 0 auto; overscroll-behavior: contain; }
+  padding: 8px 14px calc(24px + var(--safe-b)); transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1); max-width: 760px; margin: 0 auto; overscroll-behavior: contain; overflow-x: hidden; }
 .sheet.open { transform: none; }
 .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 4px auto 10px; }
 .sheet .close { position: absolute; right: 12px; top: 12px; z-index: 3; }
@@ -460,6 +460,27 @@ details.more > *:not(summary) { margin-top: 8px; }
   .tabbar button { flex-direction: row; gap: 7px; font-size: .7rem; }
   .tabbar svg { width: 18px; height: 18px; }
 }
+/* ---------- Tipps bewerten (wischen) ---------- */
+.tflags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pill.neu { background: var(--accent); color: #000; }
+.pill.keep { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-line); }
+.tinfo { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 500 .68rem var(--mono); color: var(--muted); }
+.ratebtn { display: flex; justify-content: space-between; align-items: center; text-align: left; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--fg); padding: 12px 14px; }
+.ratebtn b { color: var(--accent); }
+.deck { position: relative; height: min(470px, 62vh); margin-top: 6px; }
+.swcard { position: absolute; inset: 0; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden; cursor: grab; border-left: 3px solid var(--c, var(--line2)); }
+.swcard.under { transform: scale(.95) translateY(12px); opacity: .5; pointer-events: none; }
+.swcard .idee { font-size: .92rem; color: #cfcdc6; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.swcard .risk { font-size: .82rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.swlab { position: absolute; top: 20px; z-index: 2; font: 800 1.25rem var(--mono); padding: 4px 10px; border: 3px solid; border-radius: 6px; opacity: 0; pointer-events: none; letter-spacing: .06em; }
+.swlab.yes { left: 16px; color: var(--accent); transform: rotate(-12deg); }
+.swlab.no { right: 16px; color: var(--fg); transform: rotate(12deg); }
+.swbtns { display: flex; justify-content: center; align-items: center; gap: 30px; margin-top: 16px; }
+.swb { width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--line2); background: var(--panel); font: 700 1.5rem var(--sans); cursor: pointer; color: var(--fg); }
+.swb.yes { border-color: var(--accent); color: var(--accent); }
+.swb:active { transform: scale(.92); }
+.swcount { text-align: center; font: 600 .7rem var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .foot { font: 400 .64rem/1.6 var(--mono); color: var(--dim); text-align: center; margin: 22px 10px 6px; }
 </style>
 </head>
@@ -1087,6 +1108,7 @@ function callCard(t, idx, who, mine, geheim) {
       h("div", { class: "grow" }, h("div", { class: "tk-m" }, tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.region, t.horizont].filter(Boolean).join(" · "))),
       h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
     h("div", { class: "ctitle" }, t.titel),
+    t.id ? tipFlags(t) : null,
     levels(t),
     h("div", { class: "emeta" }, conv(t.conviction || 3), sinceCall(t)),
     who && t.warum_du ? h("p", { class: "why" }, t.warum_du) : h("p", { class: "why" }, (geheim && t.warum_geheim) || t.idee));
@@ -1133,10 +1155,17 @@ function renderDesk() {
   el.replaceChildren(...[
     DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
     limitNote(DK.status, "Die Tipps heute sind regelbasiert erstellt (ohne neue KI-Texte)."),
-    sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · antippen für Details`),
+    sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · nach Überzeugung sortiert`),
+    h("div", { class: "tinfo" }, h("span", {}, `Updates werktags 09:15 & 15:45${DK.live && DK.live.naechstes ? ` · nächstes ${DK.live.naechstes}` : ""}`), h("span", {}, "♥ behalten · ✕ raus")),
+    rateBtn(),
     ...(DK.tipps || []).map((t, i) => callCard(t, i)),
     (DK.geheimtipps || []).length ? sec("💎 Geheimtipps des Tages", "kleine Werte, die kaum einer auf dem Schirm hat") : null,
     ...(DK.geheimtipps || []).map((t, i) => callCard(t, i, null, false, true)),
+    DK.live && (DK.live.raus || []).length ? sec("Raus heute", "Ziel, Stop, aussortiert oder ausgetauscht") : null,
+    DK.live && (DK.live.raus || []).length ? h("div", { class: "tcard list" }, ...DK.live.raus.slice().reverse().map((r) => h("div", { class: "row" },
+      h("span", { class: "dir " + r.richtung }, r.richtung === "long" ? "L" : "S"),
+      h("div", { class: "grow" }, h("div", { class: "t1 mono" }, tkShort(r.ticker)), h("div", { class: "t2" }, `${r.grund} · ${bZeit(r.z)}`)),
+      h("div", { class: "right num " + cl(r.perf), style: "font-weight:700" }, pc(r.perf, 1))))) : null,
     (DK.headline || DK.gruss || (DK.fokus || []).length) ? sec("Das ist heute wichtig") : null,
     DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
     DK.gruss ? h("p", { style: "font-size:.96rem" }, DK.gruss) : null,
@@ -1544,7 +1573,24 @@ const PREV = {};
 const notePrev = (t, k, pct) => { if (isNum(k) && isNum(pct) && !(t in PREV)) PREV[t] = k / (1 + pct / 100); };
 I.entities.forEach((e) => notePrev(e.ticker, e.kurs, e.tag_pct));
 I.makro.forEach((m) => notePrev(m.id, m.wert, m.tag_pct));
-if (DK) { (DK.board || []).forEach((b) => notePrev(b.ticker, b.kurs, b.tag_pct)); allTips().forEach((t) => { notePrev(t.ticker, t.kurs, t.tag_pct); t.call_kurs = t.kurs; }); }
+if (DK) { (DK.board || []).forEach((b) => notePrev(b.ticker, b.kurs, b.tag_pct)); allTips().forEach((t) => { notePrev(t.ticker, t.kurs, t.tag_pct); t.call_kurs = t.kurs; t.id = t.id || `${DK.datum}-${t.ticker}-${t.richtung[0]}`; t.seit = t.seit || DK.datum; });
+  (DK.geheimtipps || []).forEach((t) => { t.geheim = true; }); }
+function mergeLiveTips(L) {  // Tipps über den Tag: Updates 09:15/15:45, Bewertungen, Ziel/Stop – vom Live-Dienst, für beide gleich
+  const T = L && L.tipps; if (!DK || !T || !Array.isArray(T.liste) || T.datum < DK.datum) return;
+  const m = (t) => Object.assign({}, t, { call_kurs: isNum(t.call_kurs) ? t.call_kurs : t.kurs });
+  DK.tipps = T.liste.filter((t) => !t.geheim).map(m); DK.geheimtipps = T.liste.filter((t) => t.geheim).map(m); DK.live = T;
+}
+const tageSeit = (d) => Math.max(1, Math.round((dateOf(BERLIN().date) - dateOf(d)) / 864e5) + 1);
+function tipFlags(t) {
+  const V = store.get("votes", {}), mine = V[t.id], heute = BERLIN().date, votes = Object.entries(t.votes || {});
+  const neu = (t.seit || heute) === heute, upd = t.quelle === "update" && t.z;
+  return h("div", { class: "tflags" },
+    h("span", { class: "pill " + (neu ? "neu" : "n") }, neu ? (upd ? `NEU ${bZeit(t.z).split(" ").pop()}` : "NEU") : `TAG ${tageSeit(t.seit)}`),
+    t.behalten ? h("span", { class: "pill keep" }, "♥ BEHALTEN") : null,
+    ...votes.filter(([, a]) => a === "keep").map(([p]) => h("span", { class: "pill n" }, `♥ ${(PEOPLE[p] || {}).vorname || p}`)),
+    mine && !votes.length ? h("span", { class: "pill n" }, mine === "keep" ? "♥ von dir" : "✕ von dir") : null);
+}
+const offeneTipps = () => allTips().filter((t) => t.id && !store.get("votes", {})[t.id] && !Object.keys(t.votes || {}).length);
 function sinceCall(t) {
   const lg = t.richtung === "long", k = t.kurs;
   const hit = lg ? (k <= t.stop ? "stop" : k >= t.ziel ? "ziel" : null) : (k >= t.stop ? "stop" : k <= t.ziel ? "ziel" : null);
@@ -1602,7 +1648,7 @@ async function refreshAll(manual) {
     try { const v = await getJSON(`version.json?t=${Date.now()}`); if (v.built && v.built !== BUILT) { toast("Neue Ausgabe – lädt …"); location.reload(); return; } } catch {}
     const [L, C] = await Promise.all([fetchLive(), fetchCrypto()]);
     const QM = {}, ls = L && L.stand ? new Date(L.stand) : null;
-    if (L) LV = L;
+    if (L) { LV = L; mergeLiveTips(L); }
     if (L && ls > BUILT_AT) for (const [t, x] of Object.entries(L.q)) QM[t] = { p: x[0], pct: x[1], d: x[2] };
     for (const [t, p] of Object.entries(C)) { const prev = (L && L.q[t] && L.q[t][3]) || PREV[t]; QM[t] = { p, pct: isNum(prev) ? (p / prev - 1) * 100 : (QM[t] || {}).pct || 0, d: new Date().toISOString().slice(0, 10) }; }
     const n = Object.keys(QM).length;
@@ -1697,6 +1743,7 @@ function renderStart() {
     sech("Tipps heute", DK ? "Details ›" : null, () => { showTab("ideen"); goPane("ideen", "tipps"); }),
     DK && DK.datum !== BERLIN().date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen mit dem nächsten Morgen-Update.`) : null,
     tips.length ? h("div", { class: "card list" }, ...tips) : h("div", { class: "card empty" }, "Die Tipps erscheinen mit dem nächsten Morgen-Update."),
+    tips.length ? rateBtn() : null,
     // 4. Gesamtmarkt
     scanRows.length ? sech("Gesamtmarkt USA", "Scanner ›", () => { showTab("meldungen"); setTimeout(() => $("#scan") && $("#scan").scrollIntoView({ block: "start" }), 60); }) : null,
     scanRows.length ? h("div", { class: "card list scanl" }, ...scanRows.map(scanRow)) : null,
@@ -1794,9 +1841,10 @@ function pushCard() {
     st === "on" || st === "off" ? h("button", { class: "switch", role: "switch", "aria-checked": String(st === "on"), "aria-label": "Push-Meldungen", disabled: pushBusy ? "" : null,
       onclick: () => (st === "on" ? pushAus() : pushAn()) }) : null);
 }
-async function pushMelden(sub) {
+async function pushMelden(sub) { return melden({ s: sub }); }
+async function melden(extra) {
   let g = store.get("gid", ""); if (!g) { g = b64e(crypto.getRandomValues(new Uint8Array(12))); store.set("gid", g); }
-  const body = JSON.stringify({ g, p: (me() || {}).key || "", s: sub });
+  const body = JSON.stringify({ g, p: (me() || {}).key || "", ...extra });
   const vk = await crypto.subtle.importKey("raw", b64u(VAPID), { name: "ECDH", namedCurve: "P-256" }, false, []);
   const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: vk }, eph.privateKey, 256);
@@ -1807,6 +1855,62 @@ async function pushMelden(sub) {
   const e = await crypto.subtle.exportKey("raw", eph.publicKey);
   const r = await fetch(NTFY, { method: "POST", body: JSON.stringify({ e: b64e(e), iv: b64e(iv), c: b64e(c) }) });
   if (!r.ok) throw new Error("Anmeldung " + r.status);
+}
+function rateBtn() {
+  const n = offeneTipps().length;
+  return n ? h("button", { class: "btn ratebtn", onclick: openSwipe }, h("span", {}, `🔥 ${n} ${n === 1 ? "Tipp" : "Tipps"} bewerten`, h("br"), h("small", { class: "muted" }, "nach rechts behalten, nach links raus")), h("b", {}, "›")) : null;
+}
+async function vote(t, a) {
+  const V = store.get("votes", {}); V[t.id] = a; store.set("votes", V);
+  safe(renderStart, "start"); safe(renderDesk, "desk");
+  try { await melden({ v: { id: t.id, a } }); }
+  catch (e) { delete V[t.id]; store.set("votes", V); toast("Bewertung nicht gesendet – keine Verbindung"); }
+}
+function openSwipe() {
+  let queue = offeneTipps(), done = 0, raus = 0; const total = queue.length;
+  const deck = h("div", { class: "deck" }), count = h("div", { class: "swcount" });
+  const card = (t) => h("div", { class: "swcard", style: `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}` },
+    h("div", { class: "swlab yes" }, "BEHALTEN"), h("div", { class: "swlab no" }, "RAUS"),
+    h("div", { class: "call-h" }, h("div", { class: "grow" }, h("div", { class: "tk" }, (t.geheim ? "💎 " : "") + tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.region, t.horizont].filter(Boolean).join(" · "))),
+      h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
+    h("div", { class: "ctitle" }, t.titel), tipFlags(t), levels(t),
+    h("div", { class: "emeta" }, conv(t.conviction || 3), sinceCall(t)),
+    h("p", { class: "idee" }, (t.geheim && t.warum_geheim) || t.idee), t.risiko ? h("p", { class: "risk" }, "Dagegen: " + t.risiko) : null);
+  const decide = (a) => {
+    const c = deck.lastChild, t = queue[0]; if (!t || !c) return;
+    c.style.transition = "transform .3s ease, opacity .3s"; c.style.transform = `translateX(${a === "keep" ? 140 : -140}%) rotate(${a === "keep" ? 18 : -18}deg)`; c.style.opacity = "0";
+    vote(t, a); done++; if (a === "drop") raus++;
+    if (navigator.vibrate) navigator.vibrate(12);
+    setTimeout(() => { queue.shift(); draw(); }, 260);
+  };
+  const drag = (c) => {
+    let x0 = null, dx = 0; const yes = c.querySelector(".swlab.yes"), no = c.querySelector(".swlab.no");
+    c.addEventListener("pointerdown", (e) => { x0 = e.clientX; dx = 0; c.setPointerCapture(e.pointerId); c.style.transition = "none"; });
+    c.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+      yes.style.opacity = Math.max(0, Math.min(1, dx / 90)); no.style.opacity = Math.max(0, Math.min(1, -dx / 90)); });
+    const end = () => { if (x0 === null) return; x0 = null;
+      if (Math.abs(dx) > 90) decide(dx > 0 ? "keep" : "drop");
+      else { c.style.transition = "transform .25s ease"; c.style.transform = ""; yes.style.opacity = 0; no.style.opacity = 0; } };
+    c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+  };
+  const btns = h("div", { class: "swbtns" }, h("button", { class: "swb", "aria-label": "Raus", onclick: () => decide("drop") }, "✕"),
+    h("button", { class: "swb yes", "aria-label": "Behalten", onclick: () => decide("keep") }, "♥"));
+  const draw = () => {
+    if (!queue.length) {
+      deck.replaceChildren(h("div", { class: "swcard", style: "justify-content:center;align-items:center;text-align:center;cursor:default" },
+        h("div", { class: "tk" }, done ? "Alles bewertet ✓" : "Nichts mehr offen ✓"),
+        h("p", { class: "note" }, raus ? `${raus} ${raus === 1 ? "Tipp fliegt" : "Tipps fliegen"} raus – werktags kommt innerhalb von ~20 Minuten Ersatz (8–22 Uhr). Für euch beide gleich.` : "Behaltene Tipps laufen weiter, auch über Nacht in den nächsten Tag."),
+        h("button", { class: "btn", style: "margin-top:12px;width:auto;padding:12px 22px", onclick: () => { closeSheet(); renderAll(); } }, "Fertig")));
+      btns.hidden = true; count.textContent = ""; return;
+    }
+    const [a, b] = queue; const top = card(a);
+    deck.replaceChildren(...[b ? Object.assign(card(b), { className: "swcard under" }) : null, top].filter(Boolean));
+    drag(top); count.textContent = `${total - queue.length + 1} von ${total}`;
+  };
+  openSheet([h("div", { style: "padding-right:48px" }, h("div", { class: "tk" }, "Tipps bewerten"),
+    h("p", { class: "note" }, "Nach rechts wischen = behalten (läuft weiter, auch morgen). Nach links = raus (fliegt für euch beide raus und wird ersetzt).")),
+    count, deck, btns]);
+  draw();
 }
 async function pushAn() {
   pushBusy = true; renderMeldungen();
@@ -1844,11 +1948,11 @@ window.addEventListener("hashchange", route);
 /* ---------- HILFE ---------- */
 const HELP = [["🏠", "Start", "Alles Wichtige auf einen Blick: neueste Meldungen, deine Tipps für heute, die Märkte und die Lage in 30 Sekunden."],
   ["🔔", "Meldungen", "Übernahmen, große Kurssprünge am ganzen Markt und Sprünge bei unseren Werten – mit Erklärung, was das für den Markt heißt, und einem Tipp. Oben einschalten, dann kommen sie sofort als Push aufs Handy (wieder ausschaltbar)."],
-  ["🔥", "Ideen", "Die Trade-Ideen des Tages mit Stop (Notbremse) und Ziel. ▲ LONG = auf steigende, ▼ SHORT = auf fallende Kurse. Dazu der Regel-Scanner, die Top-50-Liste und der Hebel-Rechner."],
+  ["🔥", "Ideen", "Die Trade-Ideen des Tages mit Stop (Notbremse) und Ziel. ▲ LONG = auf steigende, ▼ SHORT = auf fallende Kurse. Neue Tipps kommen morgens und werktags um 09:15 und 15:45. Mit „Tipps bewerten“ wischt ihr wie bei Tinder: rechts behalten, links raus. Dazu der Regel-Scanner, die Top-50-Liste und der Hebel-Rechner."],
   ["🏢", "Aktien", "Alle Firmen und Themen: Big Player, Geheimtipps und der Vergleich mehrerer Werte. Antippen zeigt Prognose, Experten und Vorjahr."],
   ["🌍", "Welt", "Heute: Lage, Zahlen, Börsen weltweit, Marktkarte, Nachrichten. Wirtschaft: Zinsen, Inflation, Zinskurve, S&P-Chart. Themen: Krisen und Konflikte."],
   ["☕", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: ein kurzer Text, was los war und was heute zählt. Später über den Knopf unter der Begrüßung."],
-  ["↻", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst (werktags alle 5 Minuten frisch). Der Pfeil oben holt sie sofort. Tipps und Texte kommen jeden Morgen vor 5 Uhr neu."],
+  ["↻", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst (werktags alle 5 Minuten frisch). Der Pfeil oben holt sie sofort. Texte kommen jeden Morgen vor 5 Uhr neu, Tipps zusätzlich werktags um 09:15 und 15:45."],
   ["👤", "Dein Kürzel oben rechts", "Damit die App dich mit Namen begrüßt. Antippen zum Wechseln. Alle Inhalte sind für euch beide gleich."]];
 function openHelp() {
   store.set("help", 1);

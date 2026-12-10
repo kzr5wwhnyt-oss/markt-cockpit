@@ -13,6 +13,7 @@ import yfinance as yf
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit"))
 import meldungen  # noqa: E402  Markt-Scanner, Übernahme-Radar, Push
+import tipps_live  # noqa: E402  Tipps über den Tag, Bewertungen
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -115,13 +116,17 @@ while time.time() - START < LAUFZEIT:
     try:
         sh("git", "pull", "-q", "--rebase", "origin", "main")  # neue Ticker-Liste nach dem Morgen-Update
         data, n = kurse()
-        for k in ("scan", "meldungen", "meldungen_an"):
+        for k in ("scan", "meldungen", "meldungen_an", "tipps"):
             if k in alt_live:
                 data[k] = alt_live[k]
         try:
             meldungen.zyklus(datetime.now(BERLIN), data, state, data["q"])
         except Exception as e:
             print(f"::warning::Meldungen: {str(e)[:200]}", flush=True)
+        try:
+            tipps_live.zyklus(datetime.now(BERLIN), data, state, alt_live, lambda p: meldungen.push_alle(state, p))
+        except Exception as e:
+            print(f"::warning::Tipps: {str(e)[:200]}", flush=True)
         if data["anzahl"]:
             veroeffentlichen(data, state)
             alt_live = data
