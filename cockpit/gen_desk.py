@@ -125,7 +125,7 @@ def rotation(history, old):
         import requests
         lv = requests.get("https://raw.githubusercontent.com/kzr5wwhnyt-oss/markt-cockpit/live/live.json", timeout=15).json()
         behalten = {t["ticker"] for t in (lv.get("tipps") or {}).get("liste", []) if t.get("behalten")}
-        aussortiert = {r["ticker"] for r in (lv.get("tipps") or {}).get("raus", []) if "aussortiert" in r.get("grund", "")}
+        aussortiert = {r["ticker"] for r in (lv.get("tipps") or {}).get("raus", []) if "aussortiert" in r.get("grund", "")} | set((lv.get("tipps") or {}).get("aussortiert", []))
     except Exception as e:
         print("Rotation: live.json nicht lesbar", e, file=sys.stderr)
     tage = sorted({h["datum"] for h in history if h["datum"] < TODAY})[-3:]

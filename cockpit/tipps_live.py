@@ -76,7 +76,7 @@ def _morgen(desk, alt):
     alt_liste = (alt or {}).get("liste", [])
     alt_by = {(t["ticker"], t["richtung"]): t for t in alt_liste}
     behalten = [t for t in alt_liste if t.get("behalten")]
-    aussortiert = {r["ticker"] for r in (alt or {}).get("raus", []) if "aussortiert" in r.get("grund", "")}
+    aussortiert = {r["ticker"] for r in (alt or {}).get("raus", []) if "aussortiert" in r.get("grund", "")} | set((alt or {}).get("aussortiert", []))
     liste = []
     for geheim, quelle in ((False, desk.get("tipps") or []), (True, desk.get("geheimtipps") or [])):
         for t in quelle:
@@ -203,6 +203,7 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
             likes.setdefault(v["p"], []).append(f"{WORT[v['a']]}: {t['ticker'].split('.')[0].replace('-USD', '').replace('=F', '').replace('^', '')}")
         if v["a"] == "drop":
             liste.remove(t); by_id.pop(t["id"])
+            tl["aussortiert"] = sorted(set(tl.get("aussortiert", [])) | {t["ticker"]})
             raus.append({"ticker": t["ticker"], "name": t["name"], "richtung": t["richtung"], "titel": t["titel"], "grund": f"von {_name(v['p'])} aussortiert",
                          "perf": round(_perf(t, t.get("kurs")), 2), "z": jetzt.isoformat(timespec="minutes")})
             log(f"Tipps: {t['ticker']} aussortiert ({v['p']})")
@@ -253,7 +254,7 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
         n = fehlt + len(weg)
         if n:
             state["tipp_fuell_z"] = time.time()
-            verboten = {t["ticker"] for t in liste} | {r["ticker"] for r in raus}
+            verboten = {t["ticker"] for t in liste} | {r["ticker"] for r in raus} | set(tl.get("aussortiert", []))
             ideen = _neue_ideen(n, live, tl, verboten, state)
             for w in weg[: max(0, len(ideen) - fehlt)]:
                 liste.remove(w)
@@ -273,7 +274,7 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
     if len(geheim) < 2 and tl["datum"] == heute:
         try:
             import gen_desk
-            verboten = {t["ticker"] for t in liste} | {r["ticker"] for r in raus}
+            verboten = {t["ticker"] for t in liste} | {r["ticker"] for r in raus} | set(tl.get("aussortiert", []))
             ud = [e for e in ((_load("info.json", {}) or {}).get("entities") or []) if e.get("gruppe") == "underdog" and e["ticker"] not in verboten and e.get("kurs")]
             for e in gen_desk.geheim_regel(ud)[: 2 - len(geheim)]:
                 t = dict(e, id=_id(heute, e) + jetzt.strftime("%H%M"), geheim=True, call_kurs=e["kurs"], seit=heute,

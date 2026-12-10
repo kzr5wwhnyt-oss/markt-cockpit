@@ -1143,7 +1143,7 @@ function slotOf(B) {
   return t < 630 ? "morgen" : t < 840 ? "mittag" : t < 1050 ? "nachmittag" : "abend";
 }
 function contextLine(slot, B) {
-  const t = B.h * 60 + B.m, tips = DK ? DK.tipps || [] : [];
+  const t = B.h * 60 + B.m, tips = dkTipps();
   const X = boerse("XETRA"), N = boerse("NYSE");
   const ny = N.offen ? `Die Wall Street ist offen – noch ${dur(N.bisZu)} Handel.` : N.heuteHandel && N.bisAuf < 720 ? `Die Wall Street öffnet in ${dur(N.bisAuf)} (${N.auf} Uhr).` : "Die Wall Street hat heute geschlossen.";
   const xe = X.offen ? "Xetra läuft." : X.heuteHandel && X.bisAuf < 720 ? `Xetra öffnet in ${dur(X.bisAuf)}.` : "Xetra hat heute geschlossen.";
@@ -1239,12 +1239,12 @@ function renderDesk() {
   el.replaceChildren(...[
     DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
     limitNote(DK.status, "Die Tipps heute sind regelbasiert erstellt (ohne neue KI-Texte)."),
-    sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · nach Überzeugung sortiert`),
+    sec("Trade-Ideen für heute", `${dkTipps().length} Ideen · nach Überzeugung sortiert`),
     h("div", { class: "tinfo" }, h("span", {}, `Updates werktags 09:15 & 15:45${DK.live && DK.live.naechstes ? ` · nächstes ${DK.live.naechstes}` : ""}`), h("span", {}, "♥ Like · ★ Super")),
     rateBtn(),
-    ...(DK.tipps || []).map((t, i) => callCard(t, i)),
-    (DK.geheimtipps || []).length ? sec("💎 Geheimtipps des Tages", "kleine Werte, die kaum einer auf dem Schirm hat") : null,
-    ...(DK.geheimtipps || []).map((t, i) => callCard(t, i, null, false, true)),
+    ...dkTipps().map((t, i) => callCard(t, i)),
+    dkGeheim().length ? sec("💎 Geheimtipps des Tages", "kleine Werte, die kaum einer auf dem Schirm hat") : null,
+    ...dkGeheim().map((t, i) => callCard(t, i, null, false, true)),
     DK.live && (DK.live.raus || []).length ? sec("Raus heute", "Ziel, Stop, aussortiert oder ausgetauscht") : null,
     DK.live && (DK.live.raus || []).length ? h("div", { class: "tcard list" }, ...DK.live.raus.slice().reverse().map((r) => h("div", { class: "row" },
       h("span", { class: "dir " + r.richtung }, r.richtung === "long" ? "L" : "S"),
@@ -1270,7 +1270,7 @@ function renderDesk() {
 }
 
 function openGeheim() {
-  const gt = DK ? DK.geheimtipps || [] : [];
+  const gt = dkGeheim();
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "💎 Geheimtipps des Tages"),
     h("p", { class: "note" }, "Kleine Werte, die kaum einer auf dem Schirm hat – mit Kurs, Stop und Ziel. Antippen für alle Details."),
     ...(gt.length ? gt.map((t, i) => callCard(t, i, null, false, true)) : [h("div", { class: "card empty" }, "Heute keine Geheimtipps.")]),
@@ -1281,7 +1281,7 @@ function openBriefing() {
   clearNotes(["#briefing"]);
   const B = BERLIN(), slot = slotOf(B), p = me(), abs = (DK && DK.briefing) || [];
   const v = p ? p.vorname : Object.values(PEOPLE).map((x) => x.vorname).join(" & ");
-  const n = DK ? (DK.tipps || []).length : 0, g = DK ? (DK.geheimtipps || []).length : 0;
+  const n = dkTipps().length, g = dkGeheim().length;
   openSheet([
     h("div", { style: "padding-right:48px" }, h("div", { class: "eyebrow" }, `Morning Briefing · ${dL(DK ? DK.datum : B.date)}`),
       h("div", { class: "gm", style: "margin-top:6px" }, slot === "nacht" ? `Hallo, ${v}!` : `${GREET[slot]}, ${v}!`)),
@@ -1382,7 +1382,7 @@ function renderMaerkte() {
     day: (e) => -Math.abs(e.tag_pct || 0), an: (e) => -(e.analysten?.positiv_pct ?? -1), az: (e) => e.name }[state.sort];
   L.sort((a, b) => { const x = key(a), y = key(b); return typeof x === "string" ? x.localeCompare(y) : x - y; });
   const nLim = ((TX.status || {}).limit || []).filter((t) => L.some((e) => e.ticker === t)).length;
-  const gt = state.group === "underdog" && DK ? (DK.geheimtipps || []) : [];
+  const gt = state.group === "underdog" && DK ? dkGeheim() : [];
   $("#m-list").replaceChildren(...[
     nLim ? limitNote("limit", `${nLim} ${nLim === 1 ? "Wert zeigt" : "Werte zeigen"} heute Grundtexte statt neuer KI-Texte.`) : null,
     gt.length ? h("div", { class: "card tap", style: "border-color:var(--amber);background:var(--amber-bg)", onclick: openGeheim },
@@ -1626,7 +1626,7 @@ $("#sort").addEventListener("change", (e) => { state.tsort = e.target.value; ren
 $$("#sig-filter button").forEach((b) => b.addEventListener("click", () => { state.filter = b.dataset.f; renderListe(); }));
 function calcItems() {
   const out = [...rows("picks")];
-  if (DK) [...(DK.tipps || []), ...(DK.geheimtipps || []), ...Object.values(DK.persoenlich || {})].forEach((t) => { if (!out.some((p) => p.ticker === t.ticker)) out.push(t); });
+  if (DK) [...dkTipps(), ...dkGeheim(), ...Object.values(DK.persoenlich || {})].forEach((t) => { if (!out.some((p) => p.ticker === t.ticker)) out.push(t); });
   return out;
 }
 function renderCalc() {
@@ -1655,13 +1655,17 @@ $$("#lev-seg button").forEach((b) => b.addEventListener("click", () => { state.l
 const REPO = "kzr5wwhnyt-oss/markt-cockpit";
 const BUILT_AT = (() => { const m = BUILT.match(/(\d+)\.(\d+)\.(\d+), (\d+):(\d+)/); return m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5]) : new Date(0); })();
 const live = { stand: BUILT_AT, last: 0 };
-const allTips = () => DK ? [...(DK.tipps || []), ...(DK.geheimtipps || []), ...Object.values(DK.persoenlich || {})] : [];
+// Links weggewischt = sofort weg (auf diesem Handy); der Live-Dienst nimmt ihn danach für beide raus und bringt ihn heute nicht wieder
+const wegGewischt = (t) => !!t.id && store.get("votes", {})[t.id] === "drop";
+const dkTipps = () => (DK && DK.tipps || []).filter((t) => !wegGewischt(t));
+const dkGeheim = () => (DK && DK.geheimtipps || []).filter((t) => !wegGewischt(t));
+const allTips = () => DK ? [...dkTipps(), ...dkGeheim(), ...Object.values(DK.persoenlich || {})] : [];
 const PREV = {};
 const notePrev = (t, k, pct) => { if (isNum(k) && isNum(pct) && !(t in PREV)) PREV[t] = k / (1 + pct / 100); };
 I.entities.forEach((e) => notePrev(e.ticker, e.kurs, e.tag_pct));
 I.makro.forEach((m) => notePrev(m.id, m.wert, m.tag_pct));
 if (DK) { (DK.board || []).forEach((b) => notePrev(b.ticker, b.kurs, b.tag_pct)); allTips().forEach((t) => { notePrev(t.ticker, t.kurs, t.tag_pct); t.call_kurs = t.kurs; t.id = t.id || `${DK.datum}-${t.ticker}-${t.richtung[0]}`; t.seit = t.seit || DK.datum; });
-  (DK.geheimtipps || []).forEach((t) => { t.geheim = true; }); }
+  dkGeheim().forEach((t) => { t.geheim = true; }); }
 function mergeLiveTips(L) {  // Tipps über den Tag: Updates 09:15/15:45, Bewertungen, Ziel/Stop – vom Live-Dienst, für beide gleich
   const T = L && L.tipps; if (!DK || !T || !Array.isArray(T.liste) || T.datum < DK.datum) return;
   const m = (t) => Object.assign({}, t, { call_kurs: isNum(t.call_kurs) ? t.call_kurs : t.kurs });
@@ -1812,7 +1816,7 @@ function tipRow2(t, i, geheim) {
 function renderStart() {
   const el = $("#start"), M = (LV && LV.meldungen) || [], S = (LV && LV.scan && LV.scan.us) || null;
   const tape = DK ? (DK.board || []).map((b) => h("span", { class: "num" }, h("b", {}, b.name), pxd(b.kurs) + " ", h("span", { class: cl(b.tag_pct) }, pc(b.tag_pct, 2)))) : [];
-  const tips = DK ? [...(DK.tipps || []).map((t, i) => tipRow2(t, i, false)), ...(DK.geheimtipps || []).map((t, i) => tipRow2(t, i, true))] : [];
+  const tips = DK ? [...dkTipps().map((t, i) => tipRow2(t, i, false)), ...dkGeheim().map((t, i) => tipRow2(t, i, true))] : [];
   const neu = M.slice(0, 3);
   const scanRows = S ? [...S.hoch.slice(0, 3), ...S.tief.slice(0, 3)] : [];
   el.replaceChildren(...[
