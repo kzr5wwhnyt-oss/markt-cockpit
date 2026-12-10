@@ -10,12 +10,14 @@ import json, re
 CHAT = "https://ntfy.sh/mc-chat-7ff0d61e72ef2498f7b599ed"
 MAX_NACHRICHTEN = 500
 B64 = re.compile(r"^[A-Za-z0-9_-]+$")
+# Test-Reste vom 10.12.2026 14:06 (Profil-Test mit fremdem Code) – nie archivieren
+SPERRE = {"Nrk021VRUwhb", "PMsr9at95K6e", "l4PLIAK5ng8W", "xe7G0KWqrkWt"}
 
 
 def zyklus(chat, state, push_senden=None):
     import meldungen
     chat = chat if isinstance(chat, dict) else {}
-    liste = chat.setdefault("n", [])
+    liste = [m for m in chat.setdefault("n", []) if m.get("i") not in SPERRE]
     bekannt = {m["i"] for m in liste}
     since = state.get("chat_seit") or "12h"
     try:
@@ -34,7 +36,7 @@ def zyklus(chat, state, push_senden=None):
             p, c, iv, k = str(d.get("p", ""))[:12], d.get("c", ""), d.get("iv", ""), str(d.get("k", ""))[:4]
         except Exception:
             continue
-        if ev["id"] in bekannt or not (isinstance(c, str) and B64.match(c) and len(c) <= 6000 and isinstance(iv, str) and B64.match(iv) and len(iv) <= 32):
+        if ev["id"] in bekannt or ev["id"] in SPERRE or not (isinstance(c, str) and B64.match(c) and len(c) <= 6000 and isinstance(iv, str) and B64.match(iv) and len(iv) <= 32):
             continue
         liste.append({"i": ev["id"], "t": ev.get("time"), "p": p, "c": c, "iv": iv})
         bekannt.add(ev["id"])

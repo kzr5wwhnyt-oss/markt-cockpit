@@ -1935,13 +1935,14 @@ async function chatAdd(list) {
     if (CH.msgs.has(m.i) && CH.msgs.get(m.i).b) continue;
     let b = null;
     try { b = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u(m.iv) }, key, b64u(m.c)))); } catch {}
+    if (!b && m.k === "pf") continue;  // fremde/kaputte Profil-Teile still ignorieren
     CH.msgs.set(m.i, { i: m.i, t: m.t, p: m.p, b });
   }
   CH.bad = [...CH.msgs.values()].filter((m) => !m.b).length;
 }
 async function chatLoad(full) {
   if (!store.get("chatcode", "")) return;
-  const jobs = [fetch(`${CHAT_URL}/json?poll=1&since=12h`, { cache: "no-store" }).then((r) => r.text()).then((t) => t.split("\n").filter(Boolean).map((z) => { try { const e = JSON.parse(z); if (e.event !== "message") return null; const d = JSON.parse(e.message); return { i: e.id, t: e.time, p: String(d.p || ""), c: d.c, iv: d.iv }; } catch { return null; } }).filter(Boolean)).catch(() => [])];
+  const jobs = [fetch(`${CHAT_URL}/json?poll=1&since=12h`, { cache: "no-store" }).then((r) => r.text()).then((t) => t.split("\n").filter(Boolean).map((z) => { try { const e = JSON.parse(z); if (e.event !== "message") return null; const d = JSON.parse(e.message); return { i: e.id, t: e.time, p: String(d.p || ""), c: d.c, iv: d.iv, k: d.k || "" }; } catch { return null; } }).filter(Boolean)).catch(() => [])];
   if (full || !CH.archiv) jobs.push((async () => { for (const u of [`https://api.github.com/repos/${REPO}/contents/chat.json?ref=live`, `https://raw.githubusercontent.com/${REPO}/live/chat.json?t=${Date.now()}`]) {
     try { const r = await fetch(u, { cache: "no-store", headers: u.includes("api.github") ? { Accept: "application/vnd.github.raw+json" } : {} }); if (r.ok) { CH.archiv = true; return (await r.json()).n || []; } } catch {} } return []; })());
   const res = await Promise.all(jobs);
