@@ -14,6 +14,7 @@ import yfinance as yf
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit"))
 import meldungen  # noqa: E402  Markt-Scanner, Übernahme-Radar, Push
 import tipps_live  # noqa: E402  Tipps über den Tag, Bewertungen
+import chat_live  # noqa: E402  Chat zwischen Simon und Max (Ende-zu-Ende verschlüsselt, Archiv)
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -54,7 +55,7 @@ def zustand_laden():
         sh("git", "config", "user.name", "markt-cockpit", cwd=LIVE_DIR)
         sh("git", "config", "user.email", "markt-cockpit@users.noreply.github.com", cwd=LIVE_DIR)
     out = []
-    for n in ("live.json", "state.json"):
+    for n in ("live.json", "state.json", "chat.json"):
         try:
             with open(os.path.join(LIVE_DIR, n), encoding="utf-8") as f:
                 out.append(json.load(f))
@@ -63,7 +64,7 @@ def zustand_laden():
     return out
 
 
-def veroeffentlichen(data, state):
+def veroeffentlichen(data, state, chat):
     """live.json (öffentlich, liest die App) und state.json (intern) als einzigen Commit auf den Zweig „live“ schieben."""
     if not os.path.isdir(os.path.join(LIVE_DIR, ".git")):
         os.makedirs(LIVE_DIR, exist_ok=True)
@@ -76,7 +77,9 @@ def veroeffentlichen(data, state):
         json.dump(data, f, ensure_ascii=False)
     with open(os.path.join(LIVE_DIR, "state.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in state.items() if not k.startswith("_")}, f)
-    sh("git", "add", "live.json", "state.json", cwd=LIVE_DIR, check=True)
+    with open(os.path.join(LIVE_DIR, "chat.json"), "w", encoding="utf-8") as f:
+        json.dump(chat, f, ensure_ascii=False)
+    sh("git", "add", "live.json", "state.json", "chat.json", cwd=LIVE_DIR, check=True)
     hat_commit = sh("git", "rev-parse", "--verify", "-q", "HEAD", cwd=LIVE_DIR).returncode == 0
     sh("git", "commit", "-q", *(["--amend"] if hat_commit else []), "-m", "Live-Kurse", cwd=LIVE_DIR, check=True)
     sh("git", "push", "-q", "-f", "origin", "HEAD:live", cwd=LIVE_DIR, check=True)
@@ -105,7 +108,7 @@ def pause(jetzt):
     return 300 if werktag and 7 * 60 + 30 <= t <= 22 * 60 + 30 else 1800
 
 
-alt_live, state = zustand_laden()
+alt_live, state, chat = zustand_laden()
 fehler = 0
 while time.time() - START < LAUFZEIT:
     jetzt = datetime.now(BERLIN)
@@ -124,11 +127,15 @@ while time.time() - START < LAUFZEIT:
         except Exception as e:
             print(f"::warning::Meldungen: {str(e)[:200]}", flush=True)
         try:
-            tipps_live.zyklus(datetime.now(BERLIN), data, state, alt_live, lambda p: meldungen.push_alle(state, p))
+            tipps_live.zyklus(datetime.now(BERLIN), data, state, alt_live, lambda p, an=None: meldungen.push_alle(state, p, an))
         except Exception as e:
             print(f"::warning::Tipps: {str(e)[:200]}", flush=True)
+        try:
+            chat = chat_live.zyklus(chat, state, lambda p, an=None: meldungen.push_alle(state, p, an))
+        except Exception as e:
+            print(f"::warning::Chat: {str(e)[:200]}", flush=True)
         if data["anzahl"]:
-            veroeffentlichen(data, state)
+            veroeffentlichen(data, state, chat)
             alt_live = data
             fehler = 0
         print(f"{jetzt:%a %H:%M} {data['anzahl']} von {n} Kursen", flush=True)

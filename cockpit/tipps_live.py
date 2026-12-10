@@ -153,7 +153,11 @@ Kurse, Stops und Ziele rechnen wir selbst – nenne keine Kursniveaus. Höchsten
 
 
 def _sortieren(liste):
-    liste.sort(key=lambda t: (t.get("geheim", False), not t.get("behalten"), -(t.get("conviction") or 3), t.get("z") or ""))
+    liste.sort(key=lambda t: (t.get("geheim", False), not t.get("super"), not t.get("behalten"), -(t.get("conviction") or 3), t.get("z") or ""))
+
+
+PERSONEN = ("simon", "max")
+WORT = {"keep": "♥ geliked", "super": "⭐ super-geliked"}
 
 
 def zyklus(jetzt, live, state, alt_live, push_senden=None):
@@ -174,12 +178,17 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
     by_id = {t["id"]: t for t in liste}
     geaendert = False
 
-    # 1) Bewertungen aus der App
+    # 1) Bewertungen aus der App (für beide sichtbar; Likes und Super-Likes bekommt der andere als Push)
+    akt = tl.setdefault("aktivitaet", [])
+    likes = {}
     for v in state.pop("_votes", []):
         t = by_id.get(v["id"])
         if not t:
             continue
         t.setdefault("votes", {})[v["p"] or "?"] = v["a"]
+        akt.append({"p": v["p"], "a": v["a"], "ticker": t["ticker"], "titel": t["titel"], "id": t["id"], "z": jetzt.isoformat(timespec="minutes")})
+        if v["a"] in WORT and v["p"] in PERSONEN:
+            likes.setdefault(v["p"], []).append(f"{WORT[v['a']]}: {t['ticker'].split('.')[0].replace('-USD', '').replace('=F', '').replace('^', '')}")
         if v["a"] == "drop":
             liste.remove(t); by_id.pop(t["id"])
             raus.append({"ticker": t["ticker"], "name": t["name"], "richtung": t["richtung"], "titel": t["titel"], "grund": f"von {_name(v['p'])} aussortiert",
@@ -187,7 +196,14 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
             log(f"Tipps: {t['ticker']} aussortiert ({v['p']})")
         else:
             t["behalten"] = True
+            if v["a"] == "super":
+                t["super"] = True
         geaendert = True
+    tl["aktivitaet"] = akt[-40:]
+    for p, was in likes.items():
+        if push_senden:
+            andere = {x for x in PERSONEN if x != p}
+            push_senden({"title": f"{_name(p)} hat Tipps bewertet", "body": " · ".join(was)[:230], "url": "#ideen"}, andere)
 
     # 2) Kurse, Ziel/Stop
     q = live.setdefault("q", {})

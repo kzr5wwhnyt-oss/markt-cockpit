@@ -313,7 +313,7 @@ def anmeldungen_lesen(push, state):
             continue
         v = d.get("v")
         if isinstance(v, dict):  # Tipp-Bewertung (behalten/raus) – verarbeitet tipps_live.zyklus
-            if v.get("a") in ("keep", "drop") and isinstance(v.get("id"), str) and len(state.setdefault("_votes", [])) < 60:
+            if v.get("a") in ("keep", "drop", "super") and isinstance(v.get("id"), str) and len(state.setdefault("_votes", [])) < 60:
                 state["_votes"].append({"id": v["id"][:80], "a": v["a"], "p": str(d.get("p", ""))[:12]})
             continue
         sub = d.get("s")
@@ -476,8 +476,9 @@ def zyklus(jetzt, live, state, quotes):
     live["meldungen_an"] = len(state.get("_subs", {})) if push else None
 
 
-def push_alle(state, payload):
-    """Eine Benachrichtigung an alle angemeldeten Handys (nicht nachts). Nutzt die in zyklus geladenen Anmeldungen."""
+def push_alle(state, payload, an=None):
+    """Eine Benachrichtigung an alle angemeldeten Handys (nicht nachts), mit an={"max"} nur an diese Personen.
+    Nutzt die in zyklus geladenen Anmeldungen."""
     std = datetime.now(BERLIN).hour
     priv = re.sub(r"\s", "", os.getenv("VAPID_PRIVATE", ""))
     if not priv or not state.get("_subs") or std >= 23 or std < 7:
@@ -485,6 +486,8 @@ def push_alle(state, payload):
     push = Push(priv)
     url = payload.get("url", "")
     for g, v in list(state["_subs"].items()):
+        if an is not None and v.get("p") not in an:
+            continue
         u = APP_URL + (f"?p={v['p']}" if v.get("p") else "") + (url if url.startswith("#") else "")
         if not push.senden(v["s"], dict(payload, url=u)):
             state["_subs"].pop(g, None)

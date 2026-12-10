@@ -66,6 +66,7 @@ a { color: var(--accent); }
 .iconbtn:active { background: var(--panel2); }
 .iconbtn svg { width: 18px; height: 18px; }
 .iconbtn.spin svg { animation: spin .8s linear infinite; }
+@media (max-width: 429px) { .top .btns { gap: 5px; } .top .btns .iconbtn { width: 36px; height: 36px; border-radius: 9px; } .iconbtn svg { width: 17px; height: 17px; } }
 .helpbtn { font: 700 1rem var(--mono); }
 .iconbtn.avatar-btn { background: var(--accent); color: #000; border: 0; font: 700 .78rem var(--mono); }
 .avatar { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #000; font: 700 .8rem var(--mono); flex: none; }
@@ -481,6 +482,67 @@ details.more > *:not(summary) { margin-top: 8px; }
 .swb.yes { border-color: var(--accent); color: var(--accent); }
 .swb:active { transform: scale(.92); }
 .swcount { text-align: center; font: 600 .7rem var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+/* Wisch-Fenster im Dating-App-Look (nur hier) */
+.tinder { --tg: #21d07c; --tr: #ff4458; --tb: #1ea7fd; font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  margin: -8px -14px calc(-24px - var(--safe-b)); padding: 14px 12px calc(22px + var(--safe-b)); background: #0d0f12; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; }
+.tinder .thead { display: flex; justify-content: space-between; align-items: center; padding: 2px 48px 10px 4px; }
+.tinder .thead b { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; background: linear-gradient(90deg, #fd267a, #ff7854); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tinder .thead span { color: #8a8f98; font-size: .78rem; font-weight: 600; }
+.tdeck { position: relative; flex: none; height: clamp(400px, calc(100svh - 300px), 560px); }
+.tc { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); background: #1a1d22; display: flex; flex-direction: column; }
+.tc.under { transform: scale(.95) translateY(10px); filter: brightness(.6); pointer-events: none; }
+.tc .photo { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; color: #fff; }
+.tc .bars2 { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; gap: 4px; }
+.tc .bars2 i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); } .tc .bars2 i.on { background: #fff; }
+.tc .big-tk { position: absolute; top: 34px; left: 16px; right: 16px; font: 900 4.2rem/1 -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -.05em; color: rgba(255,255,255,.16); white-space: nowrap; overflow: hidden; }
+.tc .chart2 { position: absolute; left: 0; right: 0; top: 96px; height: 130px; opacity: .9; }
+.tc .chart2 svg { width: 100%; height: 100%; display: block; }
+.tc .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.55) 60%, rgba(0,0,0,.92)); pointer-events: none; }
+.tc .info { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.tc .nm2 { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; display: flex; align-items: baseline; gap: 10px; }
+.tc .nm2 small { font-size: 1.35rem; font-weight: 400; opacity: .95; }
+.tc .sub2 { font-size: .92rem; opacity: .9; display: flex; align-items: center; gap: 6px; }
+.tc .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tc .chips span { background: rgba(255,255,255,.18); border-radius: 999px; padding: 4px 10px; font-size: .78rem; font-weight: 600; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.tc .chips span.g { background: rgba(33,208,124,.3); } .tc .chips span.r { background: rgba(255,68,88,.32); }
+.tc .bio { font-size: .9rem; line-height: 1.4; opacity: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tc .likedyou { align-self: flex-start; background: linear-gradient(90deg, #f7c548, #e8a21a); color: #241a00; font-weight: 800; font-size: .74rem; padding: 5px 10px; border-radius: 999px; letter-spacing: .02em; }
+.tc .likedyou.sup { background: linear-gradient(90deg, #39c0ff, #1e88fd); color: #fff; }
+.tst { position: absolute; z-index: 3; font: 900 2.2rem/1 -apple-system, "Helvetica Neue", sans-serif; letter-spacing: .04em; padding: 2px 12px; border: 5px solid; border-radius: 10px; opacity: 0; pointer-events: none; }
+.tst.like { top: 44px; left: 18px; color: var(--tg); transform: rotate(-20deg); }
+.tst.nope { top: 44px; right: 18px; color: var(--tr); transform: rotate(20deg); }
+.tst.sup { bottom: 150px; left: 50%; color: var(--tb); transform: translateX(-50%) rotate(-10deg); text-align: center; line-height: .95; }
+.tbtns { display: flex; justify-content: center; align-items: center; gap: 22px; padding-top: 16px; }
+.tbtns button { border-radius: 50%; background: #1c1f24; border: 1px solid #2c3038; display: grid; place-items: center; cursor: pointer; font-family: -apple-system, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.4); transition: transform .12s; }
+.tbtns button:active { transform: scale(.88); }
+.tbtns .n { width: 64px; height: 64px; color: var(--tr); font-size: 1.9rem; font-weight: 300; }
+.tbtns .s { width: 50px; height: 50px; color: var(--tb); font-size: 1.45rem; }
+.tbtns .l { width: 64px; height: 64px; color: var(--tg); font-size: 1.85rem; }
+.tdone { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; color: #fff; padding: 20px; }
+.tdone b { font-size: 1.6rem; font-weight: 800; }
+.tdone p { color: #8a8f98; font-size: .92rem; }
+.tdone button { margin-top: 10px; border: 0; border-radius: 999px; padding: 13px 28px; font: 800 .95rem -apple-system, sans-serif; color: #fff; background: linear-gradient(90deg, #fd267a, #ff7854); cursor: pointer; }
+/* Chat */
+.chatbox { display: flex; flex-direction: column; min-height: calc(100svh - 140px); }
+.chatlist { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 12px; }
+.bub { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: .94rem; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; }
+.bub.me { align-self: flex-end; background: var(--accent); color: #000; border-bottom-right-radius: 4px; }
+.bub.du { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line2); border-bottom-left-radius: 4px; }
+.bub small { display: block; font: 500 .6rem var(--mono); opacity: .6; margin-top: 3px; }
+.bub.me small { text-align: right; }
+.cref { display: block; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; background: rgba(0,0,0,.18); font: 600 .8rem var(--sans); cursor: pointer; border: 0; text-align: left; color: inherit; width: 100%; }
+.bub.du .cref { background: var(--panel); border: 1px solid var(--line2); }
+.cref em { display: block; font: 700 .6rem var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-bottom: 2px; }
+.csys { align-self: center; font: 500 .66rem var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; text-align: center; max-width: 92%; }
+.cday { align-self: center; font: 700 .6rem var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin: 8px 0 2px; }
+.composer { position: sticky; bottom: calc(-24px - var(--safe-b)); background: var(--bg); padding: 8px 0 calc(10px + var(--safe-b)); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.composer .row2 { display: flex; gap: 8px; align-items: flex-end; }
+.composer textarea { flex: 1; resize: none; border: 1px solid var(--line2); background: var(--panel); border-radius: 18px; padding: 10px 14px; font: 16px/1.35 var(--sans); max-height: 120px; outline: none; color: var(--fg); }
+.composer textarea:focus { border-color: var(--accent); }
+.composer .send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--accent); color: #000; font-size: 1.1rem; font-weight: 800; cursor: pointer; flex: none; }
+.attach { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: 8px; padding: 7px 10px; font-size: .8rem; }
+.attach button { border: 0; background: none; color: var(--accent); font-weight: 800; cursor: pointer; }
 .foot { font: 400 .64rem/1.6 var(--mono); color: var(--dim); text-align: center; margin: 22px 10px 6px; }
 </style>
 </head>
@@ -490,6 +552,7 @@ details.more > *:not(summary) { margin-top: 8px; }
   <div style="min-width:0;flex:1"><h1 id="title">Start</h1></div>
   <div class="btns">
     <button class="iconbtn bell" id="bell" aria-label="Meldungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><i class="bn" id="bell-n" hidden></i></button>
+    <button class="iconbtn bell" id="chatbtn" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg><i class="bn" id="chat-n" hidden></i></button>
     <button class="iconbtn" id="reload" aria-label="Neueste Kurse laden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <button class="iconbtn helpbtn" id="help" aria-label="Hilfe: so funktioniert die App">?</button>
     <button class="iconbtn avatar-btn" id="avatar" aria-label="Wer bist du?">?</button>
@@ -751,19 +814,22 @@ window.addEventListener("scroll", () => $("#top").classList.toggle("scrolled", w
 $("#reload").addEventListener("click", () => refreshAll(true));
 $("#help").addEventListener("click", () => openHelp());
 $("#bell").addEventListener("click", () => showTab("meldungen"));
+$("#chatbtn").addEventListener("click", () => openChat());
 $("#avatar").addEventListener("click", () => openWho(false));
 
 /* ---------- Sheet ---------- */
 function openSheet(nodes) {
+  if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); }
   $("#sheet-body").replaceChildren(...nodes.filter(Boolean));
   $("#sheet").scrollTop = 0;
   $("#sheet").classList.add("open"); $("#backdrop").classList.add("open");
   document.body.style.overflow = "hidden";
 }
-function closeSheet() { $("#sheet").classList.remove("open"); $("#backdrop").classList.remove("open"); document.body.style.overflow = ""; }
+let onSheetClose = null;
+function closeSheet() { if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); } $("#sheet").classList.remove("open"); $("#backdrop").classList.remove("open"); document.body.style.overflow = ""; }
 $("#backdrop").addEventListener("click", closeSheet); $("#sheet-close").addEventListener("click", closeSheet);
 (() => { let y0 = null; const s = $("#sheet");
-  s.addEventListener("touchstart", (e) => { y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  s.addEventListener("touchstart", (e) => { y0 = s.scrollTop <= 0 && !e.target.closest(".tc, .composer, .chatlist") ? e.touches[0].clientY : null; }, { passive: true });
   s.addEventListener("touchmove", (e) => { if (y0 !== null && e.touches[0].clientY - y0 > 90) { y0 = null; closeSheet(); } }, { passive: true }); })();
 
 /* ---------- Bausteine ---------- */
@@ -1131,6 +1197,7 @@ function openTip(t, who) {
     h("div", { class: "stats" }, mini("Bewegung pro Tag", f(t.atr_pct, 1) + " %"), mini("Stop-Abstand", f(t.stop_abstand_pct, 1) + " %"),
       mini("Ziel-Abstand", f(t.ziel_pct, 1) + " %"), mini("Kurs in", t.waehrung || "—")),
     h("button", { class: "btn", onclick: () => toRechner(t.ticker) }, `${tkShort(t.ticker)} im Hebel-Rechner durchspielen`),
+    h("button", { class: "btn ghost", onclick: () => openChat({ k: "tipp", id: t.id, ticker: t.ticker, l: `${t.richtung === "long" ? "▲" : "▼"} ${tkShort(t.ticker)} – ${t.titel}` }) }, `💬 ${sendLabel()}`),
     e ? h("button", { class: "btn ghost", onclick: () => openEntity(e) }, "Profil, Prognose & Experten ›") : null,
     srcLinks(t.quellen),
     h("div", { class: "src" }, `Kurs vom ${dS(t.kurs_datum)} · Stop 1,5 × und Ziel 3 × durchschnittliche Tagesbewegung (ATR 14) – Quelle Yahoo Finance`)]);
@@ -1156,7 +1223,7 @@ function renderDesk() {
     DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
     limitNote(DK.status, "Die Tipps heute sind regelbasiert erstellt (ohne neue KI-Texte)."),
     sec("Trade-Ideen für heute", `${(DK.tipps || []).length} Ideen · nach Überzeugung sortiert`),
-    h("div", { class: "tinfo" }, h("span", {}, `Updates werktags 09:15 & 15:45${DK.live && DK.live.naechstes ? ` · nächstes ${DK.live.naechstes}` : ""}`), h("span", {}, "♥ behalten · ✕ raus")),
+    h("div", { class: "tinfo" }, h("span", {}, `Updates werktags 09:15 & 15:45${DK.live && DK.live.naechstes ? ` · nächstes ${DK.live.naechstes}` : ""}`), h("span", {}, "♥ Like · ★ Super")),
     rateBtn(),
     ...(DK.tipps || []).map((t, i) => callCard(t, i)),
     (DK.geheimtipps || []).length ? sec("💎 Geheimtipps des Tages", "kleine Werte, die kaum einer auf dem Schirm hat") : null,
@@ -1581,16 +1648,18 @@ function mergeLiveTips(L) {  // Tipps über den Tag: Updates 09:15/15:45, Bewert
   DK.tipps = T.liste.filter((t) => !t.geheim).map(m); DK.geheimtipps = T.liste.filter((t) => t.geheim).map(m); DK.live = T;
 }
 const tageSeit = (d) => Math.max(1, Math.round((dateOf(BERLIN().date) - dateOf(d)) / 864e5) + 1);
+const otherKey = () => { const m = me(); return m ? Object.keys(PEOPLE).find((k) => k !== m.key) : null; };
+const voteWord = { keep: "♥", super: "★" };
 function tipFlags(t) {
-  const V = store.get("votes", {}), mine = V[t.id], heute = BERLIN().date, votes = Object.entries(t.votes || {});
+  const V = store.get("votes", {}), mine = V[t.id], heute = BERLIN().date, votes = Object.entries(t.votes || {}).filter(([, a]) => voteWord[a]);
   const neu = (t.seit || heute) === heute, upd = t.quelle === "update" && t.z;
   return h("div", { class: "tflags" },
     h("span", { class: "pill " + (neu ? "neu" : "n") }, neu ? (upd ? `NEU ${bZeit(t.z).split(" ").pop()}` : "NEU") : `TAG ${tageSeit(t.seit)}`),
-    t.behalten ? h("span", { class: "pill keep" }, "♥ BEHALTEN") : null,
-    ...votes.filter(([, a]) => a === "keep").map(([p]) => h("span", { class: "pill n" }, `♥ ${(PEOPLE[p] || {}).vorname || p}`)),
-    mine && !votes.length ? h("span", { class: "pill n" }, mine === "keep" ? "♥ von dir" : "✕ von dir") : null);
+    t.super ? h("span", { class: "pill keep" }, "★ SUPER") : t.behalten ? h("span", { class: "pill keep" }, "♥ BEHALTEN") : null,
+    ...votes.map(([p, a]) => h("span", { class: "pill n" }, `${voteWord[a]} ${(PEOPLE[p] || {}).vorname || p}`)),
+    mine && !(t.votes || {})[(me() || {}).key] ? h("span", { class: "pill n" }, mine === "drop" ? "✕ von dir" : `${voteWord[mine]} von dir`) : null);
 }
-const offeneTipps = () => allTips().filter((t) => t.id && !store.get("votes", {})[t.id] && !Object.keys(t.votes || {}).length);
+const offeneTipps = () => { const k = (me() || {}).key || "?"; return allTips().filter((t) => t.id && !store.get("votes", {})[t.id] && !(t.votes || {})[k]); };
 function sinceCall(t) {
   const lg = t.richtung === "long", k = t.kurs;
   const hit = lg ? (k <= t.stop ? "stop" : k >= t.ziel ? "ziel" : null) : (k >= t.stop ? "stop" : k <= t.ziel ? "ziel" : null);
@@ -1649,6 +1718,7 @@ async function refreshAll(manual) {
     const [L, C] = await Promise.all([fetchLive(), fetchCrypto()]);
     const QM = {}, ls = L && L.stand ? new Date(L.stand) : null;
     if (L) { LV = L; mergeLiveTips(L); }
+    chatLoad(false).catch(() => {});
     if (L && ls > BUILT_AT) for (const [t, x] of Object.entries(L.q)) QM[t] = { p: x[0], pct: x[1], d: x[2] };
     for (const [t, p] of Object.entries(C)) { const prev = (L && L.q[t] && L.q[t][3]) || PREV[t]; QM[t] = { p, pct: isNum(prev) ? (p / prev - 1) * 100 : (QM[t] || {}).pct || 0, d: new Date().toISOString().slice(0, 10) }; }
     const n = Object.keys(QM).length;
@@ -1773,6 +1843,7 @@ function meldCard(m) {
     m.markt ? h("div", { class: "mbox" }, h("b", {}, "Was das für den Markt heißen kann"), h("p", {}, m.markt)) : null,
     m.tipp ? h("div", { class: "mbox tipp" }, h("b", {}, "💡 Mein Tipp", m.richtung ? h("span", { class: "dir " + (m.richtung === "abwarten" ? "wait" : m.richtung) }, R[m.richtung]) : null), h("p", {}, m.tipp)) : null,
     h("div", { class: "mlinks" }, ...(m.quellen || []).slice(0, 3).map((q) => safeUrl(q.u) ? h("a", { href: safeUrl(q.u), target: "_blank", rel: "noopener noreferrer" }, `${q.q || "Quelle"} ›`) : null).filter(Boolean),
+      h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openChat({ k: "meldung", id: m.id, l: m.titel }); } }, `💬 ${sendLabel()} ›`),
       e ? h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openEntity(e); } }, "Profil in der App ›") : yurl ? h("a", { href: yurl, target: "_blank", rel: "noopener noreferrer" }, "Yahoo Finance ›") : null));
 }
 function scanRow(r) {
@@ -1817,6 +1888,115 @@ function unread() { const M = (LV && LV.meldungen) || [], z = seenZ(), cut = new
 function renderBadge() { const n = unread(); [$("#bell-n"), $("#tab-n")].forEach((b) => { if (!b) return; b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); }); }
 function markSeen() { const M = (LV && LV.meldungen) || []; if (state.tab === "meldungen" && M.length) { store.set("mseen", M[0].z); renderBadge(); } }
 
+/* ---------- CHAT: Simon ↔ Max, Ende-zu-Ende verschlüsselt (Chat-Code kennt nur ihr) ---------- */
+const CHAT_URL = "https://ntfy.sh/mc-chat-7ff0d61e72ef2498f7b599ed";
+const CH = { msgs: new Map(), key: null, keyCode: null, bad: 0, timer: null, ref: null, archiv: false };
+const sendLabel = () => { const o = otherKey(); return o ? `An ${PEOPLE[o].vorname} schicken` : "Im Chat teilen"; };
+async function chatKey() {
+  const code = store.get("chatcode", ""); if (!code) return null;
+  if (CH.key && CH.keyCode === code) return CH.key;
+  const base = await crypto.subtle.importKey("raw", enc(code), "PBKDF2", false, ["deriveKey"]);
+  CH.key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc("markt-cockpit-chat-v1"), iterations: 150000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  CH.keyCode = code; return CH.key;
+}
+async function chatAdd(list) {
+  const key = await chatKey(); if (!key) return;
+  for (const m of list) {
+    if (CH.msgs.has(m.i) && CH.msgs.get(m.i).b) continue;
+    let b = null;
+    try { b = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u(m.iv) }, key, b64u(m.c)))); } catch {}
+    CH.msgs.set(m.i, { i: m.i, t: m.t, p: m.p, b });
+  }
+  CH.bad = [...CH.msgs.values()].filter((m) => !m.b).length;
+}
+async function chatLoad(full) {
+  if (!store.get("chatcode", "")) return;
+  const jobs = [fetch(`${CHAT_URL}/json?poll=1&since=12h`, { cache: "no-store" }).then((r) => r.text()).then((t) => t.split("\n").filter(Boolean).map((z) => { try { const e = JSON.parse(z); if (e.event !== "message") return null; const d = JSON.parse(e.message); return { i: e.id, t: e.time, p: String(d.p || ""), c: d.c, iv: d.iv }; } catch { return null; } }).filter(Boolean)).catch(() => [])];
+  if (full || !CH.archiv) jobs.push((async () => { for (const u of [`https://api.github.com/repos/${REPO}/contents/chat.json?ref=live`, `https://raw.githubusercontent.com/${REPO}/live/chat.json?t=${Date.now()}`]) {
+    try { const r = await fetch(u, { cache: "no-store", headers: u.includes("api.github") ? { Accept: "application/vnd.github.raw+json" } : {} }); if (r.ok) { CH.archiv = true; return (await r.json()).n || []; } } catch {} } return []; })());
+  const res = await Promise.all(jobs);
+  await chatAdd(res.flat());
+  chatBadge();
+}
+const chatSeen = () => store.get("chatseen", 0);
+function chatBadge() {
+  const k = (me() || {}).key, n = [...CH.msgs.values()].filter((m) => m.b && m.p !== k && m.t > chatSeen()).length, b = $("#chat-n");
+  if (b) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); }
+}
+async function chatSend(text, ref) {
+  const key = await chatKey(), p = (me() || {}).key || "";
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc(JSON.stringify({ t: text.slice(0, 1500), ref: ref || null, z: Date.now() })));
+  const r = await fetch(CHAT_URL, { method: "POST", body: JSON.stringify({ p, c: b64e(c), iv: b64e(iv) }) });
+  if (!r.ok) throw new Error("Chat " + r.status);
+  const d = await r.json().catch(() => null);
+  const id = (d && d.id) || "lokal" + Date.now();
+  CH.msgs.set(id, { i: id, t: Math.floor(Date.now() / 1000), p, b: { t: text, ref } });
+}
+function openRef(ref) {
+  if (ref.k === "tipp") { const t = allTips().find((x) => x.id === ref.id) || allTips().find((x) => x.ticker === ref.ticker); if (t) return openTip(t); toast("Dieser Tipp ist nicht mehr aktiv"); }
+  else if (ref.k === "meldung") { closeSheet(); openMeldung(ref.id); }
+}
+function chatItems() {
+  const k = (me() || {}).key, out = [...CH.msgs.values()].filter((m) => m.b).map((m) => ({ t: m.t, m }));
+  const akt = (LV && LV.tipps && LV.tipps.aktivitaet) || [];
+  akt.forEach((a) => { const z = Date.parse(a.z) / 1000; if (!isNaN(z)) out.push({ t: z, sys: `${(PEOPLE[a.p] || {}).vorname || "Jemand"} ${a.a === "super" ? "★ super-liked" : a.a === "keep" ? "♥ liked" : "✕ hat aussortiert:"} ${tkShort(a.ticker)}` }); });
+  out.sort((x, y) => x.t - y.t);
+  let day = "";
+  return out.flatMap((x) => {
+    const B = BERLIN(x.t * 1000), d = B.date === BERLIN().date ? "Heute" : dS(B.date), extra = [];
+    if (d !== day) { day = d; extra.push(h("div", { class: "cday" }, d)); }
+    if (x.sys) return [...extra, h("div", { class: "csys" }, x.sys + " · " + hm(B.h * 60 + B.m))];
+    const mine = x.m.p === k, b = x.m.b;
+    return [...extra, h("div", { class: "bub " + (mine ? "me" : "du") },
+      b.ref ? h("button", { class: "cref", onclick: () => openRef(b.ref) }, h("em", {}, b.ref.k === "tipp" ? "Tipp" : "Meldung"), b.ref.l || "") : null,
+      b.t || null, h("small", {}, (mine ? "" : ((PEOPLE[x.m.p] || {}).vorname || "?") + " · ") + hm(B.h * 60 + B.m)))];
+  });
+}
+async function openChat(ref) {
+  if (ref) CH.ref = ref;
+  const o = otherKey();
+  if (!me()) { openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Chat"), h("p", { class: "note" }, "Tippe oben rechts auf das Kürzel und wähle, wer du bist – dann kann der Chat starten.")]); return; }
+  if (!store.get("chatcode", "")) {
+    const inp = h("input", { class: "inp", type: "password", placeholder: "Chat-Code", autocomplete: "off" });
+    openSheet([h("div", { class: "tk", style: "padding-right:48px" }, `Chat mit ${o ? PEOPLE[o].vorname : "…"}`),
+      h("p", {}, "Denkt euch zusammen einen Chat-Code aus (mindestens 8 Zeichen) und gebt ihn beide hier einmal ein – am besten persönlich oder per Anruf absprechen."),
+      h("p", { class: "note" }, "Nachrichten werden auf dem Handy mit diesem Code verschlüsselt. Ohne Code kann sie niemand lesen – auch nicht der Server. Der Code bleibt nur auf diesem Gerät."),
+      inp, h("button", { class: "btn", onclick: () => { const v = inp.value.trim(); if (v.length < 8) { toast("Mindestens 8 Zeichen"); return; } store.set("chatcode", v); CH.msgs.clear(); CH.archiv = false; openChat(); } }, "Chat starten")]);
+    return;
+  }
+  const list = h("div", { class: "chatlist" });
+  const ta = h("textarea", { rows: "1", placeholder: "Nachricht …", maxlength: "1500" });
+  ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; });
+  const att = h("div");
+  const drawAtt = () => att.replaceChildren(...(CH.ref ? [h("div", { class: "attach" }, h("span", {}, "📎 " + (CH.ref.l || "")), h("button", { onclick: () => { CH.ref = null; drawAtt(); } }, "✕"))] : []));
+  const warn = h("div");
+  const draw = (scroll) => {
+    const items = chatItems();
+    list.replaceChildren(...(items.length ? items : [h("div", { class: "csys" }, `Noch keine Nachrichten. Schreib ${o ? PEOPLE[o].vorname : "jemandem"} etwas oder schick einen Tipp.`)]));
+    warn.replaceChildren(...(CH.bad ? [h("div", { class: "stale" }, `${CH.bad} Nachricht(en) mit einem anderen Chat-Code – stimmt euer Code überein? `,
+      h("a", { href: "#", onclick: (e) => { e.preventDefault(); store.set("chatcode", ""); CH.msgs.clear(); CH.archiv = false; openChat(); } }, "Code ändern"))] : []));
+    if (scroll) requestAnimationFrame(() => { $("#sheet").scrollTop = $("#sheet").scrollHeight; });
+    const last = Math.max(0, ...[...CH.msgs.values()].map((m) => m.t || 0)); if (last > chatSeen()) store.set("chatseen", last); chatBadge();
+  };
+  let sending = false;
+  const send = async () => {
+    const v = ta.value.trim(); if ((!v && !CH.ref) || sending) return; sending = true;
+    try { await chatSend(v, CH.ref); ta.value = ""; ta.style.height = "auto"; CH.ref = null; drawAtt(); draw(true); }
+    catch (e) { toast("Nicht gesendet – keine Verbindung"); }
+    finally { sending = false; }
+  };
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !isIOS()) { e.preventDefault(); send(); } });
+  openSheet([h("div", { class: "chatbox" },
+    h("div", { style: "padding-right:48px" }, h("div", { class: "tk" }, `Chat mit ${o ? PEOPLE[o].vorname : "…"}`), h("p", { class: "note" }, "🔒 Ende-zu-Ende verschlüsselt · Likes erscheinen hier automatisch")),
+    warn, list,
+    h("div", { class: "composer" }, att, h("div", { class: "row2" }, ta, h("button", { class: "send", "aria-label": "Senden", onclick: send }, "↑"))))]);
+  drawAtt(); draw(true);
+  await chatLoad(true); draw(true);
+  CH.timer = setInterval(async () => { const n = CH.msgs.size; await chatLoad(false); if (CH.msgs.size !== n) draw(true); }, 8000);
+  onSheetClose = () => { clearInterval(CH.timer); CH.timer = null; };
+}
+
 /* ---------- PUSH: Meldungen sofort aufs Handy ---------- */
 const b64u = (x) => { const s = x.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((x.length + 3) % 4); return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); };
 const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -1858,7 +2038,7 @@ async function melden(extra) {
 }
 function rateBtn() {
   const n = offeneTipps().length;
-  return n ? h("button", { class: "btn ratebtn", onclick: openSwipe }, h("span", {}, `🔥 ${n} ${n === 1 ? "Tipp" : "Tipps"} bewerten`, h("br"), h("small", { class: "muted" }, "nach rechts behalten, nach links raus")), h("b", {}, "›")) : null;
+  return n ? h("button", { class: "btn ratebtn", onclick: openSwipe }, h("span", {}, `🔥 ${n} ${n === 1 ? "Tipp" : "Tipps"} bewerten`, h("br"), h("small", { class: "muted" }, "rechts Like · oben Super-Like · links raus")), h("b", {}, "›")) : null;
 }
 async function vote(t, a) {
   const V = store.get("votes", {}); V[t.id] = a; store.set("votes", V);
@@ -1867,49 +2047,76 @@ async function vote(t, a) {
   catch (e) { delete V[t.id]; store.set("votes", V); toast("Bewertung nicht gesendet – keine Verbindung"); }
 }
 function openSwipe() {
-  let queue = offeneTipps(), done = 0, raus = 0; const total = queue.length;
-  const deck = h("div", { class: "deck" }), count = h("div", { class: "swcount" });
-  const card = (t) => h("div", { class: "swcard", style: `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}` },
-    h("div", { class: "swlab yes" }, "BEHALTEN"), h("div", { class: "swlab no" }, "RAUS"),
-    h("div", { class: "call-h" }, h("div", { class: "grow" }, h("div", { class: "tk" }, (t.geheim ? "💎 " : "") + tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.region, t.horizont].filter(Boolean).join(" · "))),
-      h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
-    h("div", { class: "ctitle" }, t.titel), tipFlags(t), levels(t),
-    h("div", { class: "emeta" }, conv(t.conviction || 3), sinceCall(t)),
-    h("p", { class: "idee" }, (t.geheim && t.warum_geheim) || t.idee), t.risiko ? h("p", { class: "risk" }, "Dagegen: " + t.risiko) : null);
+  let queue = offeneTipps(), done = 0, raus = 0; const total = queue.length, ok = (me() || {}).key, other = otherKey();
+  const deck = h("div", { class: "tdeck" });
+  const hue = (s) => { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
+  const card = (t, idx) => {
+    const e = ENT[t.ticker], hh = hue(t.ticker), lg = t.richtung === "long";
+    const vals = e ? (e.kurs_verlauf || []).map((x) => x[1]) : [];
+    const sp = vals.length > 3 ? sparkSVG(vals, 360, 130, true) : null;
+    const ov = other ? (t.votes || {})[other] : null;
+    const el = h("div", { class: "tc" },
+      h("div", { class: "photo", style: `background:linear-gradient(160deg,hsl(${hh} 55% 34%),hsl(${(hh + 50) % 360} 60% 14%))` },
+        h("div", { class: "bars2" }, ...Array.from({ length: Math.min(total, 12) }, (_, i) => h("i", { class: i === idx ? "on" : "" }))),
+        h("div", { class: "big-tk" }, tkShort(t.ticker)),
+        sp ? h("div", { class: "chart2" }, sp) : null,
+        h("div", { class: "shade" }),
+        h("div", { class: "info" },
+          ov && voteWord[ov] ? h("div", { class: "likedyou" + (ov === "super" ? " sup" : "") }, ov === "super" ? `★ ${PEOPLE[other].vorname} hat super-geliked` : `♥ ${PEOPLE[other].vorname} mag das`) : null,
+          h("div", { class: "nm2" }, (t.geheim ? "💎 " : "") + tkShort(t.ticker), h("small", {}, lg ? "▲ Long" : "▼ Short")),
+          h("div", { class: "sub2" }, shortName(t.name), t.horizont ? " · " + t.horizont : ""),
+          h("div", { style: "font-weight:700;font-size:1.02rem" }, t.titel),
+          h("div", { class: "chips" }, h("span", {}, `Überzeugung ${t.conviction || 3}/5`), isNum(t.crv) ? h("span", {}, `Chance ${f(t.crv, 1)} : 1`) : null,
+            h("span", { class: "r" }, `Stop ${pxd(t.stop)}`), h("span", { class: "g" }, `Ziel ${pxd(t.ziel)}`),
+            isNum(t.tag_pct) ? h("span", { class: t.tag_pct >= 0 ? "g" : "r" }, `${pc(t.tag_pct, 1)} ${tagL(t.kurs_datum)}`) : null),
+          h("p", { class: "bio" }, (t.geheim && t.warum_geheim) || t.idee))),
+      h("div", { class: "tst like" }, "LIKE"), h("div", { class: "tst nope" }, "NOPE"), h("div", { class: "tst sup" }, "SUPER", h("br"), "LIKE"));
+    if (sp) { sp.style.width = "100%"; sp.style.height = "100%"; }
+    return el;
+  };
   const decide = (a) => {
-    const c = deck.lastChild, t = queue[0]; if (!t || !c) return;
-    c.style.transition = "transform .3s ease, opacity .3s"; c.style.transform = `translateX(${a === "keep" ? 140 : -140}%) rotate(${a === "keep" ? 18 : -18}deg)`; c.style.opacity = "0";
+    const c = deck.querySelector(".tc:not(.under)"), t = queue[0]; if (!t || !c) return;
+    const st = c.querySelector(a === "keep" ? ".tst.like" : a === "drop" ? ".tst.nope" : ".tst.sup"); st.style.opacity = 1;
+    c.style.transition = "transform .35s ease, opacity .35s";
+    c.style.transform = a === "super" ? "translateY(-130%)" : `translateX(${a === "keep" ? 150 : -150}%) rotate(${a === "keep" ? 22 : -22}deg)`;
+    c.style.opacity = "0";
     vote(t, a); done++; if (a === "drop") raus++;
-    if (navigator.vibrate) navigator.vibrate(12);
-    setTimeout(() => { queue.shift(); draw(); }, 260);
+    if (navigator.vibrate) navigator.vibrate(a === "super" ? [10, 40, 10] : 12);
+    setTimeout(() => { queue.shift(); draw(); }, 300);
   };
   const drag = (c) => {
-    let x0 = null, dx = 0; const yes = c.querySelector(".swlab.yes"), no = c.querySelector(".swlab.no");
-    c.addEventListener("pointerdown", (e) => { x0 = e.clientX; dx = 0; c.setPointerCapture(e.pointerId); c.style.transition = "none"; });
-    c.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-      yes.style.opacity = Math.max(0, Math.min(1, dx / 90)); no.style.opacity = Math.max(0, Math.min(1, -dx / 90)); });
+    let x0 = null, y0 = 0, dx = 0, dy = 0; const L = c.querySelector(".tst.like"), N = c.querySelector(".tst.nope"), S = c.querySelector(".tst.sup");
+    c.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; dx = dy = 0; c.setPointerCapture(e.pointerId); c.style.transition = "none"; });
+    c.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; dy = e.clientY - y0;
+      c.style.transform = `translate(${dx}px, ${Math.min(dy, 40)}px) rotate(${dx / 16}deg)`;
+      const up = -dy > Math.abs(dx);
+      L.style.opacity = up ? 0 : Math.max(0, Math.min(1, dx / 90)); N.style.opacity = up ? 0 : Math.max(0, Math.min(1, -dx / 90)); S.style.opacity = up ? Math.max(0, Math.min(1, -dy / 100)) : 0; });
     const end = () => { if (x0 === null) return; x0 = null;
-      if (Math.abs(dx) > 90) decide(dx > 0 ? "keep" : "drop");
-      else { c.style.transition = "transform .25s ease"; c.style.transform = ""; yes.style.opacity = 0; no.style.opacity = 0; } };
+      if (-dy > 110 && -dy > Math.abs(dx)) decide("super");
+      else if (Math.abs(dx) > 95) decide(dx > 0 ? "keep" : "drop");
+      else { c.style.transition = "transform .25s ease"; c.style.transform = ""; [L, N, S].forEach((x) => (x.style.opacity = 0)); } };
     c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
   };
-  const btns = h("div", { class: "swbtns" }, h("button", { class: "swb", "aria-label": "Raus", onclick: () => decide("drop") }, "✕"),
-    h("button", { class: "swb yes", "aria-label": "Behalten", onclick: () => decide("keep") }, "♥"));
+  const btns = h("div", { class: "tbtns" }, h("button", { class: "n", "aria-label": "Nope – raus", onclick: () => decide("drop") }, "✕"),
+    h("button", { class: "s", "aria-label": "Super-Like", onclick: () => decide("super") }, "★"),
+    h("button", { class: "l", "aria-label": "Like – behalten", onclick: () => decide("keep") }, "♥"));
   const draw = () => {
     if (!queue.length) {
-      deck.replaceChildren(h("div", { class: "swcard", style: "justify-content:center;align-items:center;text-align:center;cursor:default" },
-        h("div", { class: "tk" }, done ? "Alles bewertet ✓" : "Nichts mehr offen ✓"),
-        h("p", { class: "note" }, raus ? `${raus} ${raus === 1 ? "Tipp fliegt" : "Tipps fliegen"} raus – werktags kommt innerhalb von ~20 Minuten Ersatz (8–22 Uhr). Für euch beide gleich.` : "Behaltene Tipps laufen weiter, auch über Nacht in den nächsten Tag."),
-        h("button", { class: "btn", style: "margin-top:12px;width:auto;padding:12px 22px", onclick: () => { closeSheet(); renderAll(); } }, "Fertig")));
-      btns.hidden = true; count.textContent = ""; return;
+      deck.replaceChildren(h("div", { class: "tdone" }, h("div", { style: "font-size:3rem" }, done ? "🔥" : "✓"), h("b", {}, done ? "Alles bewertet" : "Keine neuen Tipps"),
+        h("p", {}, raus ? `${raus} ${raus === 1 ? "Tipp fliegt" : "Tipps fliegen"} raus – werktags kommt in ~20 Minuten Ersatz. ` : "",
+          other ? `${PEOPLE[other].vorname} sieht deine Likes und bekommt bei ♥ und ★ eine Mitteilung.` : ""),
+        h("button", { onclick: () => { closeSheet(); renderAll(); } }, "Fertig")));
+      btns.style.visibility = "hidden"; return;
     }
-    const [a, b] = queue; const top = card(a);
-    deck.replaceChildren(...[b ? Object.assign(card(b), { className: "swcard under" }) : null, top].filter(Boolean));
-    drag(top); count.textContent = `${total - queue.length + 1} von ${total}`;
+    const [a, b] = queue, i = total - queue.length;
+    const top = card(a, i);
+    deck.replaceChildren(...[b ? Object.assign(card(b, i + 1), { className: "tc under" }) : null, top].filter(Boolean));
+    drag(top);
   };
-  openSheet([h("div", { style: "padding-right:48px" }, h("div", { class: "tk" }, "Tipps bewerten"),
-    h("p", { class: "note" }, "Nach rechts wischen = behalten (läuft weiter, auch morgen). Nach links = raus (fliegt für euch beide raus und wird ersetzt).")),
-    count, deck, btns]);
+  openSheet([h("div", { class: "tinder" },
+    h("div", { class: "thead" }, h("b", {}, "Tipps bewerten"), h("span", {}, ok ? `${total} offen` : "Wähle oben rechts, wer du bist")),
+    deck, btns,
+    h("div", { style: "text-align:center;color:#8a8f98;font-size:.74rem;margin-top:12px" }, "← Nope = raus · ↑ Super-Like · Like = behalten →"))]);
   draw();
 }
 async function pushAn() {
@@ -1941,6 +2148,7 @@ function route() {
   const hs = decodeURIComponent(location.hash.slice(1));
   if (hs.startsWith("m=")) openMeldung(hs.slice(2));
   else if (hs === "briefing") { showTab("start", false); setTimeout(openBriefing, 300); }
+  else if (hs === "chat") { showTab("start", false); setTimeout(() => openChat(), 300); }
   else showTab(hs || "start", false);
 }
 window.addEventListener("hashchange", route);
@@ -1948,10 +2156,11 @@ window.addEventListener("hashchange", route);
 /* ---------- HILFE ---------- */
 const HELP = [["🏠", "Start", "Alles Wichtige auf einen Blick: neueste Meldungen, deine Tipps für heute, die Märkte und die Lage in 30 Sekunden."],
   ["🔔", "Meldungen", "Übernahmen, große Kurssprünge am ganzen Markt und Sprünge bei unseren Werten – mit Erklärung, was das für den Markt heißt, und einem Tipp. Oben einschalten, dann kommen sie sofort als Push aufs Handy (wieder ausschaltbar)."],
-  ["🔥", "Ideen", "Die Trade-Ideen des Tages mit Stop (Notbremse) und Ziel. ▲ LONG = auf steigende, ▼ SHORT = auf fallende Kurse. Neue Tipps kommen morgens und werktags um 09:15 und 15:45. Mit „Tipps bewerten“ wischt ihr wie bei Tinder: rechts behalten, links raus. Dazu der Regel-Scanner, die Top-50-Liste und der Hebel-Rechner."],
+  ["🔥", "Ideen", "Die Trade-Ideen des Tages mit Stop (Notbremse) und Ziel. ▲ LONG = auf steigende, ▼ SHORT = auf fallende Kurse. Neue Tipps kommen morgens und werktags um 09:15 und 15:45. Mit „Tipps bewerten“ wischt ihr wie in einer Dating-App: rechts Like (behalten), nach oben Super-Like, links raus. Der andere sieht eure Likes und bekommt eine Mitteilung. Dazu der Regel-Scanner, die Top-50-Liste und der Hebel-Rechner."],
   ["🏢", "Aktien", "Alle Firmen und Themen: Big Player, Geheimtipps und der Vergleich mehrerer Werte. Antippen zeigt Prognose, Experten und Vorjahr."],
   ["🌍", "Welt", "Heute: Lage, Zahlen, Börsen weltweit, Marktkarte, Nachrichten. Wirtschaft: Zinsen, Inflation, Zinskurve, S&P-Chart. Themen: Krisen und Konflikte."],
   ["☕", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: ein kurzer Text, was los war und was heute zählt. Später über den Knopf unter der Begrüßung."],
+  ["💬", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt mit eurem gemeinsamen Chat-Code. Tipps und Meldungen lassen sich mit „An … schicken“ direkt teilen. Likes und Super-Likes erscheinen dort auch."],
   ["↻", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst (werktags alle 5 Minuten frisch). Der Pfeil oben holt sie sofort. Texte kommen jeden Morgen vor 5 Uhr neu, Tipps zusätzlich werktags um 09:15 und 15:45."],
   ["👤", "Dein Kürzel oben rechts", "Damit die App dich mit Namen begrüßt. Antippen zum Wechseln. Alle Inhalte sind für euch beide gleich."]];
 function openHelp() {
