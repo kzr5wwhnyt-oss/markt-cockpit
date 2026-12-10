@@ -131,7 +131,7 @@ while time.time() - START < LAUFZEIT:
         except Exception as e:
             print(f"::warning::Tipps: {str(e)[:200]}", flush=True)
         try:
-            chat = chat_live.zyklus(chat, state, lambda p, an=None: meldungen.push_alle(state, p, an))
+            chat = chat_live.zyklus(chat, state, lambda p, an=None, nachts=False: meldungen.push_alle(state, p, an, nachts))
         except Exception as e:
             print(f"::warning::Chat: {str(e)[:200]}", flush=True)
         if data["anzahl"]:
@@ -147,4 +147,14 @@ while time.time() - START < LAUFZEIT:
     rest = LAUFZEIT - (time.time() - START)
     if rest <= 0:
         break
-    time.sleep(min(pause(datetime.now(BERLIN)), max(1, rest)))
+    # Bis zum nächsten Durchgang: alle 15 Sekunden in den Chat schauen, damit Nachrichten sofort als Mitteilung ankommen
+    ende = time.time() + min(pause(datetime.now(BERLIN)), max(1, rest))
+    while time.time() < ende:
+        time.sleep(min(15, max(0, ende - time.time())))
+        try:
+            vorher = state.get("chat_seit")
+            chat = chat_live.zyklus(chat, state, lambda p, an=None, nachts=False: meldungen.push_alle(state, p, an, nachts))
+            if state.get("chat_seit") != vorher and alt_live.get("q"):
+                veroeffentlichen(alt_live, state, chat)  # sofort sichern – sonst doppelte Mitteilungen nach Neustart
+        except Exception as e:
+            print(f"::warning::Chat (zwischendurch): {str(e)[:160]}", flush=True)

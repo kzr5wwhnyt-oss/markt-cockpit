@@ -72,11 +72,24 @@ self.addEventListener("fetch", (e) => {{
     return r;
   }}).catch(() => caches.match(e.request.mode === "navigate" ? "./" : e.request).then((r) => r || caches.match("./"))));
 }});
-// Push-Meldungen (Markt-Scanner, Übernahmen, Morning Briefing)
+// Push-Meldungen (Markt-Scanner, Übernahmen, Morning Briefing, Chat)
+// Chat-Text kommt verschlüsselt; der Schlüssel (aus dem Chat-Code) liegt nur auf dem Handy in IndexedDB.
+const KDB = () => new Promise((ok, err) => {{ const r = indexedDB.open("cockpit", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }});
+const kGet = (n) => KDB().then((db) => new Promise((ok) => {{ const q = db.transaction("k").objectStore("k").get(n); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }}));
+const b64u = (x) => Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((x.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function chatText(ch) {{
+  try {{
+    const key = await kGet("chatkey"); if (!key) return null;
+    const b = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({{ name: "AES-GCM", iv: b64u(ch.iv) }}, key, b64u(ch.c))));
+    if (b.pf) return null;
+    return ((b.ref ? "📎 " + (b.ref.l || "") + (b.t ? " – " : "") : "") + (b.t || "")) || null;
+  }} catch (err) {{ return null; }}
+}}
 self.addEventListener("push", (e) => {{
   let d = {{}};
   try {{ d = e.data ? e.data.json() : {{}}; }} catch (err) {{ d = {{ title: "Markt-Cockpit", body: e.data ? e.data.text() : "" }}; }}
-  e.waitUntil(self.registration.showNotification(d.title || "Markt-Cockpit", {{ body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", data: {{ url: d.url || "./" }}, tag: d.tag }}));
+  e.waitUntil((d.chat ? chatText(d.chat) : Promise.resolve(null)).then((txt) =>
+    self.registration.showNotification(d.title || "Markt-Cockpit", {{ body: (txt || d.body || "").slice(0, 300), icon: "icon-192.png", badge: "icon-192.png", data: {{ url: d.url || "./" }}, tag: d.tag }})));
 }});
 self.addEventListener("notificationclick", (e) => {{
   e.notification.close();

@@ -476,12 +476,12 @@ def zyklus(jetzt, live, state, quotes):
     live["meldungen_an"] = len(state.get("_subs", {})) if push else None
 
 
-def push_alle(state, payload, an=None):
-    """Eine Benachrichtigung an alle angemeldeten Handys (nicht nachts), mit an={"max"} nur an diese Personen.
-    Nutzt die in zyklus geladenen Anmeldungen."""
+def push_alle(state, payload, an=None, nachts=False):
+    """Eine Benachrichtigung an alle angemeldeten Handys, mit an={"max"} nur an diese Personen.
+    Nachts (23–7 Uhr) nur mit nachts=True (Chat-Nachrichten). Nutzt die in zyklus geladenen Anmeldungen."""
     std = datetime.now(BERLIN).hour
     priv = re.sub(r"\s", "", os.getenv("VAPID_PRIVATE", ""))
-    if not priv or not state.get("_subs") or std >= 23 or std < 7:
+    if not priv or not state.get("_subs") or (not nachts and (std >= 23 or std < 7)):
         return
     push = Push(priv)
     url = payload.get("url", "")

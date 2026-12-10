@@ -3,7 +3,8 @@
 Die App verschlüsselt jede Nachricht Ende-zu-Ende (AES-GCM, Schlüssel aus dem Chat-Code, den nur Simon und Max kennen)
 und schickt sie an ein ntfy-Thema. ntfy hält Nachrichten nur 12 Stunden – deshalb sammelt der Live-Dienst sie hier
 unverändert (verschlüsselt, für uns unlesbar) in chat.json auf dem Zweig „live“ und meldet dem anderen per Push,
-dass eine neue Nachricht da ist (ohne Inhalt).
+dass eine neue Nachricht da ist. Die Mitteilung enthält den Text nur verschlüsselt; erst das Handy
+des Empfängers entschlüsselt ihn im Service Worker mit dem Schlüssel aus dem Chat-Code.
 """
 import json, re
 
@@ -43,15 +44,22 @@ def zyklus(chat, state, push_senden=None):
         if k == "pf":
             profil.add(p)
         else:
-            neu[p] = neu.get(p, 0) + 1
+            neu.setdefault(p, []).append({"c": c, "iv": iv})
     chat["n"] = sorted(liste, key=lambda m: m.get("t") or 0)[-MAX_NACHRICHTEN:]
-    for p, n in neu.items():
+    for p, msgs in neu.items():
         if push_senden and p in ("simon", "max"):
             name = "Simon" if p == "simon" else "Max"
             andere = {"max"} if p == "simon" else {"simon"}
-            push_senden({"title": f"💬 {name}", "body": f"{n} neue Nachricht{'en' if n > 1 else ''} im Cockpit-Chat", "url": "#chat"}, andere)
+            # Bis zu 3 Nachrichten einzeln, mit verschlüsseltem Text – das Handy entschlüsselt ihn selbst (Chat-Code)
+            for m in msgs[-3:]:
+                pl = {"title": f"💬 {name}", "body": "Neue Nachricht im Cockpit-Chat", "url": "#chat"}
+                if len(m["c"]) <= 2800:
+                    pl["chat"] = m
+                push_senden(pl, andere, True)
+            if len(msgs) > 3:
+                push_senden({"title": f"💬 {name}", "body": f"… und {len(msgs) - 3} weitere Nachrichten", "url": "#chat"}, andere, True)
     for p in profil:
         if push_senden and p in ("simon", "max") and p not in neu:
             name = "Simon" if p == "simon" else "Max"
-            push_senden({"title": f"✨ {name}", "body": f"{name} hat Profilbild oder Spruch geändert – schau's dir an.", "url": "#chat"}, {"max"} if p == "simon" else {"simon"})
+            push_senden({"title": f"✨ {name}", "body": f"{name} hat Profilbild oder Spruch geändert – schau's dir an.", "url": "#chat"}, {"max"} if p == "simon" else {"simon"}, False)
     return chat

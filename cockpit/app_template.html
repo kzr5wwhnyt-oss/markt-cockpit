@@ -1922,12 +1922,17 @@ function clearNotes(teile) {  // gesehene Mitteilungen aus der Mitteilungszentra
 const CHAT_URL = "https://ntfy.sh/mc-chat-7ff0d61e72ef2498f7b599ed";
 const CH = { msgs: new Map(), key: null, keyCode: null, bad: 0, timer: null, ref: null, archiv: false };
 const sendLabel = () => { const o = otherKey(); return o ? `An ${PEOPLE[o].vorname} schicken` : "Im Chat teilen"; };
+const KDB = () => new Promise((ok, err) => { const r = indexedDB.open("cockpit", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
+function kPut(n, v) {  // Chat-Schlüssel für den Service Worker (Mitteilungen mit Nachrichtentext); nicht auslesbar
+  if (!("indexedDB" in window)) return;
+  KDB().then((db) => { const tx = db.transaction("k", "readwrite"); v ? tx.objectStore("k").put(v, n) : tx.objectStore("k").delete(n); }).catch(() => {});
+}
 async function chatKey() {
-  const code = store.get("chatcode", ""); if (!code) return null;
+  const code = store.get("chatcode", ""); if (!code) { kPut("chatkey", null); return null; }
   if (CH.key && CH.keyCode === code) return CH.key;
   const base = await crypto.subtle.importKey("raw", enc(code), "PBKDF2", false, ["deriveKey"]);
   CH.key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc("markt-cockpit-chat-v1"), iterations: 150000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  CH.keyCode = code; return CH.key;
+  CH.keyCode = code; kPut("chatkey", CH.key); return CH.key;
 }
 async function chatAdd(list) {
   const key = await chatKey(); if (!key) return;
@@ -2088,7 +2093,7 @@ async function openChat(ref) {
     const items = chatItems();
     list.replaceChildren(...(items.length ? items : [h("div", { class: "csys" }, `Noch keine Nachrichten. Schreib ${o ? PEOPLE[o].vorname : "jemandem"} etwas oder schick einen Tipp.`)]));
     warn.replaceChildren(...(CH.bad ? [h("div", { class: "stale" }, `${CH.bad} Nachricht(en) mit einem anderen Chat-Code – stimmt euer Code überein? `,
-      h("a", { href: "#", onclick: (e) => { e.preventDefault(); store.set("chatcode", ""); CH.msgs.clear(); CH.archiv = false; openChat(); } }, "Code ändern"))] : []));
+      h("a", { href: "#", onclick: (e) => { e.preventDefault(); store.set("chatcode", ""); kPut("chatkey", null); CH.key = null; CH.msgs.clear(); CH.archiv = false; openChat(); } }, "Code ändern"))] : []));
     if (scroll) requestAnimationFrame(() => { $("#sheet").scrollTop = $("#sheet").scrollHeight; });
     const last = Math.max(0, ...[...CH.msgs.values()].map((m) => m.t || 0)); if (last > chatSeen()) store.set("chatseen", last); chatBadge();
   };
