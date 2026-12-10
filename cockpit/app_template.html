@@ -37,7 +37,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 16px; line-height: 1.45;
-  -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+  -webkit-font-smoothing: antialiased; }
 body { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 14px);
   background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 22px 22px; background-attachment: fixed; }
 button, input, select { font: inherit; color: inherit; }
@@ -560,6 +560,69 @@ details.more > *:not(summary) { margin-top: 8px; }
 .attach { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: 8px; padding: 7px 10px; font-size: .8rem; }
 .attach button { border: 0; background: none; color: var(--accent); font-weight: 800; cursor: pointer; }
 .foot { font: 400 .64rem/1.6 var(--mono); color: var(--dim); text-align: center; margin: 22px 10px 6px; }
+
+/* ---------- Haptik: Druck-Feedback, Fenster, Chat ---------- */
+button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button, .tabbar button, .ratebtn, .cmpchip, .cref {
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.btn, .iconbtn, .fchip, .seg button, .ratebtn, .cmpchip, .cmpadd, .sech button, .send, .cref, .pedit .btn {
+  transition: transform .18s cubic-bezier(.3,.7,.4,1), filter .18s, background-color .18s, color .18s, opacity .18s, border-color .18s; }
+.btn:active, .ratebtn:active, .fchip:active, .seg button:active, .sech button:active, .cmpchip:active, .cmpadd:active, .cref:active { transform: scale(.965); }
+.btn:active { filter: brightness(.88); }
+.iconbtn:active { transform: scale(.9); background: var(--panel2); }
+.tap, .qrow, .call, .trow, .ecard, .htile, .mhero { transition: transform .2s cubic-bezier(.3,.7,.4,1), background-color .2s; }
+.tap:active, .qrow:active, .call:active, .trow:active, .ecard:active, .htile:active { transform: scale(.98); background-color: var(--panel2); }
+.mhero:active { transform: scale(.985); }
+.tabbar button svg { transition: transform .2s cubic-bezier(.3,.7,.4,1); }
+.tabbar button:active svg { transform: scale(.84); }
+.tabbar button[aria-current="page"]::before { animation: tabin .3s cubic-bezier(.3,.7,.4,1); }
+@keyframes tabin { from { transform: scaleX(.2); opacity: 0; } }
+.screen { animation-duration: .22s; }
+
+/* Fenster: folgt dem Finger, federt zurück oder schließt */
+.sheet { height: 92vh; height: 92dvh; transition: transform .44s cubic-bezier(.32,.72,0,1); will-change: transform; }
+.sheet.dragging { transition: none; }
+.backdrop { transition: opacity .4s cubic-bezier(.32,.72,0,1); }
+.sheet .grab { width: 40px; height: 5px; border-radius: 3px; margin: 2px auto 12px; position: relative; }
+.sheet .grab::after { content: ""; position: absolute; inset: -14px -60px; }
+
+/* Chat: eigenes Vollbild, Liste scrollt allein, Eingabe klebt an der Tastatur */
+.sheet.chatmode { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
+.sheet.chatmode .sheet-body { flex: 1; min-height: 0; }
+.chatbox { position: relative; height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.chathead { margin: 0 -14px; padding: 0 62px 10px 14px; border-bottom: 1px solid var(--line); flex: none; }
+.chathead .ava, .chathead .avatar { width: 40px; height: 40px; }
+.chathead .tk { font-size: 1.15rem; }
+.chathead .note { font-size: .74rem; }
+.chatlist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  margin: 0 -14px; padding: 10px 14px 14px; gap: 2px; scroll-padding-bottom: 14px; }
+.bub { max-width: 78%; padding: 8px 13px 7px; border-radius: 19px; font-size: 1rem; line-height: 1.34; margin-top: 8px; transform-origin: bottom right; }
+.bub.du { transform-origin: bottom left; }
+.bub.me { box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.bub.me.g-first { border-bottom-right-radius: 6px; } .bub.me.g-mid { border-top-right-radius: 6px; border-bottom-right-radius: 6px; } .bub.me.g-last { border-top-right-radius: 6px; }
+.bub.du.g-first { border-bottom-left-radius: 6px; } .bub.du.g-mid { border-top-left-radius: 6px; border-bottom-left-radius: 6px; } .bub.du.g-last { border-top-left-radius: 6px; }
+.bub.me.g-single { border-bottom-right-radius: 6px; } .bub.du.g-single { border-bottom-left-radius: 6px; }
+.bub.g-mid, .bub.g-last { margin-top: 0; }
+.bub small { font: 500 .62rem var(--mono); opacity: .62; margin-top: 2px; letter-spacing: 0; }
+.bub.pend.sending { opacity: .6; }
+.bub.pend.failed { background: transparent; color: var(--fg); border: 1px solid var(--short); cursor: pointer; }
+.bub.pend.failed small { color: var(--short); opacity: 1; }
+.bub.in { animation: bubin .34s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes bubin { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+.csys { margin: 8px 0 2px; white-space: pre-wrap; line-height: 1.5; }
+.bub.emo { background: transparent !important; border: 0 !important; box-shadow: none; font-size: 2.6rem; line-height: 1.1; padding: 2px 2px 0; color: var(--fg); }
+.bub.emo small { font-size: .6rem; color: var(--muted); opacity: 1; }
+.cday { margin: 14px 0 4px; }
+.composer { position: relative; bottom: auto; flex: none; margin: 0 -14px; padding: 8px 12px calc(8px + var(--safe-b)); border-top: 1px solid var(--line);
+  background: rgba(8,8,10,.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.sheet.kb .composer { padding-bottom: 8px; }
+.composer textarea { min-height: 40px; border-radius: 20px; padding: 9px 15px; line-height: 1.3; transition: border-color .18s; }
+.composer .send { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; }
+.composer .send svg { width: 20px; height: 20px; }
+.composer .send:disabled { opacity: .28; transform: scale(.86); cursor: default; }
+.composer .send:not(:disabled):active { transform: scale(.88); }
+.cnew { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 4; border: 0; border-radius: 999px; padding: 8px 14px;
+  background: var(--accent); color: #000; font: 700 .76rem var(--sans); box-shadow: 0 6px 20px rgba(0,0,0,.45); cursor: pointer; animation: bubin .3s cubic-bezier(.3,.7,.4,1); }
+@media (prefers-reduced-motion: reduce) { .bub.in, .cnew { animation: none; } .sheet { transition-duration: .01s; } }
 </style>
 </head>
 <body>
@@ -826,7 +889,13 @@ function goPane(g, sub, scroll = true) {
 }
 const toRechner = (t) => { state.pick = t; closeSheet(); showTab("ideen"); goPane("ideen", "rechner"); renderCalc(); };
 $$("[data-seg]").forEach((sg) => sg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => goPane(sg.dataset.seg, b.dataset.s))));
-$$("#tabbar button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+const TAB_Y = {};
+$$("#tabbar button").forEach((b) => b.addEventListener("click", () => {
+  const t = b.dataset.tab; haptic();
+  if (t === state.tab) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} if (t === "meldungen") showTab(t); return; }
+  TAB_Y[state.tab] = window.scrollY; showTab(t);
+  const y = TAB_Y[t] || 0; if (y) requestAnimationFrame(() => { try { window.scrollTo(0, y); } catch (e) {} });
+}));
 window.addEventListener("scroll", () => $("#top").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
 $("#reload").addEventListener("click", () => refreshAll(true));
 $("#help").addEventListener("click", () => openHelp());
@@ -834,20 +903,67 @@ $("#bell").addEventListener("click", () => showTab("meldungen"));
 $("#chatbtn").addEventListener("click", () => openChat());
 $("#avatar").addEventListener("click", () => (me() ? openProfile() : openWho(false)));
 
+/* ---------- Haptik ---------- */
+document.addEventListener("touchstart", () => {}, { passive: true });  // iOS zeigt :active (Druck-Feedback) nur damit
+const haptic = (() => {  // Vibration: Android per vibrate, iPhone (iOS 18+) über einen unsichtbaren Schalter
+  let lab = null; const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  return (kind = "light") => {
+    try {
+      if (!ios && navigator.vibrate) { navigator.vibrate(kind === "success" ? [8, 50, 8] : kind === "heavy" ? 18 : 7); return; }
+      if (!ios) return;
+      if (!lab) { lab = document.createElement("label"); lab.setAttribute("aria-hidden", "true");
+        lab.style.cssText = "position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
+        const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; lab.append(i); document.body.append(lab); }
+      const fokus = document.activeElement, klick = () => { lab.click(); if (fokus && fokus !== document.activeElement && fokus.focus) fokus.focus({ preventScroll: true }); };
+      klick(); if (kind === "success" || kind === "heavy") setTimeout(klick, 110);
+    } catch (e) {}
+  };
+})();
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".seg button, .fchip, .switch, .stabs button, .cmpchip button, .cmpadd")) haptic(); }, true);
+
 /* ---------- Sheet ---------- */
+let sheetY = 0;
 function openSheet(nodes) {
   if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); }
+  const s = $("#sheet");
+  if (!s.classList.contains("open")) sheetY = window.scrollY;
+  s.classList.remove("chatmode", "kb"); s.style.top = s.style.height = s.style.bottom = "";
   $("#sheet-body").replaceChildren(...nodes.filter(Boolean));
-  $("#sheet").scrollTop = 0;
-  $("#sheet").classList.add("open"); $("#backdrop").classList.add("open");
+  s.scrollTop = 0;
+  s.classList.add("open"); $("#backdrop").classList.add("open");
   document.body.style.overflow = "hidden";
 }
 let onSheetClose = null;
-function closeSheet() { if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); } $("#sheet").classList.remove("open"); $("#backdrop").classList.remove("open"); document.body.style.overflow = ""; }
+function closeSheet() {
+  if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); }
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  $("#sheet").classList.remove("open"); $("#backdrop").classList.remove("open"); document.body.style.overflow = "";
+  if (Math.abs(window.scrollY - sheetY) > 2) try { window.scrollTo(0, sheetY); } catch (e) {}
+}
 $("#backdrop").addEventListener("click", closeSheet); $("#sheet-close").addEventListener("click", closeSheet);
-(() => { let y0 = null; const s = $("#sheet");
-  s.addEventListener("touchstart", (e) => { y0 = s.scrollTop <= 0 && !e.target.closest(".tc, .composer, .chatlist") ? e.touches[0].clientY : null; }, { passive: true });
-  s.addEventListener("touchmove", (e) => { if (y0 !== null && e.touches[0].clientY - y0 > 90) { y0 = null; closeSheet(); } }, { passive: true }); })();
+(() => {  // Runterziehen: Fenster folgt dem Finger; schnell oder weit genug = schließen, sonst zurückfedern
+  const s = $("#sheet"), bd = $("#backdrop"); let y0 = null, dy = 0, drag = false, lastY = 0, lastT = 0, v = 0;
+  s.addEventListener("touchstart", (e) => {
+    const tg = e.target, kopf = !!tg.closest(".grab, .chathead, .thead"); dy = 0; drag = false; v = 0;
+    if (tg.closest(".tc, .composer, textarea, input, select, .chart") || (!kopf && (s.scrollTop > 0 || tg.closest(".chatlist")))) { y0 = null; return; }
+    y0 = lastY = e.touches[0].clientY; lastT = performance.now();
+  }, { passive: true });
+  s.addEventListener("touchmove", (e) => {
+    if (y0 === null) return; const y = e.touches[0].clientY, now = performance.now(); dy = y - y0;
+    if (!drag) { if (dy > 6 && s.scrollTop <= 0) { drag = true; s.classList.add("dragging"); bd.style.transition = "none"; } else { if (dy < -4) y0 = null; return; } }
+    if (e.cancelable) e.preventDefault();
+    v = 0.7 * v + 0.3 * ((y - lastY) / Math.max(1, now - lastT)); lastY = y; lastT = now;
+    const d = Math.max(0, dy - 6); s.style.transform = `translateY(${d}px)`; bd.style.opacity = String(Math.max(0, 1 - d / Math.max(300, s.offsetHeight)));
+  }, { passive: false });
+  const end = () => {
+    if (y0 === null) return; y0 = null; if (!drag) return; drag = false;
+    s.classList.remove("dragging"); bd.style.transition = "";
+    const zu = dy > 150 || (v > 0.45 && dy > 30);
+    s.style.transform = ""; bd.style.opacity = "";
+    if (zu) { haptic(); closeSheet(); }
+  };
+  s.addEventListener("touchend", end); s.addEventListener("touchcancel", end);
+})();
 
 /* ---------- Bausteine ---------- */
 function makroValue(m) {
@@ -1974,6 +2090,7 @@ async function chatPost(obj, kind) {
   const d = await r.json().catch(() => null);
   const id = (d && d.id) || "lokal" + Date.now() + Math.random();
   CH.msgs.set(id, { i: id, t: Math.floor(Date.now() / 1000), p, b: obj });
+  return id;
 }
 const chatSend = (text, ref) => chatPost({ t: text.slice(0, 1500), ref: ref || null });
 
@@ -2058,22 +2175,56 @@ function openRef(ref) {
   if (ref.k === "tipp") { const t = allTips().find((x) => x.id === ref.id) || allTips().find((x) => x.ticker === ref.ticker); if (t) return openTip(t); toast("Dieser Tipp ist nicht mehr aktiv"); }
   else if (ref.k === "meldung") { closeSheet(); openMeldung(ref.id); }
 }
-function chatItems() {
+const voteZ = { super: "★", keep: "♥", drop: "✕" };
+const nurEmoji = (t) => !!t && t.length <= 12 && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+function chatItems(gezeigt) {
   const k = (me() || {}).key, out = [...CH.msgs.values()].filter((m) => m.b && !m.b.pf).map((m) => ({ t: m.t, m }));
-  [...CH.msgs.values()].filter((m) => m.b && m.b.pf && m.b.pf.i === 0).forEach((m) => out.push({ t: m.t, sys: `✨ ${(PEOPLE[m.p] || {}).vorname || "Jemand"} hat das Profil aktualisiert` }));
+  (CH.pending || []).forEach((m) => out.push({ t: m.t, m, pend: m.st }));
+  const sysSeen = new Set(), sys = (t, txt) => { const key = txt + "|" + Math.floor(t / 60); if (!sysSeen.has(key)) { sysSeen.add(key); out.push({ t, sys: txt }); } };
+  [...CH.msgs.values()].filter((m) => m.b && m.b.pf && m.b.pf.i === 0).forEach((m) => sys(m.t, `✨ ${(PEOPLE[m.p] || {}).vorname || "Jemand"} hat das Profil aktualisiert`));
   const akt = (LV && LV.tipps && LV.tipps.aktivitaet) || [];
-  akt.forEach((a) => { const z = Date.parse(a.z) / 1000; if (!isNaN(z)) out.push({ t: z, sys: `${(PEOPLE[a.p] || {}).vorname || "Jemand"} ${a.a === "super" ? "★ super-liked" : a.a === "keep" ? "♥ liked" : "✕ hat aussortiert:"} ${tkShort(a.ticker)}` }); });
+  akt.forEach((a) => { const z = Date.parse(a.z) / 1000; if (!isNaN(z) && voteZ[a.a]) out.push({ t: z, akt: a }); });
   out.sort((x, y) => x.t - y.t);
-  let day = "";
-  return out.flatMap((x) => {
-    const B = BERLIN(x.t * 1000), d = B.date === BERLIN().date ? "Heute" : dS(B.date), extra = [];
-    if (d !== day) { day = d; extra.push(h("div", { class: "cday" }, d)); }
-    if (x.sys) return [...extra, h("div", { class: "csys" }, x.sys + " · " + hm(B.h * 60 + B.m))];
-    const mine = x.m.p === k, b = x.m.b;
-    return [...extra, h("div", { class: "bub " + (mine ? "me" : "du") },
+  // Bewertungen hintereinander (ohne Nachricht dazwischen) zu einer Zeile je Person zusammenfassen
+  for (let i = 0; i < out.length; i++) {
+    if (!out[i].akt) continue;
+    let j = i; while (j + 1 < out.length && out[j + 1].akt && out[j + 1].t - out[j].t < 1800) j++;
+    const lauf = out.slice(i, j + 1), zeilen = [];
+    [...new Set(lauf.map((x) => x.akt.p))].forEach((p) => {
+      const von = lauf.filter((x) => x.akt.p === p), teile = ["super", "keep", "drop"].map((a) => {
+        const tks = [...new Set(von.filter((x) => x.akt.a === a).map((x) => tkShort(x.akt.ticker)))];
+        return tks.length ? `${voteZ[a]} ${tks.join(", ")}` : null; }).filter(Boolean);
+      zeilen.push({ t: von[von.length - 1].t, sys: `${(PEOPLE[p] || {}).vorname || "Jemand"}  ${teile.join("  ·  ")}` });
+    });
+    out.splice(i, j - i + 1, ...zeilen); i += zeilen.length - 1;
+  }
+  const tag = (t) => BERLIN(t * 1000).date;
+  const same = (x, y) => y && !y.sys && !x.sys && y.m.p === x.m.p && Math.abs(y.t - x.t) < 300 && tag(y.t) === tag(x.t);
+  let day = ""; const nodes = [];
+  out.forEach((x, i) => {
+    const B = BERLIN(x.t * 1000), d = B.date === BERLIN().date ? "Heute" : dS(B.date);
+    if (d !== day) { day = d; nodes.push(h("div", { class: "cday" }, d)); }
+    if (x.sys) { nodes.push(h("div", { class: "csys" }, x.sys + " · " + hm(B.h * 60 + B.m))); return; }
+    const vor = same(x, out[i - 1]), nach = same(x, out[i + 1]);
+    const g = vor ? (nach ? "g-mid" : "g-last") : (nach ? "g-first" : "g-single");
+    const mine = x.m.p === k, b = x.m.b, neu = gezeigt && !x.pend && !gezeigt.has(x.m.i);
+    const meta = x.pend === "failed" ? "Nicht gesendet · tippen zum Wiederholen" : x.pend ? "Wird gesendet …" : nach ? null : hm(B.h * 60 + B.m) + (mine ? " · ✓" : "");
+    nodes.push(h("div", { class: `bub ${mine ? "me" : "du"} ${g}` + (x.pend ? " pend " + x.pend : "") + (neu ? " in" : "") + (!b.ref && nurEmoji(b.t) ? " emo" : ""), onclick: x.pend === "failed" ? () => CH.retry && CH.retry(x.m) : null },
       b.ref ? h("button", { class: "cref", onclick: () => openRef(b.ref) }, h("em", {}, b.ref.k === "tipp" ? "Tipp" : "Meldung"), b.ref.l || "") : null,
-      b.t || null, h("small", {}, (mine ? "" : ((PEOPLE[x.m.p] || {}).vorname || "?") + " · ") + hm(B.h * 60 + B.m)))];
+      b.t || null, meta ? h("small", {}, meta) : null));
   });
+  return nodes;
+}
+function chatViewport(sheet, onFit) {  // iPhone-Tastatur: Fenster genau über die Tastatur setzen (kein Springen)
+  const vv = window.visualViewport; if (!vv) return () => {};
+  const fit = () => {
+    const kb = window.innerHeight - vv.height > 120, H = Math.round(kb ? vv.height - 4 : vv.height * 0.94);
+    sheet.classList.toggle("kb", kb);
+    sheet.style.height = H + "px"; sheet.style.top = Math.round(vv.offsetTop + vv.height - H) + "px"; sheet.style.bottom = "auto";
+    onFit();
+  };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
+  return () => { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); };
 }
 async function openChat(ref) {
   if (ref) CH.ref = ref;
@@ -2088,36 +2239,60 @@ async function openChat(ref) {
     return;
   }
   const list = h("div", { class: "chatlist" });
-  const ta = h("textarea", { rows: "1", placeholder: "Nachricht …", maxlength: "1500" });
-  ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; });
+  const ta = h("textarea", { rows: "1", placeholder: "Nachricht …", maxlength: "1500", autocomplete: "off" });
+  const sendBtn = h("button", { class: "send", "aria-label": "Senden", disabled: "" });
+  sendBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  const updSend = () => { sendBtn.disabled = !ta.value.trim() && !CH.ref; };
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
+  ta.addEventListener("input", () => { grow(); updSend(); });
   const att = h("div");
-  const drawAtt = () => att.replaceChildren(...(CH.ref ? [h("div", { class: "attach" }, h("span", {}, "📎 " + (CH.ref.l || "")), h("button", { onclick: () => { CH.ref = null; drawAtt(); } }, "✕"))] : []));
+  const drawAtt = () => { att.replaceChildren(...(CH.ref ? [h("div", { class: "attach" }, h("span", {}, "📎 " + (CH.ref.l || "")), h("button", { onclick: () => { CH.ref = null; drawAtt(); } }, "✕"))] : [])); updSend(); };
   const warn = h("div");
-  const draw = (scroll) => {
-    const items = chatItems();
+  const pill = h("button", { class: "cnew", style: "display:none", onclick: () => { haptic(); toBottom(true); } }, "↓ Neue Nachricht");
+  let gezeigt = null, klebt = true;
+  const amEnde = () => list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+  const toBottom = (smooth) => requestAnimationFrame(() => { try { list.scrollTo({ top: list.scrollHeight, behavior: smooth ? "smooth" : "auto" }); } catch (e) { list.scrollTop = list.scrollHeight; } klebt = true; pill.style.display = "none"; });
+  list.addEventListener("scroll", () => { klebt = amEnde(); if (klebt) pill.style.display = "none"; }, { passive: true });
+  const draw = (art) => {  // art: "auf" (öffnen), "ich" (eigene Nachricht), "neu" (vom Abruf)
+    const warUnten = art === "auf" || art === "ich" || klebt, items = chatItems(gezeigt);
     list.replaceChildren(...(items.length ? items : [h("div", { class: "csys" }, `Noch keine Nachrichten. Schreib ${o ? PEOPLE[o].vorname : "jemandem"} etwas oder schick einen Tipp.`)]));
+    const ids = new Set(CH.msgs.keys()), fremdNeu = gezeigt && [...ids].some((i) => !gezeigt.has(i) && (CH.msgs.get(i) || {}).p !== (me() || {}).key && !(CH.msgs.get(i).b || {}).pf);
+    gezeigt = ids;
     warn.replaceChildren(...(CH.bad ? [h("div", { class: "stale" }, `${CH.bad} Nachricht(en) mit einem anderen Chat-Code – stimmt euer Code überein? `,
       h("a", { href: "#", onclick: (e) => { e.preventDefault(); store.set("chatcode", ""); kPut("chatkey", null); CH.key = null; CH.msgs.clear(); CH.archiv = false; openChat(); } }, "Code ändern"))] : []));
-    if (scroll) requestAnimationFrame(() => { $("#sheet").scrollTop = $("#sheet").scrollHeight; });
+    if (warUnten) toBottom(art !== "auf"); else if (fremdNeu) pill.style.display = "";
+    if (fremdNeu && art === "neu") haptic();
     const last = Math.max(0, ...[...CH.msgs.values()].map((m) => m.t || 0)); if (last > chatSeen()) store.set("chatseen", last); chatBadge();
   };
-  let sending = false;
-  const send = async () => {
-    const v = ta.value.trim(); if ((!v && !CH.ref) || sending) return; sending = true;
-    try { await chatSend(v, CH.ref); ta.value = ""; ta.style.height = "auto"; CH.ref = null; drawAtt(); draw(true); }
-    catch (e) { toast("Nicht gesendet – keine Verbindung"); }
-    finally { sending = false; }
+  const send = async (nochmal) => {
+    let m = nochmal;
+    if (!m) {
+      const v = ta.value.trim(); if (!v && !CH.ref) return;
+      m = { i: "p" + Date.now() + Math.random(), t: Math.floor(Date.now() / 1000), p: (me() || {}).key, b: { t: v.slice(0, 1500), ref: CH.ref || null } };
+      CH.pending = [...(CH.pending || []), m]; ta.value = ""; grow(); CH.ref = null; drawAtt(); haptic();
+    }
+    m.st = "sending"; draw("ich");
+    try { const id = await chatSend(m.b.t || "", m.b.ref); if (gezeigt) gezeigt.add(id); CH.pending = (CH.pending || []).filter((x) => x !== m); draw("ich"); }
+    catch (e) { m.st = "failed"; draw("ich"); haptic("heavy"); }
   };
+  CH.retry = (m) => send(m);
+  // Senden-Knopf: Tastatur bleibt offen (kein Fokus-Verlust beim Tippen)
+  sendBtn.addEventListener("mousedown", (e) => e.preventDefault());
+  sendBtn.addEventListener("touchend", (e) => { e.preventDefault(); if (!sendBtn.disabled) send(); });
+  sendBtn.addEventListener("click", () => send());
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !isIOS()) { e.preventDefault(); send(); } });
+  ta.addEventListener("focus", () => { if (klebt) setTimeout(() => toBottom(true), 250); });
   openSheet([h("div", { class: "chatbox" },
     h("div", { class: "chathead" }, o ? avaEl(o) : null, h("div", { class: "grow" }, h("div", { class: "tk" }, `${o ? PEOPLE[o].vorname : "Chat"}`),
       h("p", { class: "note" }, o && profilOf(o) && profilOf(o).cap ? `„${profilOf(o).cap}“` : "🔒 Ende-zu-Ende verschlüsselt · Likes erscheinen hier automatisch"))),
-    warn, list,
-    h("div", { class: "composer" }, att, h("div", { class: "row2" }, ta, h("button", { class: "send", "aria-label": "Senden", onclick: send }, "↑"))))]);
-  drawAtt(); draw(true); clearNotes(["#chat"]);
-  await chatLoad(true); draw(true);
-  CH.timer = setInterval(async () => { const n = CH.msgs.size; await chatLoad(false); if (CH.msgs.size !== n) draw(true); }, 8000);
-  onSheetClose = () => { clearInterval(CH.timer); CH.timer = null; };
+    warn, list, pill,
+    h("div", { class: "composer" }, att, h("div", { class: "row2" }, ta, sendBtn)))]);
+  const sheet = $("#sheet"); sheet.classList.add("chatmode");
+  const vvAus = chatViewport(sheet, () => { if (klebt) toBottom(false); });
+  drawAtt(); draw("auf"); clearNotes(["#chat"]);
+  await chatLoad(true); draw("auf");
+  CH.timer = setInterval(async () => { const n = CH.msgs.size; await chatLoad(false); if (CH.msgs.size !== n) draw("neu"); }, 5000);
+  onSheetClose = () => { clearInterval(CH.timer); CH.timer = null; vvAus(); };
 }
 
 /* ---------- PUSH: Meldungen sofort aufs Handy ---------- */
@@ -2200,11 +2375,11 @@ function openSwipe() {
   const decide = (a) => {
     const c = deck.querySelector(".tc:not(.under)"), t = queue[0]; if (!t || !c) return;
     const st = c.querySelector(a === "keep" ? ".tst.like" : a === "drop" ? ".tst.nope" : ".tst.sup"); st.style.opacity = 1;
-    c.style.transition = "transform .35s ease, opacity .35s";
+    c.style.transition = "transform .42s cubic-bezier(.25,.8,.3,1), opacity .42s";
     c.style.transform = a === "super" ? "translateY(-130%)" : `translateX(${a === "keep" ? 150 : -150}%) rotate(${a === "keep" ? 22 : -22}deg)`;
     c.style.opacity = "0";
     vote(t, a); done++; if (a === "drop") raus++;
-    if (navigator.vibrate) navigator.vibrate(a === "super" ? [10, 40, 10] : 12);
+    haptic(a === "super" ? "success" : a === "drop" ? "light" : "heavy");
     setTimeout(() => { queue.shift(); draw(); }, 300);
   };
   const drag = (c) => {
@@ -2212,12 +2387,15 @@ function openSwipe() {
     c.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; dx = dy = 0; c.setPointerCapture(e.pointerId); c.style.transition = "none"; });
     c.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; dy = e.clientY - y0;
       c.style.transform = `translate(${dx}px, ${Math.min(dy, 40)}px) rotate(${dx / 16}deg)`;
+      const u = deck.querySelector(".tc.under"), pr = Math.min(1, Math.max(Math.abs(dx) / 120, -dy / 130, 0));
+      if (u) { u.style.transition = "none"; u.style.transform = `scale(${0.95 + 0.05 * pr}) translateY(${10 - 10 * pr}px)`; u.style.filter = `brightness(${0.6 + 0.4 * pr})`; }
       const up = -dy > Math.abs(dx);
       L.style.opacity = up ? 0 : Math.max(0, Math.min(1, dx / 90)); N.style.opacity = up ? 0 : Math.max(0, Math.min(1, -dx / 90)); S.style.opacity = up ? Math.max(0, Math.min(1, -dy / 100)) : 0; });
     const end = () => { if (x0 === null) return; x0 = null;
       if (-dy > 110 && -dy > Math.abs(dx)) decide("super");
       else if (Math.abs(dx) > 95) decide(dx > 0 ? "keep" : "drop");
-      else { c.style.transition = "transform .25s ease"; c.style.transform = ""; [L, N, S].forEach((x) => (x.style.opacity = 0)); } };
+      else { c.style.transition = "transform .5s cubic-bezier(.2,1.5,.4,1)"; c.style.transform = ""; [L, N, S].forEach((x) => { x.style.transition = "opacity .2s"; x.style.opacity = 0; });
+        const u = deck.querySelector(".tc.under"); if (u) { u.style.transition = "transform .4s cubic-bezier(.2,1.2,.4,1), filter .4s"; u.style.transform = ""; u.style.filter = ""; } } };
     c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
   };
   const btns = h("div", { class: "tbtns" }, h("button", { class: "n", "aria-label": "Nope – raus", onclick: () => decide("drop") }, "✕"),
