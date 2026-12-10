@@ -185,7 +185,19 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
         t = by_id.get(v["id"])
         if not t:
             continue
-        t.setdefault("votes", {})[v["p"] or "?"] = v["a"]
+        p = v["p"] or "?"
+        if v["a"] == "undo":  # Bewertung zurücknehmen (Like/Super-Like)
+            t.setdefault("votes", {}).pop(p, None)
+            if not any(a in ("keep", "super") for a in t["votes"].values()):
+                t.pop("behalten", None); t.pop("super", None)
+            akt[:] = [x for x in akt if not (x.get("id") == t["id"] and x.get("p") == p)]
+            for k in list(likes):
+                likes[k] = [x for x in likes[k] if not x.endswith(t["ticker"].split(".")[0].replace("-USD", "").replace("=F", "").replace("^", ""))] if k == p else likes[k]
+            geaendert = True
+            continue
+        if t.setdefault("votes", {}).get(p) == v["a"]:
+            continue  # doppelt gesendet – nichts tun
+        t["votes"][p] = v["a"]
         akt.append({"p": v["p"], "a": v["a"], "ticker": t["ticker"], "titel": t["titel"], "id": t["id"], "z": jetzt.isoformat(timespec="minutes")})
         if v["a"] in WORT and v["p"] in PERSONEN:
             likes.setdefault(v["p"], []).append(f"{WORT[v['a']]}: {t['ticker'].split('.')[0].replace('-USD', '').replace('=F', '').replace('^', '')}")

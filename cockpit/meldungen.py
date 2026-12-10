@@ -313,7 +313,7 @@ def anmeldungen_lesen(push, state):
             continue
         v = d.get("v")
         if isinstance(v, dict):  # Tipp-Bewertung (behalten/raus) – verarbeitet tipps_live.zyklus
-            if v.get("a") in ("keep", "drop", "super") and isinstance(v.get("id"), str) and len(state.setdefault("_votes", [])) < 60:
+            if v.get("a") in ("keep", "drop", "super", "undo") and isinstance(v.get("id"), str) and len(state.setdefault("_votes", [])) < 60:
                 state["_votes"].append({"id": v["id"][:80], "a": v["a"], "p": str(d.get("p", ""))[:12]})
             continue
         sub = d.get("s")

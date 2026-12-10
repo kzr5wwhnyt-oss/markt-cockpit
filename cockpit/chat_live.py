@@ -23,7 +23,7 @@ def zyklus(chat, state, push_senden=None):
     except Exception as e:
         meldungen.log(f"::warning::Chat holen: {str(e)[:120]}")
         return chat
-    neu = {}
+    neu, profil = {}, set()
     for zeile in roh.splitlines():
         try:
             ev = json.loads(zeile)
@@ -31,18 +31,25 @@ def zyklus(chat, state, push_senden=None):
                 continue
             state["chat_seit"] = ev["id"]
             d = json.loads(ev.get("message", ""))
-            p, c, iv = str(d.get("p", ""))[:12], d.get("c", ""), d.get("iv", "")
+            p, c, iv, k = str(d.get("p", ""))[:12], d.get("c", ""), d.get("iv", ""), str(d.get("k", ""))[:4]
         except Exception:
             continue
         if ev["id"] in bekannt or not (isinstance(c, str) and B64.match(c) and len(c) <= 6000 and isinstance(iv, str) and B64.match(iv) and len(iv) <= 32):
             continue
         liste.append({"i": ev["id"], "t": ev.get("time"), "p": p, "c": c, "iv": iv})
         bekannt.add(ev["id"])
-        neu[p] = neu.get(p, 0) + 1
+        if k == "pf":
+            profil.add(p)
+        else:
+            neu[p] = neu.get(p, 0) + 1
     chat["n"] = sorted(liste, key=lambda m: m.get("t") or 0)[-MAX_NACHRICHTEN:]
     for p, n in neu.items():
         if push_senden and p in ("simon", "max"):
             name = "Simon" if p == "simon" else "Max"
             andere = {"max"} if p == "simon" else {"simon"}
             push_senden({"title": f"💬 {name}", "body": f"{n} neue Nachricht{'en' if n > 1 else ''} im Cockpit-Chat", "url": "#chat"}, andere)
+    for p in profil:
+        if push_senden and p in ("simon", "max") and p not in neu:
+            name = "Simon" if p == "simon" else "Max"
+            push_senden({"title": f"✨ {name}", "body": f"{name} hat Profilbild oder Spruch geändert – schau's dir an.", "url": "#chat"}, {"max"} if p == "simon" else {"simon"})
     return chat

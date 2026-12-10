@@ -523,6 +523,22 @@ details.more > *:not(summary) { margin-top: 8px; }
 .tdone b { font-size: 1.6rem; font-weight: 800; }
 .tdone p { color: #8a8f98; font-size: .92rem; }
 .tdone button { margin-top: 10px; border: 0; border-radius: 999px; padding: 13px 28px; font: 800 .95rem -apple-system, sans-serif; color: #fff; background: linear-gradient(90deg, #fd267a, #ff7854); cursor: pointer; }
+/* Profile */
+.iconbtn.avatar-btn.pic, .avatar.pic { background-size: cover; background-position: center; color: transparent; }
+.pava { width: 64px; height: 64px; border-radius: 50%; background: var(--accent) center / cover; color: #000; display: grid; place-items: center; font: 800 1.2rem var(--mono); flex: none; border: 2px solid var(--line2); }
+.pava.big { width: 96px; height: 96px; font-size: 1.6rem; }
+.pava.sm { width: 26px; height: 26px; font-size: .6rem; border-width: 1px; }
+.pcard { display: flex; gap: 14px; align-items: center; }
+.pcard .cap { font-size: .95rem; color: #d8d6cf; margin-top: 4px; font-style: italic; }
+.pcard .nm3 { font-weight: 700; font-size: 1.1rem; }
+.pedit { display: flex; flex-direction: column; gap: 10px; }
+.pedit .prow { display: flex; gap: 14px; align-items: center; }
+.pedit label.btn { width: auto; display: inline-block; padding: 10px 14px; text-align: center; cursor: pointer; }
+.pedit input[type=file] { display: none; }
+.chathead { display: flex; align-items: center; gap: 10px; padding-right: 48px; }
+.chathead .grow { min-width: 0; }
+.chathead .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc .likedyou { display: inline-flex; align-items: center; gap: 6px; }
 /* Chat */
 .chatbox { display: flex; flex-direction: column; min-height: calc(100svh - 140px); }
 .chatlist { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 12px; }
@@ -796,7 +812,8 @@ function showTab(t, push = true) {
   $("#title").textContent = TITLES[t];
   if (push) history.replaceState(null, "", location.pathname + location.search + "#" + t);
   try { window.scrollTo({ top: 0 }); } catch {}
-  if (t === "meldungen") setTimeout(markSeen, 1500);
+  if (t === "meldungen") { markSeen(); clearNotes(["#m=", "#meldungen"]); }
+  if (t === "ideen") clearNotes(["#ideen"]);
   if (t === "welt") requestAnimationFrame(drawCharts);
 }
 function goPane(g, sub, scroll = true) {
@@ -815,7 +832,7 @@ $("#reload").addEventListener("click", () => refreshAll(true));
 $("#help").addEventListener("click", () => openHelp());
 $("#bell").addEventListener("click", () => showTab("meldungen"));
 $("#chatbtn").addEventListener("click", () => openChat());
-$("#avatar").addEventListener("click", () => openWho(false));
+$("#avatar").addEventListener("click", () => (me() ? openProfile() : openWho(false)));
 
 /* ---------- Sheet ---------- */
 function openSheet(nodes) {
@@ -1261,6 +1278,7 @@ function openGeheim() {
 }
 /* ---------- MORNING BRIEFING: erscheint beim ersten Öffnen ab 05:00 Uhr (deutsche Zeit), einmal pro Tag ---------- */
 function openBriefing() {
+  clearNotes(["#briefing"]);
   const B = BERLIN(), slot = slotOf(B), p = me(), abs = (DK && DK.briefing) || [];
   const v = p ? p.vorname : Object.values(PEOPLE).map((x) => x.vorname).join(" & ");
   const n = DK ? (DK.tipps || []).length : 0, g = DK ? (DK.geheimtipps || []).length : 0;
@@ -1290,6 +1308,8 @@ function limitNote(status, was) {
 function applyPerson() {
   const p = me(), av = $("#avatar");
   av.textContent = p ? initials(p.name) : "?";
+  let pf = null; try { pf = p ? profilOf(p.key) : null; } catch {}  // beim allerersten Aufruf ist der Chat-Teil noch nicht geladen
+  av.classList.toggle("pic", !!(pf && pf.bild)); av.style.backgroundImage = pf && pf.bild ? `url("${pf.bild}")` : "";
   av.setAttribute("aria-label", p ? `Begrüßung für ${p.name} – antippen zum Wechseln` : "Wer bist du?");
   const link = document.querySelector('link[rel="manifest"]'); if (p && link) link.href = `manifest-${p.key}.webmanifest`;
   const tt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (p && tt) tt.content = `Cockpit ${p.vorname}`;
@@ -1729,7 +1749,7 @@ async function refreshAll(manual) {
   } finally { busy = false; btn.classList.remove("spin"); }
 }
 setInterval(() => { if (document.visibilityState === "visible") refreshAll(false); }, 3 * 60e3);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (Date.now() - live.last > 60e3) refreshAll(false); setTimeout(maybeBriefing, 1200); pushAuffrischen(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { markSeen(); clearNotes(null); if (state.tab === "meldungen") clearNotes(["#m=", "#meldungen"]); if (Date.now() - live.last > 60e3) refreshAll(false); setTimeout(maybeBriefing, 1200); pushAuffrischen(); } });
 
 /* ---------- START: alles Wichtige auf einen Blick ---------- */
 const VAPID = "BOuPCaZT6CudtxZvm38sRF4TlaGQYkhVrCSSRm3sjAQsC6aifi_6dt2oBpwgeGaDsulG-Maq44RkGi-8Ly1NrFM";
@@ -1886,7 +1906,17 @@ function renderMeldungen() {
 const seenZ = () => store.get("mseen", "");
 function unread() { const M = (LV && LV.meldungen) || [], z = seenZ(), cut = new Date(Date.now() - 864e5).toISOString(); return M.filter((m) => m.z > z && m.z > cut).length; }
 function renderBadge() { const n = unread(); [$("#bell-n"), $("#tab-n")].forEach((b) => { if (!b) return; b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); }); }
-function markSeen() { const M = (LV && LV.meldungen) || []; if (state.tab === "meldungen" && M.length) { store.set("mseen", M[0].z); renderBadge(); } }
+function markSeen() {
+  const M = (LV && LV.meldungen) || [];
+  if (state.tab !== "meldungen" || document.visibilityState === "hidden" || !M.length) return;
+  const z = M.map((m) => m.z).sort().pop(); if (z > seenZ()) store.set("mseen", z); renderBadge();
+}
+function clearNotes(teile) {  // gesehene Mitteilungen aus der Mitteilungszentrale entfernen
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.ready.then((r) => r.getNotifications ? r.getNotifications() : []).then((ns) => ns.forEach((n) => {
+    const u = String((n.data && n.data.url) || ""), hs = u.includes("#") ? u.slice(u.indexOf("#")) : "";
+    if (teile === null ? !hs : teile.some((t) => hs.startsWith(t))) n.close(); })).catch(() => {});
+}
 
 /* ---------- CHAT: Simon ↔ Max, Ende-zu-Ende verschlüsselt (Chat-Code kennt nur ihr) ---------- */
 const CHAT_URL = "https://ntfy.sh/mc-chat-7ff0d61e72ef2498f7b599ed";
@@ -1915,30 +1945,112 @@ async function chatLoad(full) {
   if (full || !CH.archiv) jobs.push((async () => { for (const u of [`https://api.github.com/repos/${REPO}/contents/chat.json?ref=live`, `https://raw.githubusercontent.com/${REPO}/live/chat.json?t=${Date.now()}`]) {
     try { const r = await fetch(u, { cache: "no-store", headers: u.includes("api.github") ? { Accept: "application/vnd.github.raw+json" } : {} }); if (r.ok) { CH.archiv = true; return (await r.json()).n || []; } } catch {} } return []; })());
   const res = await Promise.all(jobs);
+  const vorher = CH.msgs.size;
   await chatAdd(res.flat());
-  chatBadge();
+  if (CH.msgs.size !== vorher) profilesChanged();
+  chatBadge(); profilAuffrischen();
 }
 const chatSeen = () => store.get("chatseen", 0);
 function chatBadge() {
-  const k = (me() || {}).key, n = [...CH.msgs.values()].filter((m) => m.b && m.p !== k && m.t > chatSeen()).length, b = $("#chat-n");
+  const k = (me() || {}).key, n = [...CH.msgs.values()].filter((m) => m.b && !m.b.pf && m.p !== k && m.t > chatSeen()).length, b = $("#chat-n");
   if (b) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); }
 }
-async function chatSend(text, ref) {
+async function chatPost(obj, kind) {
   const key = await chatKey(), p = (me() || {}).key || "";
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc(JSON.stringify({ t: text.slice(0, 1500), ref: ref || null, z: Date.now() })));
-  const r = await fetch(CHAT_URL, { method: "POST", body: JSON.stringify({ p, c: b64e(c), iv: b64e(iv) }) });
+  const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc(JSON.stringify({ ...obj, z: Date.now() })));
+  const r = await fetch(CHAT_URL, { method: "POST", body: JSON.stringify({ p, c: b64e(c), iv: b64e(iv), ...(kind ? { k: kind } : {}) }) });
   if (!r.ok) throw new Error("Chat " + r.status);
   const d = await r.json().catch(() => null);
-  const id = (d && d.id) || "lokal" + Date.now();
-  CH.msgs.set(id, { i: id, t: Math.floor(Date.now() / 1000), p, b: { t: text, ref } });
+  const id = (d && d.id) || "lokal" + Date.now() + Math.random();
+  CH.msgs.set(id, { i: id, t: Math.floor(Date.now() / 1000), p, b: obj });
+}
+const chatSend = (text, ref) => chatPost({ t: text.slice(0, 1500), ref: ref || null });
+
+/* ---------- PROFILE: Bild + Spruch, verschlüsselt über den Chat geteilt (nur Simon & Max sehen sie) ---------- */
+function profiles() {
+  const out = { ...store.get("profiles", {}) }, parts = {};
+  [...CH.msgs.values()].filter((m) => m.b && m.b.pf && PEOPLE[m.p]).forEach((m) => {
+    const x = m.b.pf, g = parts[m.p + "|" + x.v] = parts[m.p + "|" + x.v] || { p: m.p, v: x.v, n: x.n, t: 0, d: [], cap: "" };
+    g.d[x.i] = x.d; g.t = Math.max(g.t, m.t || 0); if (x.i === 0) g.cap = x.cap || "";
+  });
+  Object.values(parts).forEach((g) => {
+    if (g.d.filter((x) => typeof x === "string").length !== g.n) return;
+    if (!out[g.p] || (out[g.p].t || 0) < g.t) out[g.p] = { v: g.v, t: g.t, bild: g.d.join("") || null, cap: g.cap };
+  });
+  return out;
+}
+let PF_CACHE = null;
+function profilOf(k) { if (!PF_CACHE) PF_CACHE = profiles(); return PF_CACHE[k] || null; }
+function profilesChanged() {
+  const neu = profiles(); PF_CACHE = neu; store.set("profiles", neu); applyPerson();
+}
+function avaEl(k, cls) {
+  const pf = profilOf(k), p = PEOPLE[k] || { name: "?" };
+  return h("span", { class: "pava " + (cls || ""), style: pf && pf.bild ? `background-image:url("${pf.bild}");color:transparent` : "" }, initials(p.name));
+}
+async function bildVerkleinern(file) {
+  const url = await new Promise((ok, err) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = err; r.readAsDataURL(file); });
+  const img = await new Promise((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => err(new Error("Bild nicht lesbar")); i.src = url; });
+  const c = document.createElement("canvas"), S = 160; c.width = c.height = S;
+  const q = Math.min(img.naturalWidth, img.naturalHeight), x = (img.naturalWidth - q) / 2, y = (img.naturalHeight - q) / 2;
+  c.getContext("2d").drawImage(img, x, y, q, q, 0, 0, S, S);
+  for (const qual of [0.8, 0.7, 0.6, 0.5, 0.4, 0.3]) { const d = c.toDataURL("image/jpeg", qual); if (d.length <= 9600) return d; }
+  c.width = c.height = 112; c.getContext("2d").drawImage(img, x, y, q, q, 0, 0, 112, 112); return c.toDataURL("image/jpeg", 0.5);
+}
+async function profilSenden(bild, cap) {
+  const v = b64e(crypto.getRandomValues(new Uint8Array(6))), n = bild ? Math.ceil(bild.length / 2400) : 1;
+  for (let i = 0; i < n; i++) await chatPost({ pf: { v, n, i, d: bild ? bild.slice(i * 2400, (i + 1) * 2400) : "", ...(i === 0 ? { cap } : {}) } }, "pf");
+  const all = store.get("profiles", {}); all[(me() || {}).key] = { v, t: Math.floor(Date.now() / 1000), bild, cap }; store.set("profiles", all);
+  store.set("pfsent", Date.now()); PF_CACHE = null; applyPerson();
+}
+async function profilAuffrischen() {  // eigenes Profil erneut schicken, falls es aus dem Chat-Archiv gefallen ist
+  const k = (me() || {}).key, mine = (store.get("profiles", {}) || {})[k];
+  if (!k || !mine || !CH.archiv || !store.get("chatcode", "") || Date.now() - store.get("pfsent", 0) < 864e5) return;
+  const da = [...CH.msgs.values()].some((m) => m.p === k && m.b && m.b.pf && m.b.pf.v === mine.v);
+  if (!da) { store.set("pfsent", Date.now()); profilSenden(mine.bild, mine.cap).catch(() => {}); }
+}
+function openProfile() {
+  const k = (me() || {}).key, o = otherKey();
+  if (!store.get("chatcode", "")) {
+    openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Euer Profil"),
+      h("p", {}, "Profilbild und Spruch werden verschlüsselt über euren Chat geteilt – nur ihr beide seht sie. Legt dafür zuerst euren gemeinsamen Chat-Code fest."),
+      h("button", { class: "btn", onclick: () => openChat() }, "Chat-Code festlegen"),
+      h("button", { class: "btn ghost", onclick: () => openWho(false) }, "Person wechseln")]);
+    return;
+  }
+  const mine = profilOf(k) || {};
+  let bild = mine.bild || null;
+  const prev = avaEl(k, "big"); const setPrev = () => { prev.style.backgroundImage = bild ? `url("${bild}")` : ""; prev.style.color = bild ? "transparent" : ""; };
+  const file = h("input", { type: "file", accept: "image/*" });
+  file.addEventListener("change", async () => { const fl = file.files && file.files[0]; if (!fl) return;
+    try { bild = await bildVerkleinern(fl); setPrev(); } catch (e) { toast("Bild konnte nicht gelesen werden"); } });
+  const cap = h("input", { class: "inp", maxlength: "80", placeholder: "Dein Spruch, z. B. „Buy the dip 🚀“", value: mine.cap || "" });
+  let busy2 = false;
+  const save = h("button", { class: "btn", onclick: async () => { if (busy2) return; busy2 = true; save.textContent = "Speichert …";
+    try { await profilSenden(bild, cap.value.trim().slice(0, 80)); toast(`✓ Profil gespeichert – ${o ? PEOPLE[o].vorname : "der andere"} sieht es gleich`); openProfile(); }
+    catch (e) { toast("Nicht gespeichert – keine Verbindung"); save.textContent = "Speichern"; } finally { busy2 = false; } } }, "Speichern");
+  const other = o ? profilOf(o) : null;
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Profile"),
+    o ? h("div", { class: "card pcard" }, avaEl(o), h("div", { class: "grow" }, h("div", { class: "nm3" }, PEOPLE[o].name),
+      h("div", { class: "cap" }, other && other.cap ? `„${other.cap}“` : "Noch kein Spruch"))) : null,
+    h("div", { class: "eyebrow", style: "margin-top:6px" }, "Dein Profil"),
+    h("div", { class: "card pedit" },
+      h("div", { class: "prow" }, prev, h("div", { class: "grow" }, h("div", { class: "nm3" }, PEOPLE[k].name),
+        h("div", { style: "display:flex;gap:8px;margin-top:8px;flex-wrap:wrap" }, h("label", { class: "btn ghost" }, "📷 Bild wählen", file),
+          h("button", { class: "btn ghost", style: "width:auto;padding:10px 14px", onclick: () => { bild = null; setPrev(); } }, "Entfernen")))),
+      cap, save,
+      h("p", { class: "note" }, "Bild wird quadratisch zugeschnitten und klein gespeichert. Nur ihr beide könnt es sehen (verschlüsselt mit eurem Chat-Code).")),
+    h("button", { class: "btn ghost", onclick: () => openWho(false) }, "Person wechseln")]);
+  setPrev();
 }
 function openRef(ref) {
   if (ref.k === "tipp") { const t = allTips().find((x) => x.id === ref.id) || allTips().find((x) => x.ticker === ref.ticker); if (t) return openTip(t); toast("Dieser Tipp ist nicht mehr aktiv"); }
   else if (ref.k === "meldung") { closeSheet(); openMeldung(ref.id); }
 }
 function chatItems() {
-  const k = (me() || {}).key, out = [...CH.msgs.values()].filter((m) => m.b).map((m) => ({ t: m.t, m }));
+  const k = (me() || {}).key, out = [...CH.msgs.values()].filter((m) => m.b && !m.b.pf).map((m) => ({ t: m.t, m }));
+  [...CH.msgs.values()].filter((m) => m.b && m.b.pf && m.b.pf.i === 0).forEach((m) => out.push({ t: m.t, sys: `✨ ${(PEOPLE[m.p] || {}).vorname || "Jemand"} hat das Profil aktualisiert` }));
   const akt = (LV && LV.tipps && LV.tipps.aktivitaet) || [];
   akt.forEach((a) => { const z = Date.parse(a.z) / 1000; if (!isNaN(z)) out.push({ t: z, sys: `${(PEOPLE[a.p] || {}).vorname || "Jemand"} ${a.a === "super" ? "★ super-liked" : a.a === "keep" ? "♥ liked" : "✕ hat aussortiert:"} ${tkShort(a.ticker)}` }); });
   out.sort((x, y) => x.t - y.t);
@@ -1988,10 +2100,11 @@ async function openChat(ref) {
   };
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !isIOS()) { e.preventDefault(); send(); } });
   openSheet([h("div", { class: "chatbox" },
-    h("div", { style: "padding-right:48px" }, h("div", { class: "tk" }, `Chat mit ${o ? PEOPLE[o].vorname : "…"}`), h("p", { class: "note" }, "🔒 Ende-zu-Ende verschlüsselt · Likes erscheinen hier automatisch")),
+    h("div", { class: "chathead" }, o ? avaEl(o) : null, h("div", { class: "grow" }, h("div", { class: "tk" }, `${o ? PEOPLE[o].vorname : "Chat"}`),
+      h("p", { class: "note" }, o && profilOf(o) && profilOf(o).cap ? `„${profilOf(o).cap}“` : "🔒 Ende-zu-Ende verschlüsselt · Likes erscheinen hier automatisch"))),
     warn, list,
     h("div", { class: "composer" }, att, h("div", { class: "row2" }, ta, h("button", { class: "send", "aria-label": "Senden", onclick: send }, "↑"))))]);
-  drawAtt(); draw(true);
+  drawAtt(); draw(true); clearNotes(["#chat"]);
   await chatLoad(true); draw(true);
   CH.timer = setInterval(async () => { const n = CH.msgs.size; await chatLoad(false); if (CH.msgs.size !== n) draw(true); }, 8000);
   onSheetClose = () => { clearInterval(CH.timer); CH.timer = null; };
@@ -2062,7 +2175,7 @@ function openSwipe() {
         sp ? h("div", { class: "chart2" }, sp) : null,
         h("div", { class: "shade" }),
         h("div", { class: "info" },
-          ov && voteWord[ov] ? h("div", { class: "likedyou" + (ov === "super" ? " sup" : "") }, ov === "super" ? `★ ${PEOPLE[other].vorname} hat super-geliked` : `♥ ${PEOPLE[other].vorname} mag das`) : null,
+          ov && voteWord[ov] ? h("div", { class: "likedyou" + (ov === "super" ? " sup" : "") }, avaEl(other, "sm"), ov === "super" ? `★ ${PEOPLE[other].vorname} hat super-geliked` : `♥ ${PEOPLE[other].vorname} mag das`) : null,
           h("div", { class: "nm2" }, (t.geheim ? "💎 " : "") + tkShort(t.ticker), h("small", {}, lg ? "▲ Long" : "▼ Short")),
           h("div", { class: "sub2" }, shortName(t.name), t.horizont ? " · " + t.horizont : ""),
           h("div", { style: "font-weight:700;font-size:1.02rem" }, t.titel),
@@ -2162,7 +2275,7 @@ const HELP = [["🏠", "Start", "Alles Wichtige auf einen Blick: neueste Meldung
   ["☕", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: ein kurzer Text, was los war und was heute zählt. Später über den Knopf unter der Begrüßung."],
   ["💬", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt mit eurem gemeinsamen Chat-Code. Tipps und Meldungen lassen sich mit „An … schicken“ direkt teilen. Likes und Super-Likes erscheinen dort auch."],
   ["↻", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst (werktags alle 5 Minuten frisch). Der Pfeil oben holt sie sofort. Texte kommen jeden Morgen vor 5 Uhr neu, Tipps zusätzlich werktags um 09:15 und 15:45."],
-  ["👤", "Dein Kürzel oben rechts", "Damit die App dich mit Namen begrüßt. Antippen zum Wechseln. Alle Inhalte sind für euch beide gleich."]];
+  ["👤", "Dein Profil oben rechts", "Antippen: eigenes Profilbild und Spruch festlegen, das Profil des anderen ansehen oder die Person wechseln. Profile sehen nur Simon und Max (verschlüsselt über den Chat). Alle Tipps und Inhalte sind für euch beide gleich."]];
 function openHelp() {
   store.set("help", 1);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "So funktioniert die App"),
