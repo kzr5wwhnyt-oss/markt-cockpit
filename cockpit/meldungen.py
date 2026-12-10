@@ -274,7 +274,7 @@ class Push:
         from pywebpush import webpush, WebPushException
         try:
             webpush(subscription_info=sub, data=json.dumps(payload, ensure_ascii=False), vapid_private_key=self.raw,
-                    vapid_claims={"sub": "https://kzr5wwhnyt-oss.github.io"}, ttl=6 * 3600, timeout=15)
+                    vapid_claims={"sub": "https://kzr5wwhnyt-oss.github.io"}, ttl=6 * 3600, timeout=15, headers={"Urgency": "high"})
             return True
         except WebPushException as e:
             code = getattr(e.response, "status_code", None)
