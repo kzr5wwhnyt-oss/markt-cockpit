@@ -504,6 +504,10 @@ details.more > *:not(summary) { margin-top: 8px; }
 .tc .nm2 small { font-size: 1.35rem; font-weight: 400; opacity: .95; }
 .tc .sub2 { font-size: .92rem; opacity: .9; display: flex; align-items: center; gap: 6px; }
 .tc .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tc .px2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tc .px2 b { font: 700 1.45rem/1.1 var(--mono); letter-spacing: -.03em; margin-right: 2px; }
+.tc .px2 span { border-radius: 999px; padding: 3px 9px; font: 700 .76rem var(--mono); background: rgba(255,255,255,.18); }
+.tc .px2 span.g { background: rgba(33,208,124,.3); } .tc .px2 span.r { background: rgba(255,68,88,.32); }
 .tc .chips span { background: rgba(255,255,255,.18); border-radius: 999px; padding: 4px 10px; font-size: .78rem; font-weight: 600; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .tc .chips span.g { background: rgba(33,208,124,.3); } .tc .chips span.r { background: rgba(255,68,88,.32); }
 .tc .bio { font-size: .9rem; line-height: 1.4; opacity: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1862,6 +1866,8 @@ function tipFlags(t) {
     mine && !(t.votes || {})[(me() || {}).key] ? h("span", { class: "pill n" }, mine === "drop" ? "✕ von dir" : `${voteWord[mine]} von dir`) : null);
 }
 const offeneTipps = () => { const k = (me() || {}).key || "?"; return allTips().filter((t) => t.id && !store.get("votes", {})[t.id] && !(t.votes || {})[k]); };
+const CUR = { USD: "$", EUR: "€", GBP: "£", GBp: "p", CHF: "CHF", JPY: "¥" };
+const seitTipp = (t) => isNum(t.call_kurs) && isNum(t.kurs) && t.call_kurs && Math.abs(t.kurs / t.call_kurs - 1) >= 0.0005 ? (t.kurs / t.call_kurs - 1) * 100 * (t.richtung === "long" ? 1 : -1) : null;
 function sinceCall(t) {
   const lg = t.richtung === "long", k = t.kurs;
   const hit = lg ? (k <= t.stop ? "stop" : k >= t.ziel ? "ziel" : null) : (k >= t.stop ? "stop" : k <= t.ziel ? "ziel" : null);
@@ -2425,10 +2431,12 @@ function openSwipe() {
           ov && voteWord[ov] ? h("div", { class: "likedyou" + (ov === "super" ? " sup" : "") }, avaEl(other, "sm"), ov === "super" ? `★ ${PEOPLE[other].vorname} hat super-geliked` : `♥ ${PEOPLE[other].vorname} mag das`) : null,
           h("div", { class: "nm2" }, t.geheim ? ic("gem", "l") : null, tkShort(t.ticker), h("small", {}, lg ? "▲ Long" : "▼ Short")),
           h("div", { class: "sub2" }, shortName(t.name), t.horizont ? " · " + t.horizont : ""),
+          isNum(t.kurs) ? h("div", { class: "px2" }, h("b", {}, `${pxd(t.kurs)} ${CUR[t.waehrung] || t.waehrung || ""}`),
+            isNum(t.tag_pct) ? h("span", { class: t.tag_pct >= 0 ? "g" : "r" }, `${pc(t.tag_pct, 1)} ${tagL(t.kurs_datum)}`) : null,
+            seitTipp(t) !== null ? h("span", { class: seitTipp(t) >= 0 ? "g" : "r" }, `${pc(seitTipp(t), 1)} seit Tipp`) : null) : null,
           h("div", { style: "font-weight:700;font-size:1.02rem" }, t.titel),
           h("div", { class: "chips" }, h("span", {}, `Überzeugung ${t.conviction || 3}/5`), isNum(t.crv) ? h("span", {}, `Chance ${f(t.crv, 1)} : 1`) : null,
-            h("span", { class: "r" }, `Stop ${pxd(t.stop)}`), h("span", { class: "g" }, `Ziel ${pxd(t.ziel)}`),
-            isNum(t.tag_pct) ? h("span", { class: t.tag_pct >= 0 ? "g" : "r" }, `${pc(t.tag_pct, 1)} ${tagL(t.kurs_datum)}`) : null),
+            h("span", { class: "r" }, `Stop ${pxd(t.stop)}`), h("span", { class: "g" }, `Ziel ${pxd(t.ziel)}`)),
           h("p", { class: "bio" }, (t.geheim && t.warum_geheim) || t.idee))),
       h("div", { class: "tst like" }, "LIKE"), h("div", { class: "tst nope" }, "NOPE"), h("div", { class: "tst sup" }, "SUPER", h("br"), "LIKE"));
     if (sp) { sp.style.width = "100%"; sp.style.height = "100%"; }
