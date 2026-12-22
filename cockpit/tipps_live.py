@@ -160,6 +160,23 @@ PERSONEN = ("simon", "max")
 WORT = {"keep": "♥ geliked", "super": "⭐ super-geliked"}
 
 
+def _verlauf(tl, heute):
+    """Schlusskurse der letzten 12 Monate je Tipp (für Chart mit Hilfslinien und Szenario-Rechnung in der App), einmal am Tag."""
+    import yfinance as yf
+    tks = {t["ticker"] for t in tl.get("liste", [])}
+    V = {k: v for k, v in (tl.get("verlauf") or {}).items() if k in tks}
+    fehlt = sorted(s for s in tks if (V.get(s) or {}).get("d") != heute)
+    if fehlt:
+        df = yf.download(fehlt, period="1y", interval="1d", group_by="ticker", progress=False, auto_adjust=False, threads=True)
+        for s in fehlt:
+            try:
+                c = (df[s]["Close"] if s in df.columns.get_level_values(0) else df["Close"]).dropna()
+                V[s] = {"d": heute, "d0": c.index[0].strftime("%Y-%m-%d"), "c": [round(float(x), 4) for x in c.tolist()][-260:]}
+            except Exception:
+                V[s] = {"d": heute, "c": []}
+    tl["verlauf"] = V
+
+
 def zyklus(jetzt, live, state, alt_live, push_senden=None):
     jetzt = jetzt.astimezone(BERLIN)
     heute = jetzt.strftime("%Y-%m-%d")
@@ -290,6 +307,10 @@ def zyklus(jetzt, live, state, alt_live, push_senden=None):
     nxt = next((f"{h:02d}:{m:02d}" for h, m in SLOTS if t_min < h * 60 + m), None) if werktag else None
     tl["naechstes"] = nxt
     tl["slots"] = [f"{h:02d}:{m:02d}" for h, m in SLOTS]
+    try:
+        _verlauf(tl, heute)
+    except Exception as e:
+        log(f"::warning::Tipp-Verlauf: {str(e)[:120]}")
     live["tipps"] = tl
     if neue and push_senden:
         txt = " · ".join(f"{'▲' if t['richtung'] == 'long' else '▼'} {t['titel']}" for t in neue)

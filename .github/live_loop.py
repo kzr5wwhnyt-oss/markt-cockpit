@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import meldungen  # noqa: E402  Markt-Scanner, Übernahme-Radar, Push
 import tipps_live  # noqa: E402  Tipps über den Tag, Bewertungen
 import chat_live  # noqa: E402  Chat zwischen Simon und Max (Ende-zu-Ende verschlüsselt, Archiv)
+import radar  # noqa: E402  Schnell-Radar: SEC, Pressemitteilungen, Reddit – jede Minute
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -110,6 +111,7 @@ def pause(jetzt):
 
 alt_live, state, chat = zustand_laden()
 fehler = 0
+radar_zeit = buzz_zeit = 0.0
 while time.time() - START < LAUFZEIT:
     jetzt = datetime.now(BERLIN)
     try:
@@ -119,7 +121,7 @@ while time.time() - START < LAUFZEIT:
     try:
         sh("git", "pull", "-q", "--rebase", "origin", "main")  # neue Ticker-Liste nach dem Morgen-Update
         data, n = kurse()
-        for k in ("scan", "meldungen", "meldungen_an", "tipps"):
+        for k in ("scan", "meldungen", "meldungen_an", "tipps", "buzz"):
             if k in alt_live:
                 data[k] = alt_live[k]
         try:
@@ -151,6 +153,17 @@ while time.time() - START < LAUFZEIT:
     ende = time.time() + min(pause(datetime.now(BERLIN)), max(1, rest))
     while time.time() < ende:
         time.sleep(min(15, max(0, ende - time.time())))
+        if time.time() - radar_zeit >= 60:  # Schnell-Radar: jede Minute, Reddit alle 10 Minuten
+            radar_zeit = time.time()
+            try:
+                mit_buzz = time.time() - buzz_zeit >= 600
+                if mit_buzz:
+                    buzz_zeit = time.time()
+                neu = radar.zyklus(datetime.now(BERLIN), alt_live, state, lambda p: meldungen.push_alle(state, p), alt_live.get("q"), mit_buzz)
+                if (neu or mit_buzz) and alt_live.get("q"):
+                    veroeffentlichen(alt_live, state, chat)
+            except Exception as e:
+                print(f"::warning::Radar: {str(e)[:160]}", flush=True)
         try:
             vorher = state.get("chat_seit")
             chat = chat_live.zyklus(chat, state, lambda p, an=None, nachts=False: meldungen.push_alle(state, p, an, nachts))

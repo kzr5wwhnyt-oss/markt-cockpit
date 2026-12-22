@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NTFY = "https://ntfy.sh/mc-599f7a47786a111ad2341d48"
 APP_URL = "https://kzr5wwhnyt-oss.github.io/markt-cockpit/"
 KI_PRO_TAG = 20          # KI-Aufrufe pro Tag nur für Meldungen (ein Aufruf schreibt bis zu 6 Meldungen)
-MAX_PUSH_PRO_TAG = 12    # danach nur noch in der App
+MAX_PUSH_PRO_TAG = 15    # danach nur noch in der App (gilt zusammen mit dem Schnell-Radar)
 BEHALTEN_TAGE = 3
 US = {"NMS", "NYQ", "NGM", "NCM", "ASE", "PCX", "BTS"}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh) markt-cockpit"}
@@ -209,6 +209,7 @@ def kurs(sym):
 # ---------- KI ----------
 def ki_schreiben(items, heute_gemeldet):
     import ki
+    import radar
     prompt = f"""Du bist der Trading-Analyst von Simon und Max (zwei private Trader, Long und Short, auch mit Hebel).
 Hier sind neue Ereignisse (JSON). Schreibe zu jedem relevanten Ereignis eine kurze Meldung auf Deutsch, locker und klar, ohne Floskeln.
 
@@ -229,13 +230,15 @@ Regeln:
 - Kommentiere keine Abweichungen zwischen Prozentzahlen in Schlagzeilen und dem aktuellen Kurs; nimm die Zahlen aus "veraenderung_heute_prozent".
 - Wenn kein Kurs vorliegt (Deals), erwähne das nicht.
 - richtung: "long", "short" oder "abwarten".
+{radar.IMPACT_REGELN}
 - quellen: Nummern der genutzten Schlagzeilen aus "schlagzeilen" (bei Deals die eigene Schlagzeile = 0).
 - Zusammen höchstens 90 Wörter pro Meldung. Zahlen deutsch (Komma, „Mrd.“).
 
 Ereignisse:
 {json.dumps(items, ensure_ascii=False)}
 
-Antworte NUR mit JSON: {{"meldungen": [{{"id": "...", "relevant": true, "firma": "...", "ticker": "...", "titel": "...", "was": "...", "markt": "...", "tipp": "...", "richtung": "...", "quellen": [0]}}]}}"""
+Antworte NUR mit JSON: {{"meldungen": [{{"id": "...", "relevant": true, "firma": "...", "ticker": "...", "titel": "...", "was": "...", "markt": "...", "tipp": "...", "richtung": "...",
+"erwartung": "...", "impact": "...", "impact_richtung": "...", "betroffen": [], "quellen": [0]}}]}}"""
     return ki.ask(prompt, timeout=240).get("meldungen", [])
 
 
@@ -405,6 +408,8 @@ def zyklus(jetzt, live, state, quotes):
             except Exception as e:
                 log(f"::warning::KI-Meldung: {str(e)[:160]}")
         import ki
+        import radar
+        spx = ((quotes or {}).get("^GSPC") or [None])[0]
         zeit = jetzt.astimezone(timezone.utc).isoformat(timespec="minutes")
         for r, it in zip(kandidaten, items):
             t = texte.get(r["s"]) or {}
@@ -417,7 +422,8 @@ def zyklus(jetzt, live, state, quotes):
                  "titel": ki.text(t.get("titel"), 90, 14) or f"{r['n']} {'+' if r['p'] > 0 else '−'}{abs(r['p']):.1f} %".replace(".", ","),
                  "was": ki.text(t.get("was"), 400, 50) or (f"Neueste Schlagzeile: „{news[0]['t']}“" if news else "Grund noch unklar – keine Schlagzeile gefunden."),
                  "markt": ki.text(t.get("markt"), 400, 50), "tipp": ki.text(t.get("tipp"), 400, 50),
-                 "richtung": t.get("richtung") if t.get("richtung") in ("long", "short", "abwarten") else "", "ki": bool(t), "quellen": quellen[:3]}
+                 "richtung": t.get("richtung") if t.get("richtung") in ("long", "short", "abwarten") else "", "ki": bool(t), "quellen": quellen[:3],
+                 "impact": radar.impact_aus(t, quotes), "basis": {"k": r["k"], "spx": spx, "z": zeit} if r.get("k") else None}
             state["gemeldet"][r["s"]] = r["p"]
             neue.append(m)
         for i, d in enumerate(deals):
@@ -432,7 +438,7 @@ def zyklus(jetzt, live, state, quotes):
                  "s": sym, "n": kurzname(t.get("firma") or ""), "p": p, "k": k, "w": w,
                  "titel": ki.text(t.get("titel"), 90, 14), "was": ki.text(t.get("was"), 400, 50), "markt": ki.text(t.get("markt"), 400, 50),
                  "tipp": ki.text(t.get("tipp"), 400, 50), "richtung": t.get("richtung") if t.get("richtung") in ("long", "short", "abwarten") else "",
-                 "ki": True, "quellen": [d]}
+                 "ki": True, "quellen": [d], "impact": radar.impact_aus(t, quotes), "basis": {"k": k, "spx": spx, "z": zeit} if k else None}
             if sym:
                 state["gemeldet"][sym] = p or 0
             state["deals"].append(m["titel"])
@@ -473,6 +479,11 @@ def zyklus(jetzt, live, state, quotes):
         state["subs"] = push.sichern(state.get("_subs", {}))
     live["scan"] = scan
     live["meldungen"] = meldungen[:40]
+    try:
+        import radar
+        radar.auswirkung_nachfuehren(live, quotes)
+    except Exception as e:
+        log(f"::warning::Auswirkung: {str(e)[:160]}")
     live["meldungen_an"] = len(state.get("_subs", {})) if push else None
 
 
