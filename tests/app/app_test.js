@@ -44,7 +44,7 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Radar: S&P + Stimmung", () => !!$("#start .mhero svg") && (!!$("#start .puls") || "ohne Stimmung"));
   await check("Radar: 4 Kacheln", () => $$("#start .tiles .qt").length === 4 && $$("#start .tiles .qt").map((x) => x.querySelector("small").textContent).join(","));
   await check("Radar: Jetzt wichtig", () => $$("#start .sig").length + " · " + $$("#start .sig-t").map((x) => x.textContent.slice(0, 40)).join(" | "));
-  await check("Radar: Signal antippen → Signale", async () => { $("#start .sig").click(); await wait(400); const ok = T("#title") === "Signale"; await tab("start"); return ok; });
+  await check("Radar: Signal antippen → Signale", async () => { $("#start .sig2, #start .sig").click(); await wait(400); const ok = T("#title") === "Signale"; await tab("start"); return ok; });
   await check("Radar: Tipp-Karussell", () => { const n = $$("#start .tmini").length, c = $$("#start .tmini svg").length, m = $$("#start .tmini .mcl").length; return n && (n + " Karten, " + c + " Charts, " + m + " Szenario: " + $$("#start .tmini .mcl").slice(0, 4).map((x) => x.textContent).join(" | ")); });
   await check("Radar: Reddit", () => $$("#start .brow").length + " Zeilen: " + $$("#start .brow").map((x) => x.textContent.replace(/\s+/g, " ").slice(0, 40)).join(" | "));
   await check("Radar: Hilfe-Link", async () => { [...d.querySelectorAll("#start .helplink")].find((x) => /So funktioniert/.test(x.textContent)).click(); await wait(80); const ok = open() && /Szenario/.test(T("#sheet-body")); await close(); return ok; });

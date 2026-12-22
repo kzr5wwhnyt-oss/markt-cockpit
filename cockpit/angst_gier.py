@@ -93,6 +93,14 @@ def main():
            "komponenten": komp, "verlauf": [[d.strftime("%Y-%m-%d"), round(float(v))] for d, v in index.iloc[-260:].items()],
            "methode": "Durchschnitt aus bis zu 6 Bausteinen; jeder Baustein = Rang des heutigen Werts unter den letzten 252 Handelstagen (0–100)",
            "quellen": "Yahoo Finance (S&P 500, VIX, IEF, 50 größte US-Werte), FRED (ICE BofA US High Yield Spread)"}
+    # Wetterkarte (Radar): typische Tagesschwankung je Messpunkt = Standardabweichung der Tagesveränderung der letzten 20 Handelstage, in %
+    try:
+        W = ["^GSPC", "^NDX", "^GDAXI", "^N225", "^TNX", "EURUSD=X", "CL=F", "BTC-USD"]
+        wp = yf.download(W, period="3mo", auto_adjust=True, progress=False)["Close"]
+        res["sigma20"] = {t: round(float(wp[t].dropna().pct_change().iloc[-20:].std() * 100), 3) for t in W if t in wp and wp[t].dropna().size > 21}
+        res["vix"] = round(float(vix.iloc[-1]), 2)
+    except Exception as e:
+        print(f"::warning::Wetterkarte: Schwankungen fehlen ({str(e)[:80]})")
     with open(os.path.join(OUT, "angstgier.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False)
     print(f"Angst & Gier: {w} ({zone(w)}) · " + ", ".join(f"{c['name']} {c['score']}" for c in komp))

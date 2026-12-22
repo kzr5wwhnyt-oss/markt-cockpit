@@ -14,12 +14,14 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Markt-Cockpit: tägliche Trade-Ideen, Aktien, Weltlage und Vorjahresvergleich – automatisch aktualisiert.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Markt-Cockpit</title>
 <style>
+@font-face { font-family: "Archivo"; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 @font-face { font-family: "Grotesk"; src: url("fonts/grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Mono"; src: url("fonts/mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 :root {
@@ -905,6 +907,91 @@ main { padding: 4px 16px 0; }
 .wcode { white-space: pre-wrap; word-break: break-all; font: 500 .68rem/1.45 var(--mono); color: #cfcdc6; margin: 8px 0 0; -webkit-user-select: text; user-select: text; }
 .stale { border-radius: 14px; }
 .btn { border-radius: 14px; }
+
+/* ================= Entwurf „Marktwetter“: Hell & Dunkel, Archivo, Tintenblau + Signalorange (Rot/Grün nur für Kurse) ================= */
+:root {
+  --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --bg: #0b1322; --panel: #111c30; --panel2: #18263f; --line: #22324f; --line2: #2c3e5f; --edge: rgba(150,178,225,.15);
+  --fg: #eaf0f8; --muted: #93a2ba; --dim: #61718c;
+  --ink: #8fb0e6; --ink-strong: #c6d8f5; --ink-soft: #7189b4; --warm: #ff8a3d; --accent: #ff6b1a; --accent-bg: rgba(255,107,26,.14); --accent-line: rgba(255,107,26,.5);
+  --long: #33d68b; --short: #ff5d69; --long-bg: rgba(51,214,139,.12); --short-bg: rgba(255,93,105,.12);
+  --glass: var(--panel); --r: 12px; --topbg: #0b1322;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root {
+  --bg: #e8edf3; --panel: #f6f8fb; --panel2: #dde5ee; --line: #cbd5e2; --line2: #b7c4d5; --edge: rgba(20,42,80,.14);
+  --fg: #0f1c31; --muted: #4c5c74; --dim: #77859b;
+  --ink: #23457f; --ink-strong: #12305f; --ink-soft: #5b75a3; --warm: #cf530b; --accent: #e25a0e; --accent-bg: rgba(226,90,14,.10); --accent-line: rgba(226,90,14,.45);
+  --long: #0d8048; --short: #c3263a; --long-bg: rgba(13,128,72,.10); --short-bg: rgba(195,38,58,.10);
+  --topbg: #e8edf3;
+  color-scheme: light;
+} }
+html, body { background: var(--bg); }
+body { background-image: none; color: var(--fg); font-family: var(--sans); }
+::selection { color: var(--bg); }
+.top { background: var(--topbg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.top.scrolled { border-bottom-color: var(--edge); }
+.top h1 { font-family: var(--sans); font-weight: 800; font-stretch: 90%; }
+.top h1::before { box-shadow: none; }
+.tabbar { background: var(--panel); border: 1px solid var(--edge); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tabbar button[aria-current="page"] { background: var(--accent-bg); color: var(--fg); }
+.composer { background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card, .tcard, .hello, .brief, .mcard, .ncard, .qt, .board .g, .mhero, .agcard, .tmini, .wk, .depot { background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: none; }
+.seg { background: var(--panel2); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.sig-e { color: var(--muted); }
+.sech h2 { font-weight: 800; font-stretch: 92%; }
+.mhero .val, .dp-w b, .ag-z b, .wk-lage b { font-family: var(--sans); font-weight: 800; font-stretch: 88%; letter-spacing: -.02em; }
+.pushhint { background: var(--panel); border: 1px solid var(--edge); color: var(--fg); }
+
+/* Marktwetter */
+.wk { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 10px; cursor: pointer; }
+.wk-h { display: flex; justify-content: space-between; gap: 8px; }
+.wk-lage { display: flex; align-items: baseline; gap: 10px; }
+.wk-lage b { font-size: 1.45rem; }
+.wk-lage span { font-size: .8rem; color: var(--muted); }
+.wk-map { margin: 2px -4px 0; }
+.wk-map svg { display: block; }
+.wk-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .7rem; color: var(--muted); }
+.wk-leg i { display: inline-block; width: 16px; height: 2px; vertical-align: middle; margin-right: 5px; }
+.wk-leg .l-ink { background: var(--ink); } .wk-leg .l-warm { background: var(--warm); }
+.wk-formel { display: flex; flex-direction: column; gap: 8px; font-size: .84rem; line-height: 1.45; }
+.wk-formel p { margin: 0; }
+
+/* Warnstufen: Symbol + Wort; Tintenblau (Information, Beobachten), Orange (Warnung, Kritisch) */
+.sigs2 { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.sig2 { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; background: none; border: 0; color: var(--fg); padding: 12px 14px; cursor: pointer; font: inherit; }
+.sig2 + .sig2 { border-top: 1px solid var(--edge); }
+.sig2-k { display: flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--muted); }
+.sig2-k b { font-weight: 700; }
+.sig2-k .wi { display: inline-flex; }
+.sig2-b { display: flex; gap: 10px; align-items: flex-start; }
+.sig2-b .grow { min-width: 0; }
+.sig2 .sig-p { padding-top: 2px; }
+.st-info .sig2-k .wi, .st-info .sig2-k b { color: var(--ink-soft); }
+.st-obs .sig2-k .wi, .st-obs .sig2-k b { color: var(--ink); }
+.st-warn .sig2-k .wi, .st-warn .sig2-k b { color: var(--warm); }
+.st-krit { background: var(--accent-bg); }
+.st-krit .sig2-k .wi, .st-krit .sig2-k b { color: var(--accent); }
+
+/* Depot-Platzhalter */
+.depot { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.dp-h { display: flex; justify-content: space-between; align-items: center; }
+.demo-tag { font: 700 .66rem var(--sans); letter-spacing: .04em; color: var(--warm); border: 1px dashed var(--warm); border-radius: 6px; padding: 2px 7px; }
+.dp-w { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.dp-w b { font-size: 1.7rem; }
+.dp-w span { font-size: .8rem; font-weight: 600; }
+.dp-l { display: flex; flex-direction: column; border-top: 1px solid var(--edge); }
+.dp-r { display: grid; grid-template-columns: 1fr auto 70px; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--edge); font-size: .86rem; }
+.dp-r span:last-child { text-align: right; font-weight: 600; }
+.dp-wl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .8rem; }
+.dp-c { display: inline-flex; gap: 5px; }
+.mhero .chg { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.mhero .chg > span { white-space: nowrap; }
+.wk-liste .t2 { white-space: normal; overflow: visible; text-overflow: clip; }
+.tm-n { color: var(--muted); }
+.dp-note { margin: 0; font-size: .72rem; color: var(--muted); line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .agcard:active { transform: none; } }
 </style>
 </head>
 <body>
@@ -2877,7 +2964,8 @@ function marketHero() {
   const el = h("div", { class: "mhero", onclick: () => { showTab("welt"); goPane("welt", "wirtschaft"); } },
     h("div", { class: "eyebrow" }, h("span", {}, "S&P 500"), h("span", {}, tagLang(m.datum))),
     h("div", { class: "val num" }, f(m.wert, 0)),
-    h("div", { class: "chg" }, h("span", { class: cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} ${tagL(m.datum)}`), isNum(ch3) ? h("span", { class: cl(ch3) }, `${pc(ch3, 1)} `, h("small", {}, "3 Mon.")) : null));
+    h("div", { class: "chg" }, h("span", { class: cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} ${tagL(m.datum)}`), isNum(ch3) ? h("span", { class: cl(ch3) }, `${pc(ch3, 1)} `, h("small", {}, "3 Mon.")) : null,
+      (() => { const v = vorjahrSPX(); return v ? h("span", { class: cl(v.pct) }, `${pc(v.pct, 1)} `, h("small", {}, `ggü. ${dS(v.datum)}`)) : null; })()));
   const sp = sparkSVG(ser, 360, 64, true); if (sp) { const w = h("div", { class: "sp" }); w.appendChild(sp); sp.style.width = "100%"; sp.style.height = "64px"; el.appendChild(w); }
   if (!DATA.angstgier && isNum(st.wert)) el.appendChild(h("div", { class: "puls" }, h("span", {}, "Stimmung"), h("div", { class: "pg" }, h("i", { style: `left:${st.wert}%` })), h("b", { class: "num" }, `${st.wert} · ${st.label || ""}`)));
   return el;
@@ -2896,12 +2984,15 @@ function renderStart() {
   const top = M.slice().sort((a, b) => wichtig(b) - wichtig(a)).slice(0, 3);
   el.replaceChildren(...[
     h("div", { class: "hello2", id: "greet" }),
+    depotDemo(),
+    sech("Jetzt wichtig", M.length ? "Alle Signale ›" : null, () => showTab("meldungen")),
+    top.length ? h("div", { class: "card sigs2" }, ...top.map(sigRow2)) : h("div", { class: "card empty" }, LV ? "Gerade ist es ruhig. Der Radar prüft jede Minute SEC, Pressemitteilungen und Reddit." : "Lädt …"),
+    pushOn() || pushStatus() === "nope" ? null : h("button", { class: "pushhint", onclick: () => showTab("meldungen") }, ic("bell", "l"), "Eilmeldungen als Push einschalten ›"),
+    sech("Markt", null),
+    wetterKarte(),
     marketHero(),
     angstGier(),
     h("div", { class: "tiles" }, ...["^NDX", "^GDAXI", "BTC-USD", "GC=F"].map((id) => quoteTile(id, (QLABEL[id] || [])[0])).filter(Boolean)),
-    sech("Jetzt wichtig", M.length ? "Alle Signale ›" : null, () => showTab("meldungen")),
-    top.length ? h("div", { class: "card sigs" }, ...top.map(sigRow)) : h("div", { class: "card empty" }, LV ? "Gerade ist es ruhig. Der Radar prüft jede Minute SEC, Pressemitteilungen und Reddit." : "Lädt …"),
-    pushOn() || pushStatus() === "nope" ? null : h("button", { class: "pushhint", onclick: () => showTab("meldungen") }, ic("bell", "l"), "Eilmeldungen als Push einschalten ›"),
     sech("Tipps heute", tips.length ? "Alle ›" : null, () => { showTab("ideen"); goPane("ideen", "tipps"); }),
     DK && DK.datum !== BERLIN().date ? h("div", { class: "stale" }, `Tipps vom ${dS(DK.datum)} – die neuen kommen mit dem nächsten Morgen-Update.`) : null,
     tips.length ? h("div", { class: "carousel" }, ...tips.map(tipMini)) : h("div", { class: "card empty" }, "Die Tipps erscheinen mit dem nächsten Morgen-Update."),
@@ -2915,6 +3006,143 @@ function renderStart() {
     h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openWidget }, "Widget fürs Handy"), h("button", { class: "helplink", onclick: openHelp }, "So funktioniert die App")),
   ].filter(Boolean));
   tickClocks();
+}
+
+/* ---------- RADAR-ENTWURF: Marktwetter (Isobaren), Warnstufen, Depot-Platzhalter ---------- */
+// Messpunkte auf einer schematischen Weltkarte (x/y in einem 340×200-Feld). inv = steigender Wert bedeutet Druck auf Aktien.
+const WETTER = [
+  { id: "^GSPC", n: "USA", s: "S&P 500", x: 62, y: 92 }, { id: "^NDX", n: "US-Tech", s: "Nasdaq 100", x: 40, y: 142 },
+  { id: "^TNX", n: "Zinsen", s: "US 10 Jahre", x: 104, y: 40, inv: true }, { id: "EURUSD=X", n: "Euro/Dollar", s: "EUR/USD", x: 128, y: 128 },
+  { id: "^GDAXI", n: "Europa", s: "DAX", x: 184, y: 66 }, { id: "CL=F", n: "Öl", s: "WTI", x: 226, y: 136 },
+  { id: "^N225", n: "Asien", s: "Nikkei 225", x: 292, y: 70 }, { id: "BTC-USD", n: "Krypto", s: "Bitcoin", x: 296, y: 162 },
+];
+function wetterDaten() {
+  const A = DATA.angstgier || {}, S = A.sigma20 || {}, q = (LV && LV.q) || {};
+  const pts = WETTER.map((w) => {
+    const r = q[w.id], m = I.makro.find((x) => x.id === w.id);
+    const pct = r ? r[1] : m ? m.tag_pct : null, datum = r ? r[2] : m ? m.datum : null, sd = S[w.id];
+    if (!isNum(pct) || !isNum(sd) || sd <= 0) return null;
+    const z = Math.max(-3, Math.min(3, pct / sd)) * (w.inv ? -1 : 1);
+    return { ...w, pct, sd, z, datum };
+  }).filter(Boolean);
+  const vix = (q["^VIX"] && q["^VIX"][0]) || A.vix;
+  const delta = Math.max(0.3, Math.min(0.8, 0.5 * 16 / (isNum(vix) ? vix : 16)));
+  // Nervosität 0–100: 50 % Rang des VIX im letzten Jahr, 30 % Rang der S&P-Schwankung (20 Tage), 20 % Anteil fallender Big Player heute
+  const R = rows("spx"), rang = (arr, v) => arr.length ? arr.filter((x) => x < v).length / arr.length * 100 : 50;
+  const vixs = R.map((r) => r.vix).filter(isNum), spx = R.map((r) => r.spx).filter(isNum);
+  const ret = spx.slice(1).map((v, i) => Math.log(v / spx[i])), sdN = (a) => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length); };
+  const vols = ret.map((_, i) => i >= 19 ? sdN(ret.slice(i - 19, i + 1)) : null).filter(isNum);
+  const bp = (I.entities || []).filter((e) => e.gruppe === "big" && e.art === "firma").map((e) => q[e.ticker]).filter((r) => r && isNum(r[1]));
+  const teile = { vix: isNum(vix) ? rang(vixs, vix) : null, vol: vols.length ? rang(vols, vols[vols.length - 1]) : null, fall: bp.length ? bp.filter((r) => r[1] < 0).length / bp.length * 100 : null };
+  const g = [[teile.vix, .5], [teile.vol, .3], [teile.fall, .2]].filter(([v]) => isNum(v)), gw = g.reduce((s, [, w]) => s + w, 0);
+  const nerv = gw ? g.reduce((s, [v, w]) => s + v * w, 0) / gw : null;
+  return { pts, vix, delta, nerv, teile, nBP: bp.length, lage: !isNum(nerv) ? "—" : nerv < 40 ? "ruhig" : nerv < 70 ? "unruhig" : "stürmisch" };
+}
+function isobarenSVG(W, klein) {
+  const P = W.pts; if (P.length < 4) return null;
+  const B = 340, H = 200, st = 5, nx = B / st + 1, ny = H / st + 1, F = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = i * st, y = j * st; let s = 0, sw = 0;
+    for (const p of P) { const w = Math.exp(-((x - p.x) ** 2 + (y - p.y) ** 2) / (2 * 55 * 55)); s += w * p.z; sw += w; }
+    F.push(s / (sw + 0.08));  // Glockenkurve (Reichweite 55) – weit weg von allen Märkten läuft der Druck gegen 0
+  }
+  const v = (i, j) => F[j * nx + i], mn = Math.min(...F), mx = Math.max(...F), L = [];
+  for (let k = Math.ceil(mn / W.delta); k <= Math.floor(mx / W.delta); k++) L.push(+(k * W.delta).toFixed(3));
+  const pfade = L.map((lv) => {
+    let d = "";
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), e = v(i, j + 1), x = i * st, y = j * st;
+      const t = (p, q) => (lv - p) / (q - p), pts = [];
+      if ((a < lv) !== (b < lv)) pts.push([x + st * t(a, b), y]);
+      if ((b < lv) !== (c < lv)) pts.push([x + st, y + st * t(b, c)]);
+      if ((e < lv) !== (c < lv)) pts.push([x + st * t(e, c), y + st]);
+      if ((a < lv) !== (e < lv)) pts.push([x, y + st * t(a, e)]);
+      for (let n = 0; n + 1 < pts.length; n += 2) d += `M${pts[n][0].toFixed(1)},${pts[n][1].toFixed(1)}L${pts[n + 1][0].toFixed(1)},${pts[n + 1][1].toFixed(1)}`;
+    }
+    const st2 = lv === 0 ? 'stroke-dasharray="3 3"' : "", op = Math.min(.95, .35 + Math.abs(lv) * .25).toFixed(2);
+    return d ? `<path d="${d}" fill="none" stroke="${lv < 0 ? "var(--warm)" : "var(--ink)"}" stroke-opacity="${op}" stroke-width="${lv === 0 ? 1 : 1.3}" stroke-linecap="round" ${st2}/>` : "";
+  }).join("");
+  const hoch = P.reduce((a, b) => (b.z > a.z ? b : a)), tief = P.reduce((a, b) => (b.z < a.z ? b : a));
+  const mark = (p, txt, col) => `<text x="${p.x}" y="${p.y - 13}" text-anchor="middle" font-family="var(--sans)" font-weight="800" font-size="17" fill="${col}">${txt}</text>`;
+  const stationen = P.map((p) => `<g><circle cx="${p.x}" cy="${p.y}" r="3" fill="var(--fg)"/>` + (klein ? "" :
+    `<text x="${p.x}" y="${p.y + 14}" text-anchor="middle" font-family="var(--sans)" font-size="9.5" font-weight="600" fill="var(--fg)">${p.n}</text>` +
+    `<text x="${p.x}" y="${p.y + 25}" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="${p.pct >= 0.05 ? "var(--long)" : p.pct <= -0.05 ? "var(--short)" : "var(--muted)"}">${pc(p.pct, 1).replace(" ", " ")}</text>`) + "</g>").join("");
+  return `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Marktwetter: Hoch ${hoch.n}, Tief ${tief.n}">${pfade}${stationen}${hoch.z > 0.2 ? mark(hoch, "H", "var(--ink)") : ""}${tief.z < -0.2 ? mark(tief, "T", "var(--warm)") : ""}</svg>`;
+}
+function wetterKarte() {
+  const W = wetterDaten(), svg = isobarenSVG(W, false); if (!svg) return null;
+  const k = h("div", { class: "wk-map" }); k.innerHTML = svg;
+  return h("div", { class: "wk", role: "button", tabindex: "0", onclick: () => { haptic(); openWetter(); } },
+    h("div", { class: "wk-h" }, h("span", { class: "eyebrow" }, "Marktwetter"), h("span", { class: "eyebrow" }, "Linien = gleicher Kursdruck")),
+    h("div", { class: "wk-lage" }, h("b", {}, W.lage === "—" ? "Marktwetter" : W.lage[0].toUpperCase() + W.lage.slice(1)),
+      isNum(W.nerv) ? h("span", { class: "num" }, `Nervosität ${f(W.nerv, 0)} von 100`) : null),
+    k,
+    h("div", { class: "wk-leg" }, h("span", {}, h("i", { class: "l-ink" }), "steigend (Hoch)"), h("span", {}, h("i", { class: "l-warm" }), "fallend (Tief)"), h("span", {}, "enge Linien = große Unterschiede")));
+}
+function openWetter() {
+  const W = wetterDaten(), k = h("div", { class: "wk-map" }); k.innerHTML = isobarenSVG(W, false) || "";
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Marktwetter"),
+    h("p", { class: "note" }, "Die Karte zeigt, wo heute Kursdruck nach oben (Hoch) und nach unten (Tief) herrscht. Jeder Punkt ist ein Markt; die Linien verbinden Orte mit gleichem Druck."),
+    k,
+    h("div", { class: "eyebrow" }, "Die acht Messwerte"),
+    h("div", { class: "card list wk-liste" }, ...W.pts.map((p) => h("div", { class: "row" },
+      h("div", { class: "grow" }, h("div", { class: "t1" }, `${p.n} · ${p.s}`), h("div", { class: "t2" }, `typische Tagesschwankung ${f(p.sd, 2)} % · Stand ${dS(p.datum)}${p.inv ? " · steigend = Druck auf Aktien" : ""}`)),
+      h("div", { class: "right" }, h("div", { class: "num " + cl(p.pct) }, pc(p.pct, 2)), h("div", { class: "t2 num" }, `Druck ${p.z >= 0 ? "+" : "−"}${f(Math.abs(p.z), 1)}`))))),
+    h("div", { class: "eyebrow" }, "So wird gerechnet"),
+    h("div", { class: "card wk-formel" },
+      h("p", {}, h("b", {}, "Druck je Markt = heutige Veränderung ÷ typische Tagesschwankung. "), "Die Schwankung ist die Standardabweichung der letzten 20 Handelstage. Druck +2 heißt: ungewöhnlich starker Anstieg. Bei den Zinsen zählt das Vorzeichen umgekehrt, weil steigende Renditen Aktien belasten. Werte über ±3 werden auf ±3 begrenzt."),
+      h("p", {}, h("b", {}, "Fläche: "), "Zwischen den Punkten wird nach Nähe gemittelt. Das Gewicht fällt wie eine Glockenkurve mit dem Abstand (Reichweite etwa ein Sechstel der Kartenbreite); weit weg von allen Märkten geht der Druck gegen 0. Die Lage der Punkte ist schematisch, keine echte Landkarte."),
+      h("p", {}, h("b", {}, `Linienabstand = 0,5 × 16 ÷ VIX, begrenzt auf 0,3–0,8 · heute ${f(W.delta, 2)} (VIX ${f(W.vix, 1)}). `), "Je nervöser der Markt, desto dichter die Linien."),
+      h("p", {}, h("b", {}, "Nervosität = 50 % Rang des VIX im letzten Jahr + 30 % Rang der S&P-500-Schwankung (20 Tage) + 20 % Anteil fallender Big Player heute. "),
+        `Heute: VIX-Rang ${isNum(W.teile.vix) ? f(W.teile.vix, 0) : "—"}, Schwankungs-Rang ${isNum(W.teile.vol) ? f(W.teile.vol, 0) : "—"}, fallend ${isNum(W.teile.fall) ? f(W.teile.fall, 0) + " % von " + W.nBP : "—"}. Unter 40 ruhig, bis 70 unruhig, darüber stürmisch.`)),
+    h("p", { class: "note" }, "US-Märkte zeigen bis zur Eröffnung den letzten Schlusskurs – das Datum steht bei jedem Messwert."),
+    h("div", { class: "src" }, "Kurse: Yahoo Finance (Live-Dienst) · Schwankungen: Morgen-Build · eigene Rechnung")]);
+}
+
+// Warnstufen: nur Darstellung (Push-Regeln unverändert). 0 Information · 1 Beobachten · 2 Warnung · 3 Kritisch
+const STUFEN = [["Information", "info"], ["Beobachten", "obs"], ["Warnung", "warn"], ["Kritisch", "krit"]];
+function warnstufe(m) {
+  const I = m.impact || {}, s = I.staerke, art = `${m.art || ""} ${m.titel || ""}`, p = Math.abs(isNum(m.p) ? m.p : 0);
+  if (/4\.02|Insolvenz|Chapter 11|Bilanzkorrektur|Übernahmeangebot|Tender Offer/i.test(art) || (s === "hoch" && m.typ === "unser")) return 3;
+  if (s === "hoch" || (m.typ === "unser" && p >= 8)) return 2;
+  if (s === "mittel" || m.typ === "buzz" || m.typ === "insider" || p >= 5) return 1;
+  return 0;
+}
+function warnIcon(n) {
+  const P = ['<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4M8 4.6v.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    '<path d="M1.5 8s2.4-4.3 6.5-4.3S14.5 8 14.5 8s-2.4 4.3-6.5 4.3S1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/>',
+    '<path d="M8 1.8 14.6 13.6H1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.6M8 11.4v.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    '<path d="M5.3 1.5h5.4l3.8 3.8v5.4l-3.8 3.8H5.3l-3.8-3.8V5.3z" fill="currentColor"/><path d="M8 4.6v4M8 10.8v.4" stroke="var(--bg)" stroke-width="1.7" stroke-linecap="round"/>'];
+  const s = h("span", { class: "wi" }); s.innerHTML = `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">${P[n]}</svg>`; return s;
+}
+function sigRow2(m) {
+  const [lab] = MTYP[m.typ] || ["Meldung"], I = m.impact, n = warnstufe(m);
+  return h("button", { class: "sig2 st-" + STUFEN[n][1], onclick: () => openMeldung(m.id) },
+    h("div", { class: "sig2-k" }, warnIcon(n), h("b", {}, STUFEN[n][0]), h("span", {}, `${lab} · ${vorZeit(m.z)}`), m.schnell ? h("b", { class: "eil" }, "EIL") : null),
+    h("div", { class: "sig2-b" }, h("div", { class: "grow" }, h("div", { class: "sig-t" }, m.titel), I && I.erwartet ? h("div", { class: "sig-e" }, I.erwartet) : null),
+      isNum(m.p) ? h("span", { class: "sig-p num " + cl(m.p) }, pc(m.p, 1)) : null));
+}
+
+// Depot & Watchlist: Platzhalter mit echten Kursen, aber erfundenen Stückzahlen → deutlich als DEMO gekennzeichnet (kommt mit 3.3)
+function depotDemo() {
+  const q = (LV && LV.q) || {}, POS = [["NVDA", 20, 120], ["AAPL", 12, 190], ["BTC-USD", 0.05, 52000]], WL = ["MSFT", "AMZN", "GOOGL", "TSLA"];
+  const pos = POS.map(([s, n, ek]) => q[s] ? { s, n, ek, k: q[s][0], p: q[s][1] } : null).filter(Boolean); if (!pos.length) return null;
+  const wert = pos.reduce((a, x) => a + x.n * x.k, 0), ein = pos.reduce((a, x) => a + x.n * x.ek, 0), heute = pos.reduce((a, x) => a + x.n * x.k * x.p / (100 + x.p), 0);
+  return h("div", { class: "depot demo" },
+    h("div", { class: "dp-h" }, h("span", { class: "eyebrow" }, "Mein Depot"), h("span", { class: "demo-tag" }, "DEMO · Beispieldaten")),
+    h("div", { class: "dp-w" }, h("b", { class: "num" }, f(wert, 0)), h("span", { class: "num " + cl(heute) }, `${heute >= 0 ? "+" : "−"}${f(Math.abs(heute), 0)} heute`), h("span", { class: "num " + cl(wert - ein) }, `${pc((wert / ein - 1) * 100, 1)} gesamt`)),
+    h("div", { class: "dp-l" }, ...pos.map((x) => h("div", { class: "dp-r" }, h("b", { class: "mono" }, tkShort(x.s)), h("span", { class: "num" }, pxd(x.k)), h("span", { class: "num " + cl(x.p) }, pc(x.p, 1))))),
+    h("div", { class: "dp-wl" }, h("span", { class: "eyebrow" }, "Watchlist"), ...WL.filter((s) => q[s]).map((s) => h("span", { class: "dp-c" }, h("b", { class: "mono" }, tkShort(s)), h("span", { class: "num " + cl(q[s][1]) }, pc(q[s][1], 1))))),
+    h("p", { class: "dp-note" }, "Stückzahlen und Einstand sind erfunden, die Kurse echt. Dein eigenes, privates Depot kommt in einem späteren Schritt."));
+}
+function vorjahrSPX() {
+  const R = rows("spx"); if (!R.length) return null;
+  const m = I.makro.find((x) => x.id === "^GSPC"), jetzt = m && isNum(m.wert) ? +m.wert : R[R.length - 1].spx;
+  const ziel = new Date(dateOf(R[R.length - 1].datum).getTime() - 365 * 864e5).toISOString().slice(0, 10);
+  const tage = (a, b) => Math.abs(dateOf(a) - dateOf(b)) / 864e5;
+  const alt = R.filter((r) => r.datum <= ziel).pop() || R.find((r) => r.datum > ziel && tage(r.datum, ziel) <= 5);
+  if (!alt || !isNum(alt.spx)) return null;
+  return { datum: alt.datum, wert: alt.spx, pct: (jetzt / alt.spx - 1) * 100 };
 }
 
 /* ---------- SIGNALE ---------- */

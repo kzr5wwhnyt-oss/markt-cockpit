@@ -165,3 +165,30 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - Der Lauf scheiterte beim Hochladen (`src refspec main does not match any`).
 - `main` und die Live-Daten blieben unverändert. Es wurde kein KI-Budget verbraucht, weil das Tageslimit schon erreicht war.
 - Behoben: `daily.yml` startet per Push nur noch auf `main`.
+
+### Radar-Entwurf Hell & Dunkel (wartet auf OK)
+- **Reihenfolge laut Prompt:**
+  1. Begrüßung mit Morning Briefing
+  2. Depot/Watchlist (**DEMO**, erfundene Stückzahlen, echte Kurse)
+  3. Jetzt wichtig (mit Warnstufen)
+  4. Markt: Marktwetter, S&P 500 mit Vorjahr, Angst & Gier
+  5. Kacheln, Tipps, Reddit, Insider, Lage
+- **Design:**
+  - Schrift Archivo (selbst gehostet, `fonts/archivo.woff2`, OFL)
+  - Hell: kühles Graublau. Dunkel: Nachtblau. Dazu Tintenblau und Signalorange; Rot und Grün nur für Kurse.
+  - Folgt automatisch der iPhone-Einstellung.
+  - Kein Glas-Effekt, keine Schatten, keine Leuchteffekte.
+- **Warnstufen** (nur Anzeige, Push-Regeln unverändert), jeweils mit Symbol und Wort:
+  - Information
+  - Beobachten
+  - Warnung
+  - Kritisch
+- **Marktwetter (Isobaren):**
+  - Druck je Markt = Tagesveränderung ÷ σ20, begrenzt auf ±3; bei US-Zinsen umgekehrt.
+  - Fläche: Gauß-Gewicht (Reichweite 55 von 340), läuft weit weg gegen 0. Das ersetzt das im Plan vorgeschlagene 1/d², weil das nur Ringe um die Punkte ergab.
+  - Linienabstand = 0,5 × 16 ÷ VIX, begrenzt auf 0,3 bis 0,8.
+  - Nervosität = 50 % VIX-Rang (1 Jahr) + 30 % Rang der S&P-Schwankung (20 Tage) + 20 % Anteil fallender Big Player.
+  - σ20 kommt aus `angst_gier.py` (`sigma20` in `angstgier.json`).
+- **Bekannt:**
+  - Auf den anderen Seiten ist der Hellmodus noch nicht angepasst. Das ist der Schritt „Design auf den anderen Seiten“.
+  - Bis dahin darf der Hellmodus nicht live gehen.
