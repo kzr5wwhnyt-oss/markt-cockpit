@@ -7,6 +7,7 @@ if { [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] || [ -n "${COCKPIT_AUTO:-}" ]; } 
 
 python build_data.py || { echo "::error::build_data fehlgeschlagen"; exit 1; }
 python build_info.py || echo "::warning::build_info fehlgeschlagen – alte info.json bleibt"
+python angst_gier.py || echo "::warning::Angst & Gier fehlgeschlagen – alter Wert bleibt"
 # Zeilenumbrüche/Leerzeichen aus dem Schlüssel entfernen (entstehen beim Kopieren aus dem Terminal)
 export CLAUDE_CODE_OAUTH_TOKEN="$(printf %s "${CLAUDE_CODE_OAUTH_TOKEN:-}" | tr -d '[:space:]')"
 if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then

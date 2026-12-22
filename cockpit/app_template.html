@@ -838,6 +838,29 @@ main { padding: 4px 16px 0; }
 .lage .more { display: block; margin-top: 6px; font: 600 .8rem var(--sans); color: var(--accent); }
 .lage.open .more { display: none; }
 .ratebtn { border-radius: 16px; }
+.agcard { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; color: var(--fg); cursor: pointer;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 14px 16px 14px; }
+.ag-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ag-h .alt { color: var(--accent); }
+.tacho { max-width: 300px; margin: 2px auto -6px; width: 100%; }
+.tacho svg { display: block; }
+.ag-wert { display: flex; flex-direction: column; align-items: center; line-height: 1.1; margin-top: -2px; }
+.ag-wert b { font-size: 2.4rem; letter-spacing: -.04em; }
+.ag-wert span { font: 700 .92rem var(--sans); }
+.ag-vgl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; border-top: 1px solid var(--edge); padding-top: 10px; }
+.ag-vgl > div { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.ag-vgl small { font: 500 .68rem var(--sans); color: var(--muted); }
+.ag-vgl b { font-size: 1rem; }
+.ag-vgl span { font: 600 .64rem var(--sans); }
+.ag-komp { display: flex; flex-direction: column; gap: 12px; }
+.agk .t2 { font-size: .78rem; color: var(--muted); line-height: 1.4; }
+.agcard:active { transform: scale(.985); }
+.agk-h { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; }
+.agk-h .num { font-size: .78rem; font-weight: 700; }
+.agk-bar { position: relative; height: 6px; border-radius: 3px; margin: 6px 0 4px; background: linear-gradient(90deg, #3d6db3, #7f9cc9 35%, #8c8c96 50%, #f2a25e 65%, #ff6b1a); opacity: .9; }
+.agk-bar i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bg); transform: translate(-50%, -50%); }
+.ag-chart { border: 1px solid var(--edge); border-radius: 14px; padding: 8px; }
+.ag-chart svg { display: block; }
 .mtyp.insider { background: var(--long-bg); color: var(--long); } .mtyp.fonds { background: rgba(160,120,255,.16); color: #c3a8ff; }
 .ins .brow { color: var(--fg); text-decoration: none; }
 .ins .it1 { font-size: .88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2834,7 +2857,7 @@ function marketHero() {
     h("div", { class: "val num" }, f(m.wert, 0)),
     h("div", { class: "chg" }, h("span", { class: cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} ${tagL(m.datum)}`), isNum(ch3) ? h("span", { class: cl(ch3) }, `${pc(ch3, 1)} `, h("small", {}, "3 Mon.")) : null));
   const sp = sparkSVG(ser, 360, 64, true); if (sp) { const w = h("div", { class: "sp" }); w.appendChild(sp); sp.style.width = "100%"; sp.style.height = "64px"; el.appendChild(w); }
-  if (isNum(st.wert)) el.appendChild(h("div", { class: "puls" }, h("span", {}, "Stimmung"), h("div", { class: "pg" }, h("i", { style: `left:${st.wert}%` })), h("b", { class: "num" }, `${st.wert} · ${st.label || ""}`)));
+  if (!DATA.angstgier && isNum(st.wert)) el.appendChild(h("div", { class: "puls" }, h("span", {}, "Stimmung"), h("div", { class: "pg" }, h("i", { style: `left:${st.wert}%` })), h("b", { class: "num" }, `${st.wert} · ${st.label || ""}`)));
   return el;
 }
 function tipMini(t, i) {
@@ -2852,6 +2875,7 @@ function renderStart() {
   el.replaceChildren(...[
     h("div", { class: "hello2", id: "greet" }),
     marketHero(),
+    angstGier(),
     h("div", { class: "tiles" }, ...["^NDX", "^GDAXI", "BTC-USD", "GC=F"].map((id) => quoteTile(id, (QLABEL[id] || [])[0])).filter(Boolean)),
     sech("Jetzt wichtig", M.length ? "Alle Signale ›" : null, () => showTab("meldungen")),
     top.length ? h("div", { class: "card sigs" }, ...top.map(sigRow)) : h("div", { class: "card empty" }, LV ? "Gerade ist es ruhig. Der Radar prüft jede Minute SEC, Pressemitteilungen und Reddit." : "Lädt …"),
@@ -3015,6 +3039,67 @@ function openWidget() {
     schritt(5, "Optional: Sperrbildschirm", h("p", { class: "note" }, "Sperrbildschirm lange drücken → „Anpassen“ → Sperrbildschirm → Widgets → Scriptable → gleich einstellen. Zeigt S&P, DAX und das wichtigste Signal.")),
     h("p", { class: "note" }, "Wie oft das Widget neu lädt, entscheidet das iPhone (meist alle 15–30 Minuten). Antippen öffnet das Cockpit, ein Signal antippen öffnet genau diese Meldung."),
     h("details", { class: "card" }, h("summary", {}, "Code ansehen"), h("pre", { class: "wcode" }, WIDGET_CODE))]);
+}
+
+/* ---------- Angst & Gier: Tacho (berechnet im Morgen-Build, angst_gier.py) ---------- */
+const AG_FARBE = [[25, "#3d6db3"], [45, "#7f9cc9"], [55, "#8c8c96"], [75, "#f2a25e"], [101, "#ff6b1a"]];
+const agFarbe = (v) => AG_FARBE.find(([g]) => v < g)[1];
+function tachoSVG(v, klein) {
+  const cx = 150, cy = 150, r = 118, d = 20, rad = (w) => (180 - w * 1.8) * Math.PI / 180;
+  const P = (w, rr) => [cx + rr * Math.cos(rad(w)), cy - rr * Math.sin(rad(w))];
+  const bogen = (a, b, col) => { const [x1, y1] = P(a, r), [x2, y2] = P(b, r);
+    return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)}" stroke="${col}" stroke-width="${d}" fill="none"/>`; };
+  let z = "", a = 0; AG_FARBE.forEach(([g, c]) => { const b = Math.min(100, g); z += bogen(a + (a ? 0.6 : 0), b - (b < 100 ? 0.6 : 0), c); a = b; });
+  const ticks = [0, 25, 50, 75, 100].map((w) => { const [x1, y1] = P(w, r + d / 2 + 3), [x2, y2] = P(w, r + d / 2 + 9), [tx, ty] = P(w, r + d / 2 + 20);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--muted)" stroke-width="1.2"/>` +
+      (klein ? "" : `<text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" fill="var(--muted)" font-size="10" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">${w}</text>`); }).join("");
+  const [nx, ny] = P(v, r - d / 2 - 6);
+  return `<svg viewBox="-16 -8 332 ${klein ? 168 : 178}" width="100%" role="img" aria-label="Angst-und-Gier-Index ${v} von 100">
+    ${z}${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--fg)" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="8" fill="var(--fg)"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="var(--bg)"/>
+    ${klein ? "" : `<text x="18" y="168" fill="var(--muted)" font-size="10.5" font-family="var(--sans)">Angst</text><text x="282" y="168" fill="var(--muted)" font-size="10.5" text-anchor="end" font-family="var(--sans)">Gier</text>`}
+  </svg>`;
+}
+function agVergleich(A) {
+  const V = A.vergleich || {};
+  return h("div", { class: "ag-vgl" }, ...[["Vortag", V.vortag], ["Vorwoche", V.vorwoche], ["Vormonat", V.vormonat], ["Vorjahr", V.vorjahr]].map(([l, x]) =>
+    h("div", {}, h("small", {}, l), x ? h("b", { class: "num" }, String(x.wert)) : h("b", { class: "muted" }, "—"),
+      x ? h("span", { style: `color:${agFarbe(x.wert)}` }, AG_ZONE(x.wert)) : h("span", { class: "muted" }, "keine Daten"))));
+}
+const AG_ZONE = (w) => w < 25 ? "Extreme Angst" : w < 45 ? "Angst" : w < 55 ? "Neutral" : w < 75 ? "Gier" : "Extreme Gier";
+function angstGier() {
+  const A = DATA.angstgier; if (!A || !isNum(A.wert)) return null;
+  const alt = A.datum && (dateOf(BERLIN().date) - dateOf(A.datum)) / 864e5 > 4;
+  const t = h("div", { class: "tacho" }); t.innerHTML = tachoSVG(A.wert, false);
+  return h("div", { class: "agcard", role: "button", tabindex: "0", onclick: () => { haptic(); openAngstGier(); } },
+    h("div", { class: "ag-h" }, h("span", { class: "eyebrow" }, "Angst & Gier"), h("span", { class: "eyebrow" + (alt ? " alt" : "") }, `Schluss ${dS(A.datum)}${alt ? " · veraltet" : ""}`)),
+    t,
+    h("div", { class: "ag-wert" }, h("b", { class: "num" }, String(A.wert)), h("span", { style: `color:${agFarbe(A.wert)}` }, A.zone)),
+    agVergleich(A));
+}
+function openAngstGier() {
+  const A = DATA.angstgier; if (!A) return;
+  const t = h("div", { class: "tacho" }); t.innerHTML = tachoSVG(A.wert, false);
+  const ver = (A.verlauf || []).map((x) => x[1]);
+  const W = 340, H = 110, X = (i) => i / Math.max(1, ver.length - 1) * W, Y = (v) => H - 4 - v / 100 * (H - 8);
+  const band = AG_FARBE.map(([g, c], i) => { const lo = i ? AG_FARBE[i - 1][0] : 0, hi = Math.min(100, g);
+    return `<rect x="0" y="${Y(hi).toFixed(1)}" width="${W}" height="${(Y(lo) - Y(hi)).toFixed(1)}" fill="${c}" opacity=".10"/>`; }).join("");
+  const ch = h("div", { class: "ag-chart" });
+  ch.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verlauf der letzten 12 Monate">${band}<path d="${ver.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join("")}" fill="none" stroke="var(--fg)" stroke-width="1.5"/></svg>`;
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Angst & Gier"),
+    h("p", { class: "note" }, `Wie ängstlich oder gierig ist der US-Aktienmarkt gerade? 0 = extreme Angst, 100 = extreme Gier. Berechnet aus sechs Marktdaten, Stand Börsenschluss ${dS(A.datum)}.`),
+    t, h("div", { class: "ag-wert" }, h("b", { class: "num" }, String(A.wert)), h("span", { style: `color:${agFarbe(A.wert)}` }, A.zone)),
+    agVergleich(A),
+    h("div", { class: "eyebrow", style: "margin-top:6px" }, "Die sechs Bausteine"),
+    h("div", { class: "card ag-komp" }, ...(A.komponenten || []).map((k) => h("div", { class: "agk" },
+      h("div", { class: "agk-h" }, h("b", {}, k.name), h("span", { class: "num", style: `color:${agFarbe(k.score)}` }, `${k.score} · ${k.zone}`)),
+      h("div", { class: "agk-bar" }, h("i", { style: `left:${k.score}%;background:${agFarbe(k.score)}` })),
+      h("div", { class: "t2" }, `${k.was}: ${f(k.roh, 1)} ${k.einheit}${k.umgekehrt ? " · hoher Wert = Angst" : ""}`)))),
+    h("div", { class: "eyebrow" }, "Verlauf 12 Monate"), ch,
+    h("p", { class: "note" }, "So wird gerechnet: Jeder Baustein wird mit seinen eigenen Werten der letzten 252 Handelstage (ca. ein Jahr) verglichen. Liegt er höher als an 80 % der Tage, bekommt er 80 Punkte (bei Nervosität und Ramschanleihen umgekehrt). Der Index ist der Durchschnitt."),
+    h("p", { class: "note" }, "0–24 extreme Angst · 25–44 Angst · 45–54 neutral · 55–74 Gier · 75–100 extreme Gier. Extreme Angst war in der Vergangenheit oft eher eine Kaufgelegenheit, extreme Gier eher ein Warnsignal – eine Garantie ist das nicht."),
+    h("div", { class: "src" }, `Quellen: ${A.quellen} · berechnet ${bZeit(A.stand)}`)]);
 }
 
 /* ---------- HILFE ---------- */
