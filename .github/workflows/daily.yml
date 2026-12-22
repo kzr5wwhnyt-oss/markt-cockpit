@@ -11,6 +11,7 @@ on:
         required: false
         default: ""
   push:
+    branches: [main]  # Arbeits-Branches (z. B. „ausbau“) lösen kein Morgen-Update aus
     paths: [".github/workflows/daily.yml", "cockpit/run_cloud.sh"]
 permissions:
   contents: write

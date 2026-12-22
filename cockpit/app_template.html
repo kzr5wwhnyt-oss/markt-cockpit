@@ -855,6 +855,18 @@ main { padding: 4px 16px 0; }
 .ag-komp { display: flex; flex-direction: column; gap: 12px; }
 .agk .t2 { font-size: .78rem; color: var(--muted); line-height: 1.4; }
 .agcard:active { transform: scale(.985); }
+.ar-kopf { display: flex; flex-direction: column; gap: 4px; }
+.ar-kopf .t2 { font-size: .8rem; line-height: 1.4; }
+.ar-warn { color: var(--accent); }
+.ar-such { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--edge); background: var(--panel); color: var(--fg); font: 500 .92rem var(--sans); }
+.ar-tag { margin: 4px 2px 6px; }
+#archiv button.row { width: 100%; background: none; border: 0; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+#archiv .row .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#archiv .row .grow { min-width: 0; }
+.ar-offen { color: var(--fg); }
+.ar-verlauf { display: flex; flex-direction: column; gap: 12px; }
+.ar-v { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 2px solid var(--edge); }
+.ar-vk { display: flex; justify-content: space-between; gap: 8px; }
 .agcard.klein { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
 .tacho.mini { width: 96px; max-width: 96px; flex: none; margin: 0; }
 .ag-r { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -1010,9 +1022,10 @@ main { padding: 4px 16px 0; }
   <!-- IDEEN -->
   <section class="screen" data-screen="ideen">
     <div class="seg" data-seg="ideen" role="group" aria-label="Bereich">
-      <button data-s="tipps" aria-pressed="true">Tipps</button><button data-s="setups" aria-pressed="false">Scanner</button><button data-s="liste" aria-pressed="false">Top 50</button>
+      <button data-s="tipps" aria-pressed="true">Tipps</button><button data-s="setups" aria-pressed="false">Scanner</button><button data-s="liste" aria-pressed="false">Top 50</button><button data-s="archiv" aria-pressed="false">Archiv</button>
     </div>
     <div class="sub active" data-pane="ideen:tipps" id="desk"></div>
+    <div class="sub" data-pane="ideen:archiv" id="archiv"></div>
     <div class="sub" data-pane="ideen:setups">
       <p class="note">Automatischer Regel-Scanner (ohne KI) über die 50 größten US-Werte: Trend, Bewertung, SEC-Daten, Insider. Er nutzt eine eigene Stop-Regel – die Tipps im ersten Reiter sind die ausgewählten Ideen des Tages.</p>
       <div class="card" id="t-regime"></div>
@@ -1188,6 +1201,7 @@ function goPane(g, sub, scroll = true) {
   $$(`[data-pane^="${g}:"]`).forEach((p) => p.classList.toggle("active", p.dataset.pane === `${g}:${sub}`));
   if (g === "maerkte") $$("#m-group button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === (sub === "vergleich" ? "vergleich" : state.group))));
   if (g === "welt" && sub === "wirtschaft") requestAnimationFrame(drawCharts);
+  if (g === "ideen" && sub === "archiv") loadArchiv();
   if (scroll) try { window.scrollTo({ top: 0 }); } catch {}
 }
 const toRechner = (t) => { state.pick = t; closeSheet(); showTab("ideen"); goPane("ideen", "rechner"); renderCalc(); };
@@ -2995,6 +3009,108 @@ function renderDesk() {
     h("div", { class: "src" }, `Tipps: ${DK.ki ? "KI (Claude) aus Kursdaten und Schlagzeilen" : "regelbasiert"}, Stand ${DK.stand} · Kurse: Yahoo Finance · Szenarien: eigene Rechnung`),
   ].filter(Boolean));
 }
+
+/* ---------- TIPP-ARCHIV: unveränderlich, versioniert (Branch „archiv“, tipps.jsonl) ---------- */
+const AR = { kette: null, ok: null, fehler: null, laedt: false, filter: "alle", suche: "" };
+const AR_FEHLT = { uhrzeit: "Uhrzeit", name: "Name", region: "Region", quellen: "Quellen", waehrung: "Währung", kurs_datum: "Kursdatum", crv: "Chance/Risiko", atr_pct: "Schwankung", geheim: "Art", seit: "Startdatum" };
+const AR_FELD = { richtung: "Richtung", titel: "Titel", idee: "Begründung", katalysator: "Auslöser", risiko: "Risiko", horizont: "Zeitraum", conviction: "Überzeugung", stop: "Stop", ziel: "Ziel" };
+async function arPruefen(zeilen) {
+  if (!(window.crypto && crypto.subtle && window.TextEncoder)) return null;  // ohne Web-Crypto: nicht prüfbar
+  let vor = "0".repeat(64);
+  for (let i = 0; i < zeilen.length; i++) {
+    const z = zeilen[i], m = z.match(/"h":"([0-9a-f]{64})",/);
+    const e = AR.kette[i];
+    if (!m || e.n !== i + 1 || e.vor !== vor) return i + 1;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(vor + z.replace(m[0], "")));
+    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (hex !== m[1]) return i + 1;
+    vor = m[1];
+  }
+  return 0;
+}
+async function loadArchiv(neu = false) {
+  if (AR.laedt || (AR.kette && !neu)) { renderArchiv(); return; }
+  AR.laedt = true; renderArchiv();
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/archiv/tipps.jsonl?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status === 404 ? "noch nicht angelegt" : "HTTP " + r.status);
+    const zeilen = (await r.text()).split("\n").filter((z) => z.trim());
+    AR.kette = zeilen.map((z) => JSON.parse(z)); AR.fehler = null;
+    const nr = await arPruefen(zeilen); AR.ok = nr === null ? null : nr === 0 ? true : nr;
+  } catch (e) { AR.fehler = String(e.message || e); }
+  AR.laedt = false; renderArchiv();
+}
+function arTipps() {
+  const m = new Map();
+  for (const e of AR.kette || []) {
+    let x = m.get(e.id);
+    if (!x) { x = { id: e.id, datum: e.id.slice(0, 10), versionen: [], orig: null, akt: null, raus: null }; m.set(e.id, x); }
+    x.versionen.push(e);
+    if (e.tipp) { if (!x.orig) x.orig = e; x.akt = e; }
+    if (e.art === "raus") x.raus = e;
+  }
+  return [...m.values()].filter((x) => x.orig).sort((a, b) => (b.orig.zeit || "").localeCompare(a.orig.zeit || ""));
+}
+const arZeit = (z) => { if (!z) return "—"; if (z.length <= 10) return dS(z) + " (ohne Uhrzeit)"; const d = new Date(z); if (isNaN(d)) return z;
+  return d.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr"; };
+function arRow(x) {
+  const t = x.orig.tipp, upd = x.versionen.filter((e) => e.art === "update").length;
+  return h("button", { class: "row arrow", onclick: () => { haptic(); openArchivTipp(x); } },
+    h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "L" : "S"),
+    h("div", { class: "grow" }, h("div", { class: "t1" }, h("b", { class: "mono" }, tkShort(t.ticker)), " ", t.titel || t.name || ""),
+      h("div", { class: "t2" }, [`Einstieg ${pxd(t.kurs)}`, `Stop ${pxd(t.stop)}`, `Ziel ${pxd(t.ziel)}`, upd ? `${upd} Update${upd > 1 ? "s" : ""}` : null, t.geheim ? "Geheimtipp" : null].filter(Boolean).join(" · "))),
+    h("div", { class: "right t2" }, x.raus ? "geschlossen" : h("b", { class: "ar-offen" }, "offen")));
+}
+function renderArchiv() {
+  const el = $("#archiv"); if (!el) return;
+  if (AR.laedt && !AR.kette) { el.replaceChildren(h("div", { class: "card empty" }, "Archiv wird geladen …")); return; }
+  if (AR.fehler) {
+    el.replaceChildren(h("div", { class: "card empty" }, `Archiv nicht verfügbar (${AR.fehler}).`), h("button", { class: "btn", onclick: () => loadArchiv(true) }, "Erneut laden")); return;
+  }
+  const alle = arTipps(), q = AR.suche.trim().toLowerCase();
+  const L = alle.filter((x) => (AR.filter === "alle" || (AR.filter === "offen") === !x.raus)
+    && (!q || [x.orig.tipp.ticker, x.orig.tipp.name, x.orig.tipp.titel].some((s) => (s || "").toLowerCase().includes(q))));
+  const tage = new Map(); L.forEach((x) => { if (!tage.has(x.datum)) tage.set(x.datum, []); tage.get(x.datum).push(x); });
+  const erster = alle.length ? alle[alle.length - 1].datum : null;
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "Filter" }, ...[["alle", "Alle"], ["offen", "Offen"], ["zu", "Geschlossen"]].map(([k, l]) =>
+    h("button", { "aria-pressed": String(AR.filter === k), onclick: () => { AR.filter = k; renderArchiv(); } }, l)));
+  const such = h("input", { class: "ar-such", type: "search", placeholder: "Ticker oder Name suchen", value: AR.suche, "aria-label": "Archiv durchsuchen" });
+  such.addEventListener("input", () => { AR.suche = such.value; clearTimeout(AR.t); AR.t = setTimeout(() => { renderArchiv(); const s = $("#archiv .ar-such"); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 200); });
+  el.replaceChildren(
+    h("div", { class: "card ar-kopf" },
+      h("div", { class: "t1" }, `${alle.length} Tipps seit ${erster ? dS(erster) : "—"}`),
+      h("div", { class: "t2" }, AR.ok === true ? `Prüfsummen-Kette auf diesem Handy geprüft: ${AR.kette.length} Einträge, unverändert.`
+        : AR.ok === null ? "Prüfsummen konnten auf diesem Gerät nicht geprüft werden."
+        : h("b", { class: "ar-warn" }, `Achtung: Eintrag ${AR.ok} passt nicht zur Prüfsumme – das Archiv wurde nachträglich verändert.`)),
+      h("div", { class: "t2" }, "Jeder Tipp wird mit Uhrzeit gespeichert und nie überschrieben. Änderungen erscheinen als neue Version; gewertet wird immer die Original-Empfehlung.")),
+    seg, such,
+    ...(L.length ? [...tage].map(([d, xs]) => h("div", {}, h("div", { class: "eyebrow ar-tag" }, dL(d)), h("div", { class: "card list" }, ...xs.map(arRow))))
+      : [h("div", { class: "card empty" }, "Keine Tipps für diese Auswahl.")]),
+    h("div", { class: "src" }, "Quelle: Tipp-Archiv (GitHub, Branch „archiv“) · bis 22.12.2026 aus dem Git-Verlauf übernommen; Zwischen-Updates vor dem 22.12. sind nicht überliefert"));
+}
+function openArchivTipp(x) {
+  const t = x.orig.tipp;
+  const vers = x.versionen.map((e, i) => {
+    const vorher = i ? x.versionen.slice(0, i).reverse().find((v) => v.tipp) : null;
+    const was = e.art === "neu" ? "Original-Empfehlung" : e.art === "raus" ? `Geschlossen: ${(e.raus && e.raus.grund) || "ohne Angabe"}` : "Update";
+    const diff = e.art === "update" && vorher ? (e.geaendert || []).map((k) => h("div", { class: "t2" }, `${AR_FELD[k] || k}: ${arWert(k, vorher.tipp[k])} → ${arWert(k, e.tipp[k])}`)) : [];
+    return h("div", { class: "ar-v" }, h("div", { class: "ar-vk" }, h("b", {}, `Version ${e.v}`), h("span", { class: "t2" }, arZeit(e.zeit))),
+      h("div", {}, was, e.raus && isNum(e.raus.perf) ? h("span", { class: "num " + cl(e.raus.perf) }, " " + pc(e.raus.perf, 1)) : null), ...diff,
+      h("div", { class: "t2" }, `Herkunft: ${e.herkunft || e.quelle}`));
+  });
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "L" : "S"), " ", tkShort(t.ticker), " · ", t.name || ""),
+    h("div", { class: "headline tiphead" }, t.titel || "(ohne Titel – nicht überliefert)"),
+    h("div", { class: "card list" }, ...[["Empfohlen", arZeit(x.orig.zeit)], ["Einstieg", pxd(t.kurs) + (t.kurs_datum ? ` (Kurs vom ${dS(t.kurs_datum)})` : "")], ["Stop", pxd(t.stop)], ["Ziel", pxd(t.ziel)],
+      ["Chance/Risiko", isNum(t.crv) ? f(t.crv, 1) : "—"], ["Zeitraum", t.horizont || "—"], ["Überzeugung", isNum(t.conviction) ? `${t.conviction} von 5` : "—"]].map(([k, v]) =>
+      h("div", { class: "row" }, h("div", { class: "grow t2" }, k), h("div", { class: "right num" }, v)))),
+    t.idee ? h("p", {}, t.idee) : null,
+    t.katalysator ? h("p", { class: "note" }, h("b", {}, "Auslöser: "), t.katalysator) : null,
+    t.risiko ? h("p", { class: "note" }, h("b", {}, "Risiko: "), t.risiko) : null,
+    x.orig.fehlt && x.orig.fehlt.length ? h("p", { class: "note" }, `Nicht überliefert: ${x.orig.fehlt.map((k) => AR_FELD[k] || AR_FEHLT[k] || k).join(", ")}`) : null,
+    h("div", { class: "eyebrow" }, "Verlauf"), h("div", { class: "card ar-verlauf" }, ...vers),
+    h("div", { class: "src" }, `Tipp-ID ${x.id} · Einträge sind mit Prüfsummen verkettet und nachträglich nicht änderbar`)]);
+}
+const arWert = (k, v) => v == null ? "—" : (k === "stop" || k === "ziel") ? pxd(v) : String(v);
 
 /* ---------- Insider-Käufe (Form 4) & große Investoren (13F) ---------- */
 const mio = (v) => !isNum(v) ? "—" : v >= 1e9 ? `${f(v / 1e9, 1)} Mrd. $` : v >= 1e6 ? `${f(v / 1e6, v >= 1e7 ? 0 : 1)} Mio. $` : `${f(v / 1e3, 0)} Tsd. $`;

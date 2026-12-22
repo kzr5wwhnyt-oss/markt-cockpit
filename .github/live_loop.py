@@ -16,6 +16,7 @@ import meldungen  # noqa: E402  Markt-Scanner, Übernahme-Radar, Push
 import tipps_live  # noqa: E402  Tipps über den Tag, Bewertungen
 import chat_live  # noqa: E402  Chat zwischen Simon und Max (Ende-zu-Ende verschlüsselt, Archiv)
 import radar  # noqa: E402  Schnell-Radar: SEC, Pressemitteilungen, Reddit – jede Minute
+import archiv  # noqa: E402  Tipp-Archiv: unveränderlich, versioniert (Branch „archiv“)
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -110,6 +111,7 @@ def pause(jetzt):
 
 
 alt_live, state, chat = zustand_laden()
+ablage = archiv.Ablage(REPO, TOKEN)
 fehler = 0
 radar_zeit = buzz_zeit = fonds_zeit = 0.0
 while time.time() - START < LAUFZEIT:
@@ -132,6 +134,12 @@ while time.time() - START < LAUFZEIT:
             tipps_live.zyklus(datetime.now(BERLIN), data, state, alt_live, lambda p, an=None: meldungen.push_alle(state, p, an))
         except Exception as e:
             print(f"::warning::Tipps: {str(e)[:200]}", flush=True)
+        try:
+            n_arch = ablage.sichern(data.get("tipps"), datetime.now(BERLIN).isoformat(timespec="minutes"))
+            if n_arch:
+                print(f"Tipp-Archiv: {n_arch} neue Einträge", flush=True)
+        except Exception as e:
+            print(f"::warning::Tipp-Archiv: {str(e).replace(TOKEN, '***')[:200]}", flush=True)
         try:
             chat = chat_live.zyklus(chat, state, lambda p, an=None, nachts=False: meldungen.push_alle(state, p, an, nachts))
         except Exception as e:

@@ -122,3 +122,46 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - **jsdom:** `audit2.js` prüft 31 Punkte (alle Reiter, Fenster, Filter, alte Links, Szenario-Rechenzeit). Alle Netzwerkzugriffe sind nachgebildet; es wird nichts gesendet.
 - **WebKit:** `snap.swift` macht Bildschirmfotos in 390 px Breite (iPhone) und prüft auf Überlauf. POST-Anfragen und Selbst-Update sind gesperrt.
 - **Backend:** Einzeltests von Hand (SEC, Form 4, 13F, Reddit, KI-Antwort) mit `COCKPIT_KI_LOKAL=1`.
+
+## Ausbau (Branch `ausbau`, noch nicht veröffentlicht)
+
+### Angst-&-Gier-Index (Vorschau, wartet auf OK)
+- `cockpit/angst_gier.py` im Morgen-Build. Sechs Bausteine aus Marktdaten:
+  - Kursdynamik (S&P 500 gegenüber dem 125-Tage-Durchschnitt)
+  - Nervosität (VIX gegenüber dem 50-Tage-Durchschnitt)
+  - Marktbreite (Anteil der 50 größten US-Werte über ihrer 50-Tage-Linie)
+  - 52-Wochen-Hochs gegen -Tiefs
+  - Aktien gegen Staatsanleihen (20 Tage)
+  - Hochzins-Aufschlag (FRED)
+- Jeder Baustein wird als Rang über 252 Handelstage gewertet. Der Index ist der Durchschnitt.
+- Es zählen nur abgeschlossene Handelstage.
+- Radar: kompakter Tacho mit Vortag, Woche, Monat und Jahr. Antippen zeigt die Bausteine, den Verlauf über 12 Monate und den Rechenweg.
+- Er ersetzt auf dem Radar den KI-Stimmungsbalken. Das ist eine Verhaltensänderung und wartet auf OK.
+
+### Tipp-Archiv (3.1, wartet auf OK zur Veröffentlichung)
+
+| Teil | Technik | Status / Test |
+|---|---|---|
+| Ablage | `tipps.jsonl` auf dem Branch `archiv`; nur anhängen; jeder Eintrag mit SHA-256-Prüfsumme des vorigen; echte Commits ohne Force-Push | ✅ `tests/test_archiv.py` (12 Prüfungen) |
+| Versionen | neu (Version 1 = Original), Update bei geänderter Richtung, Text, Zeitraum, Überzeugung, Stop oder Ziel; Kurs und Likes allein zählen nicht; raus (mit Grund und Ergebnis); „nicht mehr in der Tagesliste“ am Folgetag | ✅ |
+| Live-Dienst | `archiv.Ablage.sichern()` nach `tipps_live.zyklus` in jedem Durchgang. Fehler werden nur gemeldet und stören den Dienst nicht. Fehlt der Branch, ist das Archiv aus. `ARCHIV_AKTIV=0` schaltet es ab | ✅ gegen ein lokales Test-Repository |
+| Übernahme | `cockpit/archiv_migration.py`: 134 Morgen-Tipps aus dem Git-Verlauf von `desk.json` (voller Text, Commit-Zeit) + `desk_history.json` + heutige `live.json`; Sicherung + `RUECKWEG.md` | ✅ Probelauf: 264 Einträge, 138 Tipps, Kette in Ordnung |
+| App | Tipps → „Archiv“: Kopf mit Prüfsummen-Check auf dem Handy, Filter Alle/Offen/Geschlossen, Suche, Liste nach Tagen, Detail mit Original und Verlauf aller Versionen | ✅ `tests/app/archiv_test.js` (9 Prüfungen inkl. Manipulation), Bildschirmfotos 390 px |
+
+**Bekannte Lücken (nicht erfunden, sondern gekennzeichnet):**
+- Zwischen-Updates vor dem 22.12.2026 sind nicht überliefert.
+- Für übernommene Tipps ist das Ende unbekannt. Sie stehen als „Ende nicht überliefert – zuletzt in der Morgenliste am …“ im Archiv.
+
+**Rückweg:**
+- Branch `archiv` löschen und `ARCHIV_AKTIV=0` setzen.
+- Bestehende Dateien werden nicht verändert.
+
+### Tests im Repository
+- `tests/app/`: jsdom-Tests mit einer Kopie der Daten. Alle Netzwerkzugriffe sind nachgebildet, es wird nichts gesendet. Siehe `tests/app/LIESMICH.md`.
+- `tests/test_archiv.py`: Archiv-Logik.
+
+### Vorfall 22.12.2026, 16:38
+- Der Push auf `ausbau` hat ein Morgen-Update auf diesem Branch gestartet, weil der Push-Auslöser von `daily.yml` keinen Branch-Filter hatte.
+- Der Lauf scheiterte beim Hochladen (`src refspec main does not match any`).
+- `main` und die Live-Daten blieben unverändert. Es wurde kein KI-Budget verbraucht, weil das Tageslimit schon erreicht war.
+- Behoben: `daily.yml` startet per Push nur noch auf `main`.
