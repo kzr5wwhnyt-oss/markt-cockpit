@@ -654,6 +654,192 @@ button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button
 .cnew { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 4; border: 0; border-radius: 999px; padding: 8px 14px;
   background: var(--accent); color: #000; font: 700 .76rem var(--sans); box-shadow: 0 6px 20px rgba(0,0,0,.45); cursor: pointer; animation: bubin .3s cubic-bezier(.3,.7,.4,1); }
 @media (prefers-reduced-motion: reduce) { .bub.in, .cnew { animation: none; } .sheet { transition-duration: .01s; } }
+
+/* ================= Neuaufbau: ruhiger, klarer, eigener Look ================= */
+:root { --r: 18px; --tab-h: 64px; --glass: rgba(22,22,27,.72); --edge: rgba(255,255,255,.07); --panel: #111115; --panel2: #1a1a20; }
+body { background-color: #060608; background-image: radial-gradient(120% 60% at 0% -10%, rgba(255,107,26,.13), transparent 55%), radial-gradient(90% 50% at 110% 10%, rgba(43,226,138,.06), transparent 60%);
+  background-size: auto; background-attachment: fixed; padding-bottom: calc(var(--tab-h) + var(--safe-b) + 34px); }
+.card, .tcard, .hello, .brief, .mcard, .ncard, .qt, .board .g { background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); }
+main { padding: 4px 16px 0; }
+.screen { gap: 14px; }
+
+/* Kopf: groß und ruhig */
+.top { background: rgba(6,6,8,.78); padding-bottom: 10px; }
+.top h1 { font-size: 1.85rem; letter-spacing: -.045em; }
+.top h1::before { width: 10px; height: 10px; border-radius: 50%; transform: none; box-shadow: 0 0 0 4px rgba(255,107,26,.18), 0 0 18px rgba(255,107,26,.7); }
+.top #bell, .top #help, .top #reload { display: none; }
+.top .btns .iconbtn { border-radius: 50%; border: 1px solid var(--edge); background: var(--panel); }
+.top .btns .iconbtn.avatar-btn { background: var(--accent); border: 0; }
+.top .stamp { cursor: pointer; text-transform: none; letter-spacing: 0; font-size: .7rem; }
+@media (max-width: 379px) { .top h1 { font-size: 1.5rem; } }
+
+/* Überschriften: normal lesbar statt Terminal-Stil */
+.h2, .sech { margin: 18px 2px -4px; }
+.h2, .sech h2 { font: 700 1.08rem var(--sans); text-transform: none; letter-spacing: -.02em; }
+.h2::before, .sech h2::before, .term-h span:first-child::before { content: none; }
+.sech h2::after { content: none; }
+.sech button, .sech a { font: 600 .84rem var(--sans); text-transform: none; letter-spacing: 0; }
+.eyebrow { font: 600 .7rem var(--sans); letter-spacing: .02em; text-transform: none; color: var(--muted); }
+.gone { display: none !important; }
+
+/* Schwebende Reiterleiste */
+.tabbar { left: 14px; right: 14px; bottom: calc(var(--safe-b) + 10px); height: var(--tab-h); padding: 6px; border-radius: 24px; gap: 4px;
+  background: var(--glass); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 14px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05); }
+.tabbar button { border-radius: 18px; font: 600 .66rem var(--sans); text-transform: none; letter-spacing: 0; color: var(--muted); gap: 3px; transition: background-color .25s, color .25s; }
+.tabbar button[aria-current="page"] { background: rgba(255,107,26,.14); color: var(--fg); }
+.tabbar button[aria-current="page"]::before { content: none; }
+.tabbar .bn { top: 4px; right: calc(50% - 20px); }
+.toast { bottom: calc(var(--tab-h) + var(--safe-b) + 24px); border-radius: 14px; }
+@media (min-width: 900px) {
+  body { padding-bottom: calc(var(--tab-h) + 40px); }
+  .tabbar { position: fixed; top: auto; bottom: 18px; left: 50%; right: auto; transform: translateX(-50%); width: 440px; max-width: none; margin: 0; height: var(--tab-h); padding: 6px; border-radius: 24px; }
+  .tabbar button { flex-direction: column; font-size: .68rem; }
+}
+.seg { background: rgba(255,255,255,.04); border: 1px solid var(--edge); border-radius: 14px; }
+.seg button { font: 600 .8rem var(--sans); text-transform: none; letter-spacing: 0; border-radius: 10px; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: #000; }
+.screen > .seg:first-child { box-shadow: 0 -10px 0 #060608, 0 10px 16px rgba(6,6,8,.85); }
+.fchip { font: 600 .8rem var(--sans); text-transform: none; letter-spacing: 0; border-radius: 999px; padding: 8px 13px; }
+.fchip small { margin-left: 6px; opacity: .55; font-family: var(--mono); }
+.chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips .fchip { flex: none; }
+.backlink { align-self: flex-start; border: 0; background: none; color: var(--accent); font: 600 .9rem var(--sans); padding: 4px 0; cursor: pointer; }
+
+/* Radar: Begrüßung kompakt */
+.hello2 { padding: 2px 2px 0; }
+.hello2 .gm { font-size: 1.15rem; }
+.hello2 .gm-name, .hello2 .hello-ico { display: none; }
+.hello2 .btn.ghost { border-radius: 14px; }
+.mhero { border-radius: var(--r); border: 1px solid var(--edge); background: linear-gradient(160deg, #15151a, #0d0d10); padding: 16px 16px 12px; }
+.mhero .val { font-size: 2.3rem; letter-spacing: -.04em; }
+.puls { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 8px; font: 600 .72rem var(--sans); color: var(--muted); }
+.puls b { color: var(--fg); font-size: .74rem; }
+.pg { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--short), #6b6b74 50%, var(--long)); opacity: .85; }
+.pg i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #060608; transform: translate(-50%, -50%); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tiles .qt { padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; cursor: pointer; }
+.tiles .qt small { font: 600 .74rem var(--sans); color: var(--muted); }
+.tiles .qt b { font-size: 1.12rem; }
+.tiles .qt span { font-size: .78rem; }
+
+/* Signal-Zeilen */
+.sigs { padding: 4px 6px; display: flex; flex-direction: column; }
+.sig { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 0; background: none; padding: 12px 8px; border-radius: 12px; cursor: pointer; width: 100%; }
+.sig + .sig { border-top: 1px solid var(--edge); border-radius: 0; }
+.sig-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; background: rgba(255,255,255,.06); color: var(--muted); }
+.sig-ic.pos { background: var(--long-bg); color: var(--long); } .sig-ic.neg { background: var(--short-bg); color: var(--short); }
+.sig .grow { min-width: 0; }
+.sig-m { font: 600 .7rem var(--sans); color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.sig-t { font-weight: 650; font-size: .95rem; line-height: 1.3; margin-top: 2px; }
+.sig-e { font-size: .83rem; color: #bdbbb4; margin-top: 3px; line-height: 1.35; }
+.sig-p { flex: none; font-weight: 700; font-size: .86rem; padding-top: 18px; }
+.eil { background: var(--accent); color: #000; font: 800 .58rem var(--sans); letter-spacing: .06em; padding: 2px 6px; border-radius: 5px; }
+.pushhint, .helplink { border: 0; background: none; color: var(--accent); font: 600 .86rem var(--sans); padding: 2px; cursor: pointer; text-align: left; }
+.helplink { color: var(--muted); align-self: center; margin-top: 10px; }
+.pushon { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); }
+.pushon button { margin-left: auto; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: .82rem; cursor: pointer; }
+
+/* Tipps-Karussell */
+.carousel { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+.carousel::-webkit-scrollbar { display: none; }
+.tmini { flex: none; width: 76%; max-width: 300px; scroll-snap-align: start; scroll-margin-left: 16px; text-align: left; display: flex; flex-direction: column; gap: 6px;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 13px 14px; cursor: pointer; color: var(--fg); }
+.tm-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tm-h b { font-size: 1.15rem; }
+.tm-n { font-size: .86rem; color: #cfcdc6; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tm-k { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .8rem; }
+.tm-k span:first-child { color: var(--fg); font-weight: 700; }
+.tm-k.big { font-size: .95rem; }
+.tchart { margin: 2px -2px 0; }
+.tchart svg { display: block; overflow: visible; }
+.tchart.big { background: rgba(255,255,255,.02); border: 1px solid var(--edge); border-radius: 16px; padding: 10px 6px 8px 10px; margin: 0; }
+.tleg { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 .7rem var(--sans); color: var(--muted); padding: 6px 2px 0; }
+.tleg i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+.tleg i.dot { height: 0; border-top: 2px dotted var(--muted); }
+.mcl { display: flex; align-items: center; gap: 8px; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.dec { font: 700 .68rem var(--sans); padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--fg); white-space: nowrap; }
+.dec.go { background: var(--long-bg); color: var(--long); } .dec.half { background: var(--accent-bg); color: var(--accent); }
+.dec.no { background: var(--short-bg); color: var(--short); } .dec.wait { color: #c9c7c0; }
+.dec.big { font-size: 1.05rem; padding: 6px 12px; margin-top: 6px; display: inline-block; }
+.call .ctitle { margin-top: 2px; }
+.call .tflags { margin-top: 2px; }
+.call-h .rank { font: 700 .8rem var(--mono); color: var(--muted); }
+
+/* Szenario-Rechnung */
+.mc { display: flex; flex-direction: column; gap: 10px; }
+.mc-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.mc .ev { font-size: 1.5rem; font-weight: 700; text-align: right; line-height: 1.1; }
+.mc .ev small { display: block; font: 500 .68rem var(--sans); color: var(--muted); }
+.mc-t { font-size: .92rem; line-height: 1.45; }
+.pbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.pbar i { display: block; height: 100%; } .pbar .z { background: var(--long); } .pbar .o { background: #4a4a52; } .pbar .s { background: var(--short); }
+.pleg { display: flex; justify-content: space-between; font-size: .74rem; gap: 6px; }
+.mc-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mc-g .mini { background: rgba(255,255,255,.035); border-radius: 12px; padding: 9px 11px; }
+.mc-g .mini .l { text-transform: none; letter-spacing: 0; font: 500 .7rem var(--sans); }
+.phasen, .bt { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--edge); padding-top: 10px; }
+.phr { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: .8rem; align-items: baseline; }
+.phr .muted { font-size: .72rem; }
+.bt p { font-size: .86rem; line-height: 1.45; }
+.mc.rechnet p { color: var(--muted); font-size: .88rem; animation: pulsT 1.2s ease-in-out infinite; }
+@keyframes pulsT { 50% { opacity: .45; } }
+.mc-b { display: flex; gap: 8px; font-size: .86rem; line-height: 1.45; background: var(--accent-bg); border-radius: 12px; padding: 10px 12px; }
+
+/* Meldungen */
+.mcard { border-left: 1px solid var(--edge); padding: 15px; gap: 10px; position: relative; overflow: hidden; }
+.mcard::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--line2); }
+.mcard.up::before { background: var(--long); } .mcard.down::before { background: var(--short); } .mcard.deal::before { background: var(--accent); }
+.mhead { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.mhead .mz { margin-left: auto; font-size: .74rem; color: var(--muted); }
+.mart { font-size: .72rem; color: var(--muted); }
+.mtyp { font: 700 .66rem var(--sans); letter-spacing: .02em; text-transform: none; border-radius: 6px; }
+.mtyp.sec { background: rgba(120,160,255,.14); color: #9db6ff; } .mtyp.pr { background: rgba(255,255,255,.08); color: var(--fg); } .mtyp.buzz { background: rgba(255,69,0,.16); color: #ff7a45; }
+.mtitel { font-size: 1.05rem; line-height: 1.3; }
+.mmarkt { font-size: .9rem; color: #cfcdc6; }
+.impact { display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,.035); border-radius: 14px; padding: 11px 12px; }
+.ir { display: flex; gap: 10px; align-items: flex-start; }
+.il { flex: none; width: 58px; font: 600 .68rem var(--sans); color: var(--muted); padding-top: 3px; }
+.ia { flex: none; width: 16px; text-align: center; font-size: .8rem; padding-top: 2px; color: var(--muted); }
+.ir .grow { min-width: 0; }
+.it { font-size: .9rem; line-height: 1.38; font-weight: 600; }
+.is { font-size: .76rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.mdet summary { cursor: pointer; font: 600 .86rem var(--sans); color: var(--accent); list-style: none; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.mdet summary::-webkit-details-marker { display: none; }
+.mdet summary::after { content: "›"; transition: transform .2s; margin-left: 2px; }
+.mdet[open] summary::after { transform: rotate(90deg); }
+.mdet summary .dir { margin-left: auto; }
+.mdet[open] { display: flex; flex-direction: column; gap: 10px; }
+.mlinks { gap: 14px; }
+.mlinks a { font: 600 .8rem var(--sans); text-transform: none; letter-spacing: 0; }
+.scanbox summary, details.card > summary { cursor: pointer; font-weight: 650; list-style: none; }
+.scanbox summary::-webkit-details-marker, details.card > summary::-webkit-details-marker { display: none; }
+.scanbox[open] { display: flex; flex-direction: column; gap: 10px; }
+
+/* Reddit */
+.buzz { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; }
+.brow { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.brow + .brow { border-top: 1px solid var(--edge); }
+.brow > b { width: 52px; font-size: .9rem; }
+.brow .grow { min-width: 0; }
+.bn2 { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.06); margin-top: 5px; overflow: hidden; }
+.bbar i { display: block; height: 100%; background: #ff7a45; border-radius: 2px; opacity: .8; }
+.brow.hot .bbar i { opacity: 1; box-shadow: 0 0 10px #ff7a45; }
+.brow .right { font-size: .88rem; font-weight: 700; width: 64px; text-align: right; flex: none; }
+.brow .right .t2 { font-size: .74rem; }
+.mcard.up, .mcard.down, .mcard.deal { border-left-color: var(--edge); }
+.brow .right small { font-weight: 500; color: var(--muted); font-size: .7rem; }
+
+/* Lage-Text eingeklappt */
+.lage { text-align: left; color: var(--fg); cursor: pointer; display: block; width: 100%; }
+.lage p { font-size: .95rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.lage.open p { -webkit-line-clamp: unset; display: block; }
+.lage .more { display: block; margin-top: 6px; font: 600 .8rem var(--sans); color: var(--accent); }
+.lage.open .more { display: none; }
+.ratebtn { border-radius: 16px; }
+.stale { border-radius: 14px; }
+.btn { border-radius: 14px; }
 </style>
 </head>
 <body>
@@ -671,11 +857,10 @@ button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button
 </header>
 
 <nav class="tabbar" id="tabbar" aria-label="Bereiche">
-  <button data-tab="start" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>Start</button>
-  <button data-tab="meldungen"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>Meldungen<i class="bn" id="tab-n" hidden></i></button>
-  <button data-tab="ideen"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.8 2.5-5 .3 1.8 1 2.8 2 3.3C11 8.5 11 5.5 12 3z"/></svg>Ideen</button>
-  <button data-tab="maerkte"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Aktien</button>
-  <button data-tab="welt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Welt</button>
+  <button data-tab="start" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18.4 5.6"/></svg>Radar</button>
+  <button data-tab="meldungen"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>Signale<i class="bn" id="tab-n" hidden></i></button>
+  <button data-tab="ideen"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.8 2.5-5 .3 1.8 1 2.8 2 3.3C11 8.5 11 5.5 12 3z"/></svg>Tipps</button>
+  <button data-tab="welt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Märkte</button>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -686,8 +871,28 @@ button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button
   <!-- MELDUNGEN -->
   <section class="screen" data-screen="meldungen" id="meld"></section>
 
-  <!-- MÄRKTE -->
-  <section class="screen" data-screen="maerkte">
+
+  <!-- WELTLAGE -->
+  <section class="screen" data-screen="welt">
+    <div class="seg" data-seg="welt" role="group" aria-label="Bereich"><button data-s="heute" aria-pressed="true">Heute</button><button data-s="aktien" aria-pressed="false">Aktien</button><button data-s="wirtschaft" aria-pressed="false">Konjunktur</button><button data-s="themen" aria-pressed="false">Themen</button></div>
+    <div class="sub active" data-pane="welt:heute">
+    <div class="card hero">
+      <div class="eyebrow" id="h-date"></div>
+      <p class="big" id="h-lage"></p>
+      <div class="src" id="h-lage-src"></div>
+    </div>
+    <div class="gone"><small id="h-vj"></small><div id="h-zahlen"></div></div>
+    <div class="h2">Das Wichtigste <small>antippen für mehr</small></div>
+    <div id="h-wichtig" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="h2">Börsen weltweit <small id="h-board-l"></small></div>
+    <div id="h-board"></div>
+    <div class="gone"><small id="h-moves-l"></small><div id="h-moves"></div></div>
+    <div class="h2">Marktkarte <small id="h-map-l"></small></div>
+    <div class="card" id="h-map"></div>
+    <div class="h2">Nachrichten</div>
+    <div class="card list news" id="h-news"></div>
+      </div>
+    <div class="sub" data-pane="welt:aktien">
     <div class="seg" id="m-group" role="group" aria-label="Bereich">
       <button data-g="big" aria-pressed="true">Big Player</button>
       <button data-g="underdog" aria-pressed="false">Geheimtipps</button>
@@ -720,30 +925,7 @@ button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button
     <div class="h2">Was hat sich verändert?</div>
     <div id="v-why" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
-  </section>
-
-  <!-- WELTLAGE -->
-  <section class="screen" data-screen="welt">
-    <div class="seg" data-seg="welt" role="group" aria-label="Bereich"><button data-s="heute" aria-pressed="true">Heute</button><button data-s="wirtschaft" aria-pressed="false">Wirtschaft</button><button data-s="themen" aria-pressed="false">Themen</button></div>
-    <div class="sub active" data-pane="welt:heute">
-    <div class="card hero">
-      <div class="eyebrow" id="h-date"></div>
-      <p class="big" id="h-lage"></p>
-      <div class="src" id="h-lage-src"></div>
     </div>
-    <div class="h2">Zahlen des Tages <small id="h-vj"></small></div>
-    <div class="ngrid" id="h-zahlen"></div>
-    <div class="h2">Das Wichtigste <small>antippen für mehr</small></div>
-    <div id="h-wichtig" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div class="h2">Börsen weltweit <small id="h-board-l"></small></div>
-    <div id="h-board"></div>
-    <div class="h2">Größte Bewegungen <small id="h-moves-l"></small></div>
-    <div class="card list" id="h-moves" style="padding-top:4px;padding-bottom:4px"></div>
-    <div class="h2">Marktkarte <small id="h-map-l"></small></div>
-    <div class="card" id="h-map"></div>
-    <div class="h2">Nachrichten</div>
-    <div class="card list news" id="h-news"></div>
-      </div>
     <div class="sub" data-pane="welt:wirtschaft">
     <div class="h2">Konjunktur, Zinsen &amp; Inflation <small id="w-vj"></small></div>
     <div class="ngrid" id="w-zahlen"></div>
@@ -775,7 +957,7 @@ button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button
   <!-- IDEEN -->
   <section class="screen" data-screen="ideen">
     <div class="seg" data-seg="ideen" role="group" aria-label="Bereich">
-      <button data-s="tipps" aria-pressed="true">Tipps</button><button data-s="setups" aria-pressed="false">Scanner</button><button data-s="liste" aria-pressed="false">Top 50</button><button data-s="rechner" aria-pressed="false">Rechner</button>
+      <button data-s="tipps" aria-pressed="true">Tipps</button><button data-s="setups" aria-pressed="false">Scanner</button><button data-s="liste" aria-pressed="false">Top 50</button>
     </div>
     <div class="sub active" data-pane="ideen:tipps" id="desk"></div>
     <div class="sub" data-pane="ideen:setups">
@@ -801,6 +983,7 @@ button, .tap, .qrow, .call, .trow, .ecard, .htile, .fchip, .iconbtn, .seg button
       <p class="note">Long: Kurs über 50- und 200-Tage-Linie, 3 Monate positiv. Short: unter beiden Linien, 1 und 3 Monate negativ. Quelle: Yahoo Finance.</p>
     </div>
     <div class="sub" data-pane="ideen:rechner">
+      <button class="backlink" id="calc-back">‹ Zurück zu den Tipps</button>
       <div class="card" style="display:flex;flex-direction:column;gap:14px">
         <label class="field">Kapital in €<input id="cap" type="number" inputmode="decimal" min="100" step="100" value="10000"></label>
         <div class="field">Hebel<div class="seg" id="lev-seg"><button data-l="1" aria-pressed="false">1x</button><button data-l="2" aria-pressed="true">2x</button>
@@ -856,6 +1039,7 @@ const big = (v, unit = "$") => { if (!isNum(v)) return "—"; const a = Math.abs
 
 /* ---------- Symbole: ein einheitlicher Satz Linien-Icons statt Emojis ---------- */
 const ICO = {
+  radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18.4 5.6"/>',
   coffee: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
   gem: '<path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M12 21 8.5 9 12 3l3.5 6L12 21"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>',
@@ -929,11 +1113,11 @@ const state = { tab: "desk", group: "big", kind: "", q: "", sort: "cap", wcat: "
   cmp: store.get("cmp", null), side: "long", filter: "", tq: "", tsort: "perf_3m:-1", lev: store.get("lev", 2), cap: store.get("cap", 10000), pick: null, tsub: "ideen" };
 
 /* ---------- Navigation ---------- */
-const TITLES = { start: "Start", meldungen: "Meldungen", ideen: "Ideen", maerkte: "Aktien", welt: "Welt" };
-const ALT = { desk: ["ideen", "tipps"], trading: ["ideen", "setups"], heute: ["welt", "heute"], vergleich: ["maerkte", "vergleich"] };  // alte Links
+const TITLES = { start: "Radar", meldungen: "Signale", ideen: "Tipps", welt: "Märkte" };
+const ALT = { desk: ["ideen", "tipps"], trading: ["ideen", "setups"], heute: ["welt", "heute"], maerkte: ["welt", "aktien"], vergleich: ["welt", "aktien"] };  // alte Links
 const PANE = { ideen: "tipps", welt: "heute", maerkte: "liste" };
 function showTab(t, push = true) {
-  if (ALT[t]) { goPane(ALT[t][0], ALT[t][1], false); t = ALT[t][0]; }
+  if (ALT[t]) { goPane(ALT[t][0], ALT[t][1], false); if (t === "vergleich") goPane("maerkte", "vergleich", false); t = ALT[t][0]; }
   if (!TITLES[t]) t = "start";
   state.tab = t;
   $$(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === t));
@@ -964,6 +1148,8 @@ $$("#tabbar button").forEach((b) => b.addEventListener("click", () => {
 }));
 window.addEventListener("scroll", () => $("#top").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
 $("#reload").addEventListener("click", () => refreshAll(true));
+$("#stamp").addEventListener("click", () => { haptic(); refreshAll(true); });
+$("#calc-back").addEventListener("click", () => goPane("ideen", "tipps"));
 $("#help").addEventListener("click", () => openHelp());
 $("#bell").addEventListener("click", () => showTab("meldungen"));
 $("#chatbtn").addEventListener("click", () => openChat());
@@ -1366,41 +1552,6 @@ function greetParts() {
 function greetNodes() { const g = greetParts(); return [...g.top, ...g.day, ...g.clocks]; }
 function tickClocks() { const g = greetParts(); [["#greet", g.top], ["#clocks", g.clocks], ["#daytext", g.day]].forEach(([id, n]) => { const el = $(id); if (el) el.replaceChildren(...n); }); }
 setInterval(() => { tickClocks(); maybeBriefing(); }, 30000);
-function callCard(t, idx, who, mine, geheim) {
-  return h("div", { class: "tcard call tap" + (mine ? " mine" : ""), style: who ? "" : `--c:${t.richtung === "long" ? "var(--long)" : "var(--short)"}`, onclick: () => openTip(t, who) },
-    who ? h("div", { class: "who" }, whoLabel(who)) : null,
-    h("div", { class: "call-h" }, who ? null : h("span", { class: "rank" }, geheim ? ic("gem") : `#${idx + 1}`),
-      h("div", { class: "grow" }, h("div", { class: "tk-m" }, tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.region, t.horizont].filter(Boolean).join(" · "))),
-      h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
-    h("div", { class: "ctitle" }, t.titel),
-    t.id ? tipFlags(t) : null,
-    levels(t),
-    h("div", { class: "emeta" }, conv(t.conviction || 3), sinceCall(t)),
-    who && t.warum_du ? h("p", { class: "why" }, t.warum_du) : h("p", { class: "why" }, (geheim && t.warum_geheim) || t.idee));
-}
-function openTip(t, who) {
-  const e = ENT[t.ticker];
-  openSheet([
-    h("div", { class: "call-h", style: "padding-right:48px" }, h("div", { class: "grow" },
-      who ? h("div", { class: "who" }, whoLabel(who)) : null,
-      h("div", { class: "tk-m", style: "font-size:1.6rem" }, tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.region, t.horizont].filter(Boolean).join(" · "))),
-      h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
-    h("div", { class: "headline tiphead" }, t.titel),
-    levels(t),
-    h("div", { class: "emeta" }, conv(t.conviction || 3), sinceCall(t)),
-    t.warum_du ? h("div", { class: "contra", style: "background:var(--accent-bg)" }, h("b", { style: "color:var(--accent)" }, `Warum für ${who}: `), t.warum_du) : null,
-    h("div", { class: "tcard" }, h("div", { class: "eyebrow" }, "Setup"), h("p", { style: "margin-top:6px" }, t.idee),
-      t.katalysator ? [h("div", { class: "eyebrow", style: "margin-top:12px" }, "Catalyst"), h("p", { style: "margin-top:6px" }, t.katalysator)] : null),
-    t.warum_geheim ? h("div", { class: "contra", style: "background:var(--accent-bg)" }, h("b", { style: "color:var(--accent)" }, ic("gem", "l"), "Warum ein Geheimtipp: "), t.warum_geheim) : null,
-    t.risiko ? h("div", { class: "contra" }, h("b", {}, "Was dagegen spricht: "), t.risiko) : null,
-    h("div", { class: "stats" }, mini("Bewegung pro Tag", f(t.atr_pct, 1) + " %"), mini("Stop-Abstand", f(t.stop_abstand_pct, 1) + " %"),
-      mini("Ziel-Abstand", f(t.ziel_pct, 1) + " %"), mini("Kurs in", t.waehrung || "—")),
-    h("button", { class: "btn", onclick: () => toRechner(t.ticker) }, `${tkShort(t.ticker)} im Hebel-Rechner durchspielen`),
-    h("button", { class: "btn ghost", onclick: () => openChat({ k: "tipp", id: t.id, ticker: t.ticker, l: `${t.richtung === "long" ? "▲" : "▼"} ${tkShort(t.ticker)} – ${t.titel}` }) }, ic("chat", "l"), sendLabel()),
-    e ? h("button", { class: "btn ghost", onclick: () => openEntity(e) }, "Profil, Prognose & Experten ›") : null,
-    srcLinks(t.quellen),
-    h("div", { class: "src" }, `Kurs vom ${dS(t.kurs_datum)} · Stop 1,5 × und Ziel 3 × durchschnittliche Tagesbewegung (ATR 14) – Quelle Yahoo Finance`)]);
-}
 function scorecardEl(sc) {
   if (!sc.length) return h("div", { class: "tcard note" }, "Startet morgen: Dann seht ihr hier, wie die heutigen Calls gelaufen sind – Treffer, Stops und Ergebnis.");
   const plus = sc.filter((x) => x.perf_pct > 0).length, avg = sc.reduce((a, x) => a + x.perf_pct, 0) / sc.length;
@@ -1412,43 +1563,6 @@ function scorecardEl(sc) {
       h("div", { class: "grow" }, h("div", { class: "t1 mono" }, tkShort(x.ticker)), h("div", { class: "t2" }, `Call vom ${dS(x.datum)} bei ${pxd(x.kurs)}`)),
       h("div", { class: "right" }, h("div", { class: "num mono " + cl(x.perf_pct), style: "font-weight:700" }, pc(x.perf_pct, 1)),
         h("span", { class: "pill " + (x.status === "Ziel" ? "pos" : x.status === "Stop" ? "neg" : "n") }, x.status === "Ziel" ? "Ziel ✓" : x.status === "Stop" ? "Stop" : "läuft"))))));
-}
-function renderDesk() {
-  const el = $("#desk");
-  if (!DK) { el.replaceChildren(h("div", { class: "tcard empty" }, "Deine Tipps erscheinen mit dem nächsten Morgen-Update.")); return; }
-  const B = BERLIN(), st = DK.stimmung || {};
-  const sec = (a, b) => h("div", { class: "term-h" }, h("span", {}, a), h("span", {}, b || ""));
-  el.replaceChildren(...[
-    DK.datum !== B.date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
-    limitNote(DK.status, "Die Tipps heute sind regelbasiert erstellt (ohne neue KI-Texte)."),
-    sec("Trade-Ideen für heute", `${dkTipps().length} Ideen · nach Überzeugung sortiert`),
-    h("div", { class: "tinfo" }, h("span", {}, `Updates werktags 09:15 & 15:45`), DK.live && DK.live.naechstes ? h("span", {}, `nächstes ${DK.live.naechstes}`) : null),
-    rateBtn(),
-    ...dkTipps().map((t, i) => callCard(t, i)),
-    dkGeheim().length ? sec("Geheimtipps des Tages", "kleine Werte, die kaum einer auf dem Schirm hat") : null,
-    ...dkGeheim().map((t, i) => callCard(t, i, null, false, true)),
-    DK.live && (DK.live.raus || []).length ? sec("Raus heute", "Ziel, Stop, aussortiert oder ausgetauscht") : null,
-    DK.live && (DK.live.raus || []).length ? h("div", { class: "tcard list" }, ...DK.live.raus.slice().reverse().map((r) => h("div", { class: "row" },
-      h("span", { class: "dir " + r.richtung }, r.richtung === "long" ? "L" : "S"),
-      h("div", { class: "grow" }, h("div", { class: "t1 mono" }, tkShort(r.ticker)), h("div", { class: "t2" }, `${r.grund} · ${bZeit(r.z)}`)),
-      h("div", { class: "right num " + cl(r.perf), style: "font-weight:700" }, pc(r.perf, 1))))) : null,
-    (DK.headline || DK.gruss || (DK.fokus || []).length) ? sec("Das ist heute wichtig") : null,
-    DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
-    DK.gruss ? h("p", { style: "font-size:.96rem" }, DK.gruss) : null,
-    (DK.fokus || []).length ? h("div", { class: "tcard" }, h("ul", { class: "facts" }, ...DK.fokus.map((x) => h("li", {}, x)))) : null,
-    sec("Stimmung an der Börse", st.label || ""),
-    h("div", { class: "tcard" },
-      h("div", { class: "emeta" }, h("b", { class: "mono", style: "font-size:1.6rem;color:var(--fg)" }, String(st.wert ?? "—")), h("span", {}, "0 = Panik · 100 = Euphorie")),
-      h("div", { class: "gauge" }, h("i", { style: `left:${st.wert ?? 50}%` })), h("div", { class: "gauge-l" }, h("span", {}, "Angst"), h("span", {}, "neutral"), h("span", {}, "Gier")),
-      st.text ? h("p", { style: "margin-top:10px;font-size:.92rem" }, st.text) : null),
-    (DK.agenda || []).length ? sec("Termine heute", "Uhrzeit deutsche Zeit") : null,
-    (DK.agenda || []).length ? h("div", { class: "tcard list agenda" }, ...DK.agenda.map((a) => h("div", { class: "row" }, h("span", { class: "tm" }, a.zeit),
-      h("div", { class: "grow", style: "font-size:.9rem" }, a.was), conv(Math.min(5, a.wichtig || 1))))) : null,
-    sec("Bilanz der letzten Tipps", "letzte 7 Tage"),
-    scorecardEl(DK.scorecard || []),
-    DK.motivation ? h("div", { class: "motiv" }, DK.motivation) : null,
-    h("div", { class: "src" }, `Tipps: ${DK.ki ? "KI (Claude) aus Kursdaten und Schlagzeilen" : "regelbasiert"}, Stand ${DK.stand} · Kurse, Stops & Ziele: Yahoo Finance, eigene Berechnung`),
-  ].filter(Boolean));
 }
 
 function openGeheim() {
@@ -1470,6 +1584,8 @@ function openBriefing() {
     DK && DK.headline ? h("div", { class: "headline" }, DK.headline) : null,
     h("div", { class: "brief" }, ...(abs.length ? abs : ["Das Briefing wird mit dem nächsten Morgen-Update erstellt."]).map((a) => h("p", {}, a))),
     DK && !DK.briefing_ki ? limitNote(DK.status, "Das Briefing ist heute aus den Zahlen zusammengestellt (ohne KI-Text).") : null,
+    DK && (DK.agenda || []).length ? h("div", { class: "card list agenda" }, h("div", { class: "eyebrow" }, "Termine heute · deutsche Zeit"), ...DK.agenda.map((a) => h("div", { class: "row" }, h("span", { class: "tm" }, a.zeit),
+      h("div", { class: "grow", style: "font-size:.9rem" }, a.was), conv(Math.min(5, a.wichtig || 1))))) : null,
     h("button", { class: "btn", onclick: () => { closeSheet(); showTab("desk"); } }, n ? `Zu den ${n + g} Tipps von heute ›` : "Zu den Tipps ›"),
     h("div", { class: "src" }, `Stand ${DK ? DK.stand : ""} · ${DK && DK.briefing_ki ? "KI-Zusammenfassung (Claude) aus Kursdaten und Schlagzeilen" : "aus Kursdaten zusammengestellt"} · Quellen: Yahoo Finance, FRED`)]);
 }
@@ -1976,18 +2092,6 @@ function qRow(id) {
   return h("button", { class: "qrow", onclick: () => openMakro(m) }, h("div", { class: "n" }, n, h("small", {}, sub)),
     sparkSVG(mVerlauf(m)) || h("span"), h("div", { class: "v" }, makroValue(m)), h("div", { class: "c " + cl(m.tag_pct) }, pc(m.tag_pct, 2)));
 }
-function marketHero() {
-  const m = I.makro.find((x) => x.id === "^GSPC"); if (!m) return null;
-  const ser = rows("spx").map((r) => r.spx).filter(isNum).slice(-64);
-  if (isNum(m.wert) && ser.length) ser[ser.length - 1] = +m.wert;
-  const ch3 = ser.length > 1 ? (ser[ser.length - 1] / ser[0] - 1) * 100 : null;
-  const el = h("div", { class: "mhero", onclick: () => { showTab("welt"); goPane("welt", "wirtschaft"); } },
-    h("div", { class: "eyebrow" }, h("span", {}, "S&P 500 · USA"), h("span", {}, tagLang(m.datum))),
-    h("div", { class: "val" }, f(m.wert, 0)),
-    h("div", { class: "chg" }, h("span", { class: cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} ${tagL(m.datum)}`), isNum(ch3) ? h("span", { class: cl(ch3) }, `${pc(ch3, 1)} `, h("small", {}, "3 Monate")) : null));
-  const sp = sparkSVG(ser, 360, 74, true); if (sp) { const w = h("div", { class: "sp" }); w.appendChild(sp); sp.style.width = "100%"; sp.style.height = "74px"; el.appendChild(w); }
-  return el;
-}
 function tipRow2(t, i, geheim) {
   const e = ENT[t.ticker];
   return h("div", { class: "row tap trow", onclick: () => openTip(t) },
@@ -1997,63 +2101,9 @@ function tipRow2(t, i, geheim) {
     h("div", { class: "right" }, h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT"),
       h("span", { class: "t2 num " + cl(t.tag_pct) }, `${pc(t.tag_pct, 1)} ${tagL(t.kurs_datum)}`)));
 }
-function renderStart() {
-  const el = $("#start"), M = (LV && LV.meldungen) || [], S = (LV && LV.scan && LV.scan.us) || null;
-  const tape = DK ? (DK.board || []).map((b) => h("span", { class: "num" }, h("b", {}, b.name), pxd(b.kurs) + " ", h("span", { class: cl(b.tag_pct) }, pc(b.tag_pct, 2)))) : [];
-  const tips = DK ? [...dkTipps().map((t, i) => tipRow2(t, i, false)), ...dkGeheim().map((t, i) => tipRow2(t, i, true))] : [];
-  const neu = M.slice(0, 3);
-  const scanRows = S ? [...S.hoch.slice(0, 3), ...S.tief.slice(0, 3)] : [];
-  el.replaceChildren(...[
-    tape.length ? h("div", { class: "tape", "aria-hidden": "true" }, h("div", { class: "in" }, ...tape, ...tape.map((n) => n.cloneNode(true)))) : null,
-    h("div", { class: "hello2", id: "greet" }),
-    // 1. Überblick: die wichtigsten Kurse
-    marketHero(),
-    h("div", { class: "qrows" }, ...["^NDX", "^GDAXI", "BTC-USD", "GC=F", "CL=F", "EURUSD=X", "^VIX"].map(qRow).filter(Boolean)),
-    h("div", { id: "clocks" }),
-    // 2. Was gerade passiert
-    sech("Meldungen", M.length ? "Alle ›" : null, () => showTab("meldungen")),
-    neu.length ? h("div", { class: "card list" }, ...neu.map((m) => h("div", { class: "row tap", onclick: () => openMeldung(m.id) },
-      h("div", { class: "grow" }, h("div", { class: "t1" }, m.titel), h("div", { class: "t2 mono" }, `${bZeit(m.z)} · ${MTYP[m.typ] ? MTYP[m.typ][0] : ""}`)),
-      isNum(m.p) ? h("div", { class: "right num " + cl(m.p), style: "font-weight:700" }, pc(m.p, 1)) : null)))
-      : h("div", { class: "card tap", onclick: () => showTab("meldungen") }, h("p", { class: "note", style: "color:var(--fg)" }, LV ? "Noch keine Meldung. Der Scanner prüft werktags alle 5 Minuten den ganzen Markt – Übernahmen, große Kurssprünge und unsere Werte." : "Meldungen werden geladen …"),
-        pushOn() ? null : h("p", { class: "note", style: "margin-top:6px;color:var(--accent);font-weight:700" }, ic("bell", "l"), "Push aufs Handy einschalten ›")),
-    // 3. Was wir handeln
-    sech("Tipps heute", DK ? "Details ›" : null, () => { showTab("ideen"); goPane("ideen", "tipps"); }),
-    DK && DK.datum !== BERLIN().date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen mit dem nächsten Morgen-Update.`) : null,
-    tips.length ? h("div", { class: "card list" }, ...tips) : h("div", { class: "card empty" }, "Die Tipps erscheinen mit dem nächsten Morgen-Update."),
-    tips.length ? rateBtn() : null,
-    // 4. Gesamtmarkt
-    scanRows.length ? sech("Gesamtmarkt USA", "Scanner ›", () => { showTab("meldungen"); setTimeout(() => $("#scan") && $("#scan").scrollIntoView({ block: "start" }), 60); }) : null,
-    scanRows.length ? h("div", { class: "card list scanl" }, ...scanRows.map(scanRow)) : null,
-    // 5. Zum Lesen
-    sech("Lage in 30 Sekunden", "Welt ›", () => { showTab("welt"); goPane("welt", "heute"); }),
-    h("div", { class: "card hero" }, h("p", { style: "font-size:.98rem;line-height:1.55" }, ...(TX.tageslage ? [h("span", { class: "ai" }, "KI"), TX.tageslage] : ["Die Tagesübersicht wird jeden Morgen automatisch erstellt."])),
-      h("div", { class: "src" }, TX.stand ? `Stand ${TX.stand}` : "")),
-    sech("Dein Tag", null),
-    h("div", { class: "hello", id: "daytext" }),
-  ].filter(Boolean));
-  tickClocks();
-}
 
 /* ---------- MELDUNGEN ---------- */
-const MTYP = { deal: ["Übernahme", "deal"], bewegung: ["Kurssprung", ""], unser: ["Unser Wert", "unser"] };
-function meldCard(m) {
-  const [lab, cls] = MTYP[m.typ] || ["Meldung", ""];
-  const e = m.s ? ENT[m.s] : null;
-  const yurl = m.s ? `https://finance.yahoo.com/quote/${encodeURIComponent(m.s)}` : null;
-  const R = { long: "▲ LONG", short: "▼ SHORT", abwarten: "ABWARTEN" };
-  return h("article", { class: "mcard " + (m.typ === "deal" ? "deal" : isNum(m.p) && m.p > 0 ? "up" : isNum(m.p) && m.p < 0 ? "down" : ""), id: "m-" + m.id },
-    h("div", { class: "mhead" }, h("span", { class: "mtyp " + cls }, lab), h("span", {}, bZeit(m.z))),
-    h("div", { class: "mtitel" }, m.ki ? h("span", { class: "ai" }, "KI") : null, m.titel),
-    m.s ? h("div", { class: "mkurs num" }, h("b", { class: "mono" }, tkShort(m.s)), m.n || "", isNum(m.k) ? ` · ${pxd(m.k)} ${m.w || ""}` : "",
-      isNum(m.p) ? h("span", { class: cl(m.p) }, "  " + pc(m.p, 1) + " heute") : null) : null,
-    m.was ? h("p", {}, m.was) : null,
-    m.markt ? h("div", { class: "mbox" }, h("b", {}, "Was das für den Markt heißen kann"), h("p", {}, m.markt)) : null,
-    m.tipp ? h("div", { class: "mbox tipp" }, h("b", {}, ic("bulb", "l"), "Mein Tipp", m.richtung ? h("span", { class: "dir " + (m.richtung === "abwarten" ? "wait" : m.richtung) }, R[m.richtung]) : null), h("p", {}, m.tipp)) : null,
-    h("div", { class: "mlinks" }, ...(m.quellen || []).slice(0, 3).map((q) => safeUrl(q.u) ? h("a", { href: safeUrl(q.u), target: "_blank", rel: "noopener noreferrer" }, `${q.q || "Quelle"} ›`) : null).filter(Boolean),
-      h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openChat({ k: "meldung", id: m.id, l: m.titel }); } }, ic("chat", "l"), `${sendLabel()} ›`),
-      e ? h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openEntity(e); } }, "Profil in der App ›") : yurl ? h("a", { href: yurl, target: "_blank", rel: "noopener noreferrer" }, "Yahoo Finance ›") : null));
-}
+const MTYP = { deal: ["Übernahme", "deal"], bewegung: ["Kurssprung", ""], unser: ["Unser Wert", "unser"], sec: ["SEC-Meldung", "sec"], pr: ["Pressemitteilung", "pr"], buzz: ["Reddit", "buzz"] };
 function scanRow(r) {
   return h("div", { class: "row tap", onclick: () => openScan(r) },
     h("div", { class: "grow" }, h("div", { class: "t1" }, r.n), h("div", { class: "t2" }, `${r.s} · ${r.m >= 1000 ? f(r.m / 1000, 1) + " Bio." : f(r.m, r.m < 10 ? 1 : 0) + " Mrd."} ${r.w === "EUR" ? "€" : "$"} Börsenwert`)),
@@ -2074,22 +2124,6 @@ function openMeldung(id) {
   showTab("meldungen");
   const go = () => { const c = document.getElementById("m-" + id); if (!c) return false; c.scrollIntoView({ block: "start" }); c.classList.remove("hl"); void c.offsetWidth; c.classList.add("hl"); return true; };
   if (!go()) { let n = 0; const t = setInterval(() => { if (go() || ++n > 20) clearInterval(t); }, 300); }
-}
-function renderMeldungen() {
-  const M = (LV && LV.meldungen) || [], S = (LV && LV.scan) || {}, reg = state.scanReg || "us", R = S[reg];
-  $("#meld").replaceChildren(...[
-    pushCard(),
-    sech("Neueste Meldungen", null),
-    ...(M.length ? M.map(meldCard) : [h("div", { class: "card empty" }, LV ? "Noch keine Meldungen in den letzten Tagen." : "Meldungen werden geladen …")]),
-    h("p", { class: "note" }, "Der Scanner prüft werktags alle 5 Minuten den ganzen Markt: neue Übernahmen und Angebote in Milliardenhöhe (sobald die erste Schlagzeile erscheint), große Kurssprünge (ab ±12 % bei großen, ±15–20 % bei kleineren Firmen, ±7 % bei Riesen) und unsere Werte ab ±6 %. Erklärung und Tipp schreibt die KI nur aus den gefundenen Schlagzeilen."),
-    h("div", { id: "scan" }, sech("Markt-Scanner", null)),
-    h("div", { class: "seg", role: "group" }, ...[["us", "USA"], ["de", "Deutschland"]].map(([k, l]) => h("button", { "aria-pressed": String(k === reg), onclick: () => { state.scanReg = k; renderMeldungen(); } }, l))),
-    R ? h("div", { class: "card scanl" }, h("div", { class: "scanh" }, "Gewinner"), h("div", { class: "list" }, ...(R.hoch.length ? R.hoch.map(scanRow) : [h("div", { class: "empty" }, "keine")])),
-      h("div", { class: "scanh", style: "margin-top:12px" }, "Verlierer"), h("div", { class: "list" }, ...(R.tief.length ? R.tief.map(scanRow) : [h("div", { class: "empty" }, "keine")])),
-      h("div", { class: "src" }, `Alle Aktien ab 1 Mrd. Börsenwert · Handelstag ${tagLang(R.datum)} · Stand ${bZeit(R.stand)} · Quelle: Yahoo Finance`))
-      : h("div", { class: "card empty" }, LV ? "Der Scanner läuft, sobald die Börse offen ist (USA 15:30–22:00, Deutschland 9:00–17:30)." : "Lädt …"),
-  ]);
-  renderBadge();
 }
 const seenZ = () => store.get("mseen", "");
 function unread() { const M = (LV && LV.meldungen) || [], z = seenZ(), cut = new Date(Date.now() - 864e5).toISOString(); return M.filter((m) => m.z > z && m.z > cut).length; }
@@ -2524,16 +2558,392 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
+/* ================= RADAR · SIGNALE · TIPPS (Neuaufbau) ================= */
+const vorZeit = (z) => { const d = new Date(z); if (isNaN(d)) return ""; const min = Math.round((Date.now() - d) / 60000);
+  return min < 1 ? "gerade eben" : min < 60 ? `vor ${min} Min.` : min < 360 ? `vor ${Math.floor(min / 60)} Std.` : bZeit(z); };
+const RICHT = { steigt: ["▲", "pos", "eher steigend"], faellt: ["▼", "neg", "eher fallend"], gemischt: ["◆", "", "unklar"] };
+const STAERKE = { hoch: "starke Reaktion", mittel: "spürbare Reaktion", gering: "kaum Reaktion" };
+
+/* ---------- Kursreihen, Kursmarken, Szenarien ---------- */
+function reiheVon(t) {
+  const V = LV && LV.tipps && LV.tipps.verlauf && LV.tipps.verlauf[t.ticker];
+  let c = V && V.c && V.c.length > 30 ? V.c.slice() : ((ENT[t.ticker] || {}).kurs_verlauf || []).map((x) => x[1]).filter(isNum);
+  if (c.length && isNum(t.kurs) && Math.abs(t.kurs / c[c.length - 1] - 1) > 0.0005) c.push(+t.kurs);
+  return c;
+}
+function kursmarken(c, atr) {  // Unterstützungen/Widerstände: Wendepunkte der letzten ~6 Monate, nahe beieinander zusammengefasst
+  const x = c.slice(-130), P = [], k = x[x.length - 1], tol = Math.max(atr * 0.5, k * 0.006);
+  for (let i = 4; i < x.length - 4; i++) {
+    const w = x.slice(i - 4, i + 5);
+    if (x[i] === Math.max(...w) || x[i] === Math.min(...w)) P.push({ v: x[i], i });
+  }
+  const G = [];
+  P.forEach((p) => { const g = G.find((g) => Math.abs(g.v - p.v) <= tol); if (g) { g.v = (g.v * g.n + p.v) / (g.n + 1); g.n++; g.i = Math.max(g.i, p.i); } else G.push({ v: p.v, n: 1, i: p.i }); });
+  const ok = G.filter((g) => g.n >= 2 || g.i > x.length - 40);
+  const oben = ok.filter((g) => g.v > k * 1.004).sort((a, b) => a.v - b.v).slice(0, 2).map((g) => ({ ...g, art: "W" }));
+  const unten = ok.filter((g) => g.v < k * 0.996).sort((a, b) => b.v - a.v).slice(0, 2).map((g) => ({ ...g, art: "U" }));
+  return [...oben, ...unten];
+}
+const horizontTage = (t) => /intra/i.test(t.horizont || "") ? 1 : /position|woche/i.test(t.horizont || "") ? 25 : 10;
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+const SZ = {};
+/* Szenario-Rechnung: setzt echte Kursbewegungen der letzten 12 Monate in 5-Tages-Blöcken zufällig neu zusammen (Block-Bootstrap,
+   so bleiben kurze Trends erhalten), in 3 Marktphasen – Trend läuft weiter / seitwärts / Trend dreht –, gewichtet danach, wie
+   sauber der Trend der letzten 60 Tage ist, dazu ruhige, normale und hektische Phasen. Je Tag 4 Teilschritte, damit Stop und Ziel
+   auch innerhalb des Tages erkannt werden. Zusätzlich ein Rückblick: wie oft hätte genau dieses Setup im letzten Jahr funktioniert. */
+function szenarien(t, N = 20000, raster = true) {
+  const c = reiheVon(t), k = +t.kurs, lg = t.richtung === "long", sgn = lg ? 1 : -1;
+  if (c.length < 60 || ![k, t.stop, t.ziel].every(isNum)) return null;
+  if (lg ? (k <= t.stop || k >= t.ziel) : (k >= t.stop || k <= t.ziel)) return { vorbei: true };
+  const key = [t.ticker, t.richtung, k, t.stop, t.ziel, N, raster].join("|"); if (SZ[key]) return SZ[key];
+  const t0 = Date.now();
+  const r = []; for (let i = Math.max(1, c.length - 250); i < c.length; i++) if (c[i] > 0 && c[i - 1] > 0) r.push(Math.log(c[i] / c[i - 1]));
+  const n = r.length, mu = r.reduce((a, b) => a + b, 0) / n, dm = r.map((x) => x - mu);
+  const sd = Math.sqrt(dm.reduce((a, b) => a + b * b, 0) / n);
+  // Trend der letzten 60 Tage: Steigung und Sauberkeit (R²) einer Geraden durch die Log-Kurse
+  const y = c.slice(-60).map(Math.log), m = y.length, xm = (m - 1) / 2, ym = y.reduce((a, b) => a + b, 0) / m;
+  let sxy = 0, sxx = 0, syy = 0; y.forEach((v, i) => { sxy += (i - xm) * (v - ym); sxx += (i - xm) ** 2; syy += (v - ym) ** 2; });
+  const steig = sxy / sxx, r2 = syy ? (sxy * sxy) / (sxx * syy) : 0;
+  const mom = Math.max(-0.5 * sd, Math.min(0.5 * sd, steig * 0.5));  // halbe Trend-Steigung, gedeckelt
+  const W = [0.25 + 0.3 * r2, 0.45 - 0.15 * r2, 0.3 - 0.15 * r2], PH = [mom, 0, -mom], VM = [0.75, 1, 1.4], T = horizontTage(t), S = 4, BL = 5;
+  const lauf = (stop, ziel, NN, fan) => {
+    const R = rng(hashStr(t.ticker + t.richtung + BERLIN().date)), ls = Math.log(stop / k), lz = Math.log(ziel / k);
+    let z = 0, st = 0, sum = 0; const ph = [[0, 0], [0, 0], [0, 0]];
+    const F = fan ? Array.from({ length: T }, () => new Float32Array(NN)) : null;
+    for (let p = 0; p < NN; p++) {
+      const u0 = R(), f = u0 < W[0] ? 0 : u0 < W[0] + W[1] ? 1 : 2, u = R(), vm = VM[u < 0.3 ? 0 : u < 0.75 ? 1 : 2], drift = PH[f];
+      let x = 0, res = null, b = 0;
+      for (let d = 0; d < T; d++) {
+        if (d % BL === 0) b = (R() * (n - BL)) | 0;
+        const tag = dm[b + (d % BL)] * vm + drift;
+        // Tagesbewegung in 4 Teilschritte mit etwas Schwankung dazwischen (Summe = Tagesbewegung)
+        const e1 = dm[(R() * n) | 0], e2 = dm[(R() * n) | 0], e3 = dm[(R() * n) | 0], e4 = dm[(R() * n) | 0], em = (e1 + e2 + e3 + e4) / 4;
+        const st4 = [e1 - em, e2 - em, e3 - em, e4 - em];
+        for (let s2 = 0; s2 < S; s2++) {
+          x += tag / S + st4[s2] * 0.5 * vm;
+          if (res === null) { if (lg ? x >= lz : x <= lz) res = 1; else if (lg ? x <= ls : x >= ls) res = -1; }
+        }
+        if (F) F[d][p] = k * Math.exp(x);
+        else if (res !== null) break;
+      }
+      const out = res === 1 ? (ziel / k - 1) : res === -1 ? (stop / k - 1) : (Math.exp(x) - 1);
+      sum += out * sgn * 100; if (res === 1) z++; if (res === -1) st++;
+      ph[f][0]++; if (res === 1) ph[f][1]++;
+    }
+    return { pz: z / NN, ps: st / NN, po: 1 - (z + st) / NN, ev: sum / NN, ph: ph.map(([a, b2]) => b2 / Math.max(1, a)), F };
+  };
+  const H = lauf(+t.stop, +t.ziel, N, raster);
+  const q = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.round(p * (a.length - 1))))];
+  const band = H.F ? H.F.map((col) => { const a = col.sort(); return [q(a, 0.05), q(a, 0.25), q(a, 0.5), q(a, 0.75), q(a, 0.95)]; }) : null;
+  delete H.F;
+  // Rückblick: an jedem Tag der letzten 12 Monate mit gleichen Abständen eingestiegen – was kam zuerst?
+  const dz = t.ziel / k - 1, ds = t.stop / k - 1, bt = { n: 0, z: 0, s: 0, sum: 0 };
+  for (let i = Math.max(0, c.length - 250 - T); i < c.length - T; i++) {
+    const e = c[i]; let res = 0, j = 1;
+    for (; j <= T; j++) { const v = c[i + j] / e - 1; if (lg ? v >= dz : v <= dz) { res = 1; break; } if (lg ? v <= ds : v >= ds) { res = -1; break; } }
+    bt.n++; if (res === 1) { bt.z++; bt.sum += dz * sgn; } else if (res === -1) { bt.s++; bt.sum += ds * sgn; } else bt.sum += (c[i + T] / e - 1) * sgn;
+  }
+  bt.ev = bt.n ? bt.sum / bt.n * 100 : null;
+  const risk = Math.abs(ds) * 100, evMix = bt.n >= 30 ? (H.ev + bt.ev) / 2 : H.ev, e = evMix / Math.max(0.5, risk);
+  const zeit = H.po > 0.6 ? ` In ${T} ${T === 1 ? "Tag" : "Tagen"} wird meist weder Ziel noch Stop erreicht – der Trade braucht Zeit.` : "";
+  const ent = e >= 0.12 && H.pz >= 0.8 * H.ps ? ["Einsteigen", "go", "Spricht dafür: in den Szenarien und im Rückblick bleibt im Schnitt klar ein Gewinn." + zeit]
+    : e >= 0.04 ? ["Mit halber Größe", "half", "Leicht positiv, aber knapp. Wenn überhaupt, dann mit kleinerem Einsatz." + zeit]
+    : e > -0.06 ? ["Abwarten", "wait", "Chance und Risiko halten sich die Waage. Besser auf einen günstigeren Einstieg oder ein klares Signal warten." + zeit]
+    : ["Finger weg", "no", "Im Schnitt kommt ein Verlust heraus – der Kurs läuft eher gegen den Trade. So würde ich ihn nicht eingehen." + zeit];
+  let besser = null;
+  if (raster && isNum(t.atr_pct) && t.atr_pct > 0) {
+    const atr = k * t.atr_pct / 100; let best = null;
+    [1, 1.5, 2, 2.5].forEach((sm) => [2, 3, 4, 5].forEach((zm) => {
+      const stop = k - sgn * sm * atr, ziel = k + sgn * zm * atr; if (stop <= 0 || ziel <= 0) return;
+      const E = lauf(stop, ziel, 2500, false); if (!best || E.ev > best.ev) best = { ...E, stop, ziel, sm, zm };
+    }));
+    if (best && best.ev > H.ev + 0.5 && best.ev > 0 && best.pz >= 0.2) besser = best;
+  }
+  const out = { ...H, band, T, N, ent, besser, risk, bt, W, r2, steig, evMix, ms: Date.now() - t0 };
+  SZ[key] = out; return out;
+}
+
+/* ---------- Chart mit Hilfslinien ---------- */
+function tipChart(t, big, mitFan = big) {
+  const c = reiheVon(t); if (c.length < 20) return null;
+  const lg = t.richtung === "long", k = +t.kurs, atr = isNum(t.atr_pct) ? k * t.atr_pct / 100 : k * 0.02;
+  const hist = c.slice(big ? -90 : -60), E = isNum(t.call_kurs) ? +t.call_kurs : k;
+  const mc = mitFan ? szenarien(t) : null, band = mc && mc.band ? mc.band : null;
+  const marken = big ? kursmarken(c, atr).filter((m) => [t.stop, t.ziel, E].every((v) => !isNum(v) || Math.abs(m.v / v - 1) > 0.006)) : [];
+  const W = 340, H = big ? 230 : 96, padR = big ? 74 : 4, padT = 8, padB = 8;
+  const fanW = band ? 74 : 0, hx = W - padR - fanW;
+  const vals = [...hist, t.stop, t.ziel, E, ...marken.map((m) => m.v), ...(band ? band.flatMap((b) => [b[0], b[4]]) : [])].filter(isNum);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const Y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB), X = (i) => i / (hist.length - 1) * hx;
+  const kz = lg ? [Math.max(t.stop + (E - t.stop) * 0.35, E - 0.6 * atr), E] : [E, Math.min(t.stop - (t.stop - E) * 0.35, E + 0.6 * atr)];
+  const vz = lg ? [t.ziel - 0.5 * atr, t.ziel] : [t.ziel, t.ziel + 0.5 * atr];
+  const rect = (a, b, col, op) => `<rect x="0" y="${Y(Math.max(a, b)).toFixed(1)}" width="${W - padR}" height="${Math.max(1, Math.abs(Y(a) - Y(b))).toFixed(1)}" fill="${col}" opacity="${op}"/>`;
+  const line = (v, col, dash, w = 1.2) => `<line x1="0" x2="${W - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${col}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+  const LB = [], lab = (v, txt, col) => { if (big) LB.push({ y: Y(v) + 3.5, txt, col }); return ""; };
+  const labels = () => { LB.sort((a, b) => a.y - b.y); for (let i = 1; i < LB.length; i++) if (LB[i].y - LB[i - 1].y < 11) LB[i].y = LB[i - 1].y + 11;
+    const over = LB.length ? LB[LB.length - 1].y - (H - 1) : 0; if (over > 0) LB.forEach((l) => { l.y -= over; });
+    for (let i = LB.length - 2; i >= 0; i--) if (LB[i + 1].y - LB[i].y < 11) LB[i].y = LB[i + 1].y - 11;
+    return LB.map((l) => `<text x="${W - padR + 6}" y="${l.y.toFixed(1)}" fill="${l.col}" font-size="9.5" font-family="ui-monospace, Menlo, monospace">${l.txt}</text>`).join(""); };
+  const path = hist.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join("");
+  const up = hist[hist.length - 1] >= hist[0], pc2 = up ? "var(--long)" : "var(--short)";
+  let fan = "";
+  if (band) {
+    const FX = (d) => hx + (d + 1) / band.length * fanW, x0 = hx, y0 = Y(hist[hist.length - 1]);
+    const poly = (a, b) => `M${x0},${y0}` + band.map((q, d) => `L${FX(d).toFixed(1)},${Y(q[a]).toFixed(1)}`).join("") + band.slice().reverse().map((q, d) => `L${FX(band.length - 1 - d).toFixed(1)},${Y(q[b]).toFixed(1)}`).join("") + "Z";
+    fan = `<path d="${poly(0, 4)}" fill="var(--accent)" opacity=".13"/><path d="${poly(1, 3)}" fill="var(--accent)" opacity=".22"/>` +
+      `<path d="M${x0},${y0}` + band.map((q, d) => `L${FX(d).toFixed(1)},${Y(q[2]).toFixed(1)}`).join("") + `" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="3 2"/>` +
+      `<line x1="${hx}" x2="${hx}" y1="${padT}" y2="${H - padB}" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 3"/>`;
+  }
+  const kText = lg ? "Kaufzone" : "Short-Zone", vText = lg ? "Verkaufen" : "Eindecken";
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Kursverlauf mit Einstieg, Stop und Ziel">
+    ${rect(kz[0], kz[1], "var(--long)", 0.1)}${rect(vz[0], vz[1], lg ? "var(--accent)" : "var(--long)", 0.12)}
+    ${marken.map((m) => line(m.v, "rgba(255,255,255,.28)", "1 3", 1)).join("")}
+    ${line(t.ziel, "var(--long)", "", 1.3)}${line(E, "rgba(243,241,236,.55)", "4 3", 1)}${line(t.stop, "var(--short)", "", 1.3)}
+    ${fan}
+    <path d="${path}" fill="none" stroke="${pc2}" stroke-width="${big ? 1.7 : 1.5}" stroke-linejoin="round"/>
+    <circle cx="${X(hist.length - 1).toFixed(1)}" cy="${Y(hist[hist.length - 1]).toFixed(1)}" r="${big ? 3.2 : 2.6}" fill="${pc2}"/>
+    ${lab(t.ziel, "Ziel " + pxd(t.ziel), "var(--long)")}${lab(E, "Einstieg", "var(--fg)")}${lab(t.stop, "Stop " + pxd(t.stop), "var(--short)")}
+    ${big ? `<text x="4" y="${(Y(kz[1]) - 3).toFixed(1)}" fill="var(--long)" font-size="9" font-family="ui-monospace, Menlo, monospace" opacity=".9">${kText}</text><text x="4" y="${(Y(Math.max(vz[0], vz[1])) - 3).toFixed(1)}" fill="${lg ? "var(--accent)" : "var(--long)"}" font-size="9" font-family="ui-monospace, Menlo, monospace" opacity=".9">${vText}</text>` : ""}
+    ${marken.map((m) => lab(m.v, (m.art === "W" ? "Widerst. " : "Unterst. ") + pxd(m.v), "var(--muted)")).join("")}
+    ${labels()}
+  </svg>`;
+  const el = h("div", { class: "tchart" + (big ? " big" : "") }); el.innerHTML = svg;
+  if (big) el.appendChild(h("div", { class: "tleg" }, h("span", {}, h("i", { style: "background:var(--long);opacity:.5" }), kText), h("span", {}, h("i", { style: "background:var(--long)" }), "Ziel"),
+    h("span", {}, h("i", { style: "background:var(--short)" }), "Stop"), marken.length ? h("span", {}, h("i", { class: "dot" }), "Kursmarke") : null, band ? h("span", {}, h("i", { style: "background:var(--accent)" }), `Szenarien ${mc.T} ${mc.T === 1 ? "Tag" : "Tage"}`) : null));
+  return el;
+}
+const MCQ = [];
+function mcLine(t) {
+  const el = h("div", { class: "mcl" }, h("span", { class: "dec wait" }, "…"), "Szenarien werden gerechnet");
+  MCQ.push([el, t]); if (MCQ.length === 1) setTimeout(mcAbarbeiten, 60);
+  return el;
+}
+function mcAbarbeiten() {
+  const job = MCQ.shift(); if (!job) return;
+  try { const n = mcLineJetzt(job[1]); if (n) job[0].replaceWith(n); else job[0].remove(); } catch (e) { console.error(e); job[0].remove(); }
+  if (MCQ.length) setTimeout(mcAbarbeiten, 0);
+}
+function mcLineJetzt(t) {
+  const m = szenarien(t, 3000, false); if (!m) return null;
+  if (m.vorbei) return h("div", { class: "mcl" }, "Ziel oder Stop ist erreicht");
+  return h("div", { class: "mcl" }, h("span", { class: "dec " + m.ent[1] }, m.ent[0]), h("span", { class: "num" }, "Ø ", h("b", { class: cl(m.evMix) }, pc(m.evMix, 1)), " erwartet"));
+}
+function mcPanel(t) {
+  const m = szenarien(t); if (!m) return null;
+  if (m.vorbei) return h("div", { class: "card mc" }, h("div", { class: "eyebrow" }, "Szenario-Rechnung"), h("p", {}, "Ziel oder Stop ist schon erreicht – der Trade ist gelaufen."));
+  const P = (x) => Math.round(x * 100), b = m.band[m.band.length - 1], lg = t.richtung === "long";
+  const bar = h("div", { class: "pbar" }, h("i", { class: "z", style: `width:${P(m.pz)}%` }), h("i", { class: "o", style: `width:${P(m.po)}%` }), h("i", { class: "s", style: `width:${P(m.ps)}%` }));
+  return h("div", { class: "card mc" },
+    h("div", { class: "mc-h" }, h("div", {}, h("div", { class: "eyebrow" }, `${f(m.N, 0)} Szenarien · ${m.T} ${m.T === 1 ? "Handelstag" : "Handelstage"}`), h("div", { class: "dec big " + m.ent[1] }, m.ent[0])),
+      h("div", { class: "ev num " + cl(m.evMix) }, pc(m.evMix, 1), h("small", {}, m.bt && m.bt.n >= 30 ? `Szenarien ${pc(m.ev, 1)} · Rückblick ${pc(m.bt.ev, 1)}` : "im Schnitt"))),
+    h("p", { class: "mc-t" }, m.ent[2]),
+    bar,
+    h("div", { class: "pleg num" }, h("span", { class: "pos" }, `Ziel zuerst ${P(m.pz)} %`), h("span", { class: "muted" }, `offen ${P(m.po)} %`), h("span", { class: "neg" }, `Stop zuerst ${P(m.ps)} %`)),
+    h("div", { class: "mc-g" },
+      mini(`Spanne in ${m.T} T. (90 %)`, `${pxd(b[0])} – ${pxd(b[4])}`),
+      mini("Mittlerer Ausgang", pxd(b[2]))),
+    h("div", { class: "phasen" }, h("div", { class: "eyebrow" }, `Marktphasen · Trend der letzten 60 Tage ${m.steig >= 0 ? "aufwärts" : "abwärts"}, ${m.r2 > 0.6 ? "sauber" : m.r2 > 0.3 ? "mäßig" : "kaum erkennbar"}`),
+      ...[["Trend hält", 0], ["Seitwärts", 1], ["Trend dreht", 2]].map(([l, i]) => h("div", { class: "phr num" }, h("span", {}, l), h("span", { class: "muted" }, `${P(m.W[i])} % Gewicht`), h("b", { class: m.ph[i] >= 0.5 ? "pos" : "" }, `${P(m.ph[i])} % Ziel`)))),
+    m.bt && m.bt.n >= 30 ? h("div", { class: "bt" }, h("div", { class: "eyebrow" }, "Rückblick mit echten Kursen"),
+      h("p", {}, `An jedem der letzten ${m.bt.n} Handelstage mit gleichen Abständen eingestiegen: `, h("b", { class: "pos" }, `${m.bt.z}× Ziel`), " zuerst, ", h("b", { class: "neg" }, `${m.bt.s}× Stop`), ` zuerst, Rest offen – im Schnitt `, h("b", { class: cl(m.bt.ev) }, pc(m.bt.ev, 1)), ".")) : null,
+    m.besser ? h("div", { class: "mc-b" }, ic("bulb", "l"), h("span", {}, `Besseres Verhältnis laut Rechnung: Stop ${pxd(m.besser.stop)} (${f(m.besser.sm, 1)} × Tagesbewegung), Ziel ${pxd(m.besser.ziel)} (${m.besser.zm} ×) – im Schnitt `, h("b", { class: cl(m.besser.ev) }, pc(m.besser.ev, 1)), ` statt ${pc(m.ev, 1)}.`)) : null,
+    h("div", { class: "src" }, `Echte Kursbewegungen der letzten 12 Monate in 5-Tages-Blöcken neu zusammengesetzt, Marktphasen nach Trend gewichtet, ruhige und hektische Phasen gemischt. Entscheidung aus Szenarien und Rückblick zusammen. Gerechnet auf deinem Handy in ${m.ms} ms.`));
+}
+
+/* ---------- Impact je Meldung ---------- */
+function impactBox(m, kurz) {
+  const I = m.impact, J = m.jetzt; if (!I && !J) return null;
+  const [pf, pcls, pw] = RICHT[(I || {}).richtung] || RICHT.gemischt;
+  return h("div", { class: "impact" },
+    I ? h("div", { class: "ir" }, h("span", { class: "il" }, "Erwartet"), h("span", { class: "ia " + pcls }, pf),
+      h("div", { class: "grow" }, h("div", { class: "it" }, I.erwartet || pw), kurz ? null : h("div", { class: "is" }, [STAERKE[I.staerke], (I.betroffen || []).length ? "auch betroffen: " + I.betroffen.map(tkShort).join(", ") : null].filter(Boolean).join(" · ")))) : null,
+    J && isNum(J.seit) ? h("div", { class: "ir" }, h("span", { class: "il" }, "Bisher"), h("span", { class: "ia " + cl(J.seit) }, J.seit > 0.05 ? "▲" : J.seit < -0.05 ? "▼" : "•"),
+      h("div", { class: "grow" }, h("span", { class: "it" }, h("b", { class: "num " + cl(J.seit) }, pc(J.seit, 1)), ` ${tkShort(m.s || "")} seit der Meldung`),
+        kurz ? null : h("div", { class: "is" }, [isNum(J.markt) ? `S&P 500 ${pc(J.markt, 1)}` : null, ...(J.betroffen || []).map((b) => `${tkShort(b.s)} ${pc(b.seit, 1)}`), J.z ? `Stand ${bZeit(J.z)}` : null].filter(Boolean).join(" · ")))) : null);
+}
+const wichtig = (m) => ({ hoch: 3, mittel: 2, gering: 0 }[(m.impact || {}).staerke] ?? 1) + (m.schnell ? 1 : 0) + (m.typ === "deal" ? 1 : 0) + Math.min(2, Math.abs(m.p || 0) / 8) - (Date.now() - new Date(m.z)) / 864e5 * 1.5;
+function sigRow(m) {
+  const [lab] = MTYP[m.typ] || ["Meldung"], I = m.impact, [pf, pcls] = RICHT[(I || {}).richtung] || [null, ""];
+  return h("button", { class: "sig", onclick: () => openMeldung(m.id) },
+    h("span", { class: "sig-ic " + (I ? pcls : cl(m.p)) }, I ? pf : isNum(m.p) ? (m.p >= 0 ? "▲" : "▼") : "•"),
+    h("div", { class: "grow" }, h("div", { class: "sig-m" }, m.schnell ? h("b", { class: "eil" }, "EIL") : null, `${lab} · ${vorZeit(m.z)}`), h("div", { class: "sig-t" }, m.titel),
+      I && I.erwartet ? h("div", { class: "sig-e" }, I.erwartet) : null),
+    isNum(m.p) ? h("span", { class: "sig-p num " + cl(m.p) }, pc(m.p, 1)) : null);
+}
+function meldCard(m) {
+  const [lab, cls] = MTYP[m.typ] || ["Meldung", ""];
+  const e = m.s ? ENT[m.s] : null, yurl = m.s ? `https://finance.yahoo.com/quote/${encodeURIComponent(m.s)}` : null;
+  const R = { long: "▲ LONG", short: "▼ SHORT", abwarten: "ABWARTEN" };
+  return h("article", { class: "mcard " + (m.typ === "deal" ? "deal" : isNum(m.p) && m.p > 0 ? "up" : isNum(m.p) && m.p < 0 ? "down" : ""), id: "m-" + m.id },
+    h("div", { class: "mhead" }, h("span", { class: "mtyp " + cls }, lab), m.schnell ? h("b", { class: "eil" }, "EIL") : null, m.art && m.typ !== "buzz" && m.art !== lab ? h("span", { class: "mart" }, m.art) : null, h("span", { class: "mz" }, vorZeit(m.z))),
+    h("div", { class: "mtitel" }, m.titel),
+    m.s ? h("div", { class: "mkurs num" }, h("b", { class: "mono" }, tkShort(m.s)), m.n || "", isNum(m.k) ? ` · ${pxd(m.k)} ${m.w || ""}` : "",
+      isNum(m.p) ? h("span", { class: cl(m.p) }, "  " + pc(m.p, 1) + " heute") : null) : null,
+    impactBox(m) || (m.markt ? h("p", { class: "mmarkt" }, m.markt) : null),
+    m.was || m.tipp ? h("details", { class: "mdet" }, h("summary", {}, "Was passiert ist & mein Tipp", m.richtung ? h("span", { class: "dir " + (m.richtung === "abwarten" ? "wait" : m.richtung) }, R[m.richtung]) : null),
+      m.was ? h("p", {}, m.was) : null,
+      m.markt && (m.impact || m.jetzt) ? h("div", { class: "mbox" }, h("b", {}, "Was das für den Markt heißen kann"), h("p", {}, m.markt)) : null,
+      m.tipp ? h("div", { class: "mbox tipp" }, h("b", {}, ic("bulb", "l"), "Mein Tipp"), h("p", {}, m.tipp)) : null) : null,
+    h("div", { class: "mlinks" }, ...(m.quellen || []).slice(0, 2).map((q) => safeUrl(q.u) ? h("a", { href: safeUrl(q.u), target: "_blank", rel: "noopener noreferrer" }, `${q.q || "Quelle"} ›`) : null).filter(Boolean),
+      h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openChat({ k: "meldung", id: m.id, l: m.titel }); } }, ic("chat", "l"), "Teilen"),
+      e ? h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openEntity(e); } }, "Profil ›") : yurl ? h("a", { href: yurl, target: "_blank", rel: "noopener noreferrer" }, "Yahoo ›") : null));
+}
+
+/* ---------- Reddit ---------- */
+function buzzList(n) {
+  const B = LV && LV.buzz; if (!B || !(B.liste || []).length) return null;
+  const L = B.liste.slice(0, n), mx = Math.max(...L.map((b) => b.m));
+  return h("div", { class: "card buzz" }, ...L.map((b) => {
+    const heiss = b.m >= 50 && b.f >= 3;
+    return h("div", { class: "brow" + (heiss ? " hot" : "") }, h("b", { class: "mono" }, tkShort(b.s)),
+      h("div", { class: "grow" }, h("div", { class: "bn2" }, b.n || ""), h("div", { class: "bbar" }, h("i", { style: `width:${Math.max(4, b.m / mx * 100)}%` }))),
+      h("div", { class: "right num" }, h("div", {}, `${b.m}`, h("small", {}, " Posts")), h("div", { class: "t2 " + (b.f >= 2 ? "pos" : b.f < 0.8 ? "neg" : "") }, isNum(b.m0) ? (b.m0 ? `×${f(b.m / Math.max(1, b.m0), 1)}` : "neu") : "")));
+  }), h("div", { class: "src" }, `Posts in 24 h auf Reddit (u. a. wallstreetbets, stocks, investing), × = gegenüber dem Vortag · Stand ${bZeit(B.stand)} · Quelle: ApeWisdom`));
+}
+
+/* ---------- RADAR (Start) ---------- */
+function marketHero() {
+  const m = I.makro.find((x) => x.id === "^GSPC"); if (!m) return null;
+  const ser = rows("spx").map((r) => r.spx).filter(isNum).slice(-64);
+  if (isNum(m.wert) && ser.length) ser[ser.length - 1] = +m.wert;
+  const ch3 = ser.length > 1 ? (ser[ser.length - 1] / ser[0] - 1) * 100 : null, st = (DK && DK.stimmung) || {};
+  const el = h("div", { class: "mhero", onclick: () => { showTab("welt"); goPane("welt", "wirtschaft"); } },
+    h("div", { class: "eyebrow" }, h("span", {}, "S&P 500"), h("span", {}, tagLang(m.datum))),
+    h("div", { class: "val num" }, f(m.wert, 0)),
+    h("div", { class: "chg" }, h("span", { class: cl(m.tag_pct) }, `${pc(m.tag_pct, 2)} ${tagL(m.datum)}`), isNum(ch3) ? h("span", { class: cl(ch3) }, `${pc(ch3, 1)} `, h("small", {}, "3 Mon.")) : null));
+  const sp = sparkSVG(ser, 360, 64, true); if (sp) { const w = h("div", { class: "sp" }); w.appendChild(sp); sp.style.width = "100%"; sp.style.height = "64px"; el.appendChild(w); }
+  if (isNum(st.wert)) el.appendChild(h("div", { class: "puls" }, h("span", {}, "Stimmung"), h("div", { class: "pg" }, h("i", { style: `left:${st.wert}%` })), h("b", { class: "num" }, `${st.wert} · ${st.label || ""}`)));
+  return el;
+}
+function tipMini(t, i) {
+  const s = seitTipp(t), w = CUR[t.waehrung] || t.waehrung || "";
+  return h("button", { class: "tmini", onclick: () => openTip(t) },
+    h("div", { class: "tm-h" }, h("b", { class: "mono" }, t.geheim ? [ic("gem", "l"), tkShort(t.ticker)] : tkShort(t.ticker)), h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
+    h("div", { class: "tm-n" }, t.titel || shortName(t.name)),
+    tipChart(t, false),
+    h("div", { class: "tm-k num" }, h("span", {}, `${pxd(t.kurs)} ${w}`), h("span", { class: cl(t.tag_pct) }, pc(t.tag_pct, 1)), s !== null ? h("span", { class: cl(s) }, `${pc(s, 1)} seit Tipp`) : null),
+    mcLine(t));
+}
+function renderStart() {
+  const el = $("#start"), M = (LV && LV.meldungen) || [], tips = DK ? [...dkTipps(), ...dkGeheim()] : [];
+  const top = M.slice().sort((a, b) => wichtig(b) - wichtig(a)).slice(0, 3);
+  el.replaceChildren(...[
+    h("div", { class: "hello2", id: "greet" }),
+    marketHero(),
+    h("div", { class: "tiles" }, ...["^NDX", "^GDAXI", "BTC-USD", "GC=F"].map((id) => quoteTile(id, (QLABEL[id] || [])[0])).filter(Boolean)),
+    sech("Jetzt wichtig", M.length ? "Alle Signale ›" : null, () => showTab("meldungen")),
+    top.length ? h("div", { class: "card sigs" }, ...top.map(sigRow)) : h("div", { class: "card empty" }, LV ? "Gerade ist es ruhig. Der Radar prüft jede Minute SEC, Pressemitteilungen und Reddit." : "Lädt …"),
+    pushOn() || pushStatus() === "nope" ? null : h("button", { class: "pushhint", onclick: () => showTab("meldungen") }, ic("bell", "l"), "Eilmeldungen als Push einschalten ›"),
+    sech("Tipps heute", tips.length ? "Alle ›" : null, () => { showTab("ideen"); goPane("ideen", "tipps"); }),
+    DK && DK.datum !== BERLIN().date ? h("div", { class: "stale" }, `Tipps vom ${dS(DK.datum)} – die neuen kommen mit dem nächsten Morgen-Update.`) : null,
+    tips.length ? h("div", { class: "carousel" }, ...tips.map(tipMini)) : h("div", { class: "card empty" }, "Die Tipps erscheinen mit dem nächsten Morgen-Update."),
+    tips.length ? rateBtn() : null,
+    LV && LV.buzz ? sech("Reddit-Radar", "Mehr ›", () => { state.mf = "buzz"; showTab("meldungen"); renderMeldungen(); }) : null,
+    buzzList(4),
+    TX.tageslage ? sech("Lage in 30 Sekunden", "Märkte ›", () => { showTab("welt"); goPane("welt", "heute"); }) : null,
+    TX.tageslage ? h("button", { class: "card lage", onclick: (ev) => ev.currentTarget.classList.toggle("open") }, h("p", {}, TX.tageslage), h("span", { class: "more" }, "weiterlesen")) : null,
+    h("button", { class: "helplink", onclick: openHelp }, "So funktioniert die App"),
+  ].filter(Boolean));
+  tickClocks();
+}
+
+/* ---------- SIGNALE ---------- */
+const MFILTER = [["", "Alle"], ["deal", "Übernahmen"], ["sec", "SEC"], ["buzz", "Reddit"], ["sprung", "Kurssprünge"]];
+const mPasst = (m, f) => !f || (f === "deal" ? (m.typ === "deal" || /Fusion|Übernahme/.test(m.art || "")) : f === "sprung" ? (m.typ === "bewegung" || m.typ === "unser") : f === "sec" ? (m.typ === "sec" || m.typ === "pr") : m.typ === f);
+function renderMeldungen() {
+  const M = (LV && LV.meldungen) || [], S = (LV && LV.scan) || {}, reg = state.scanReg || "us", R = S[reg], mf = state.mf || "";
+  const L = M.filter((m) => mPasst(m, mf));
+  $("#meld").replaceChildren(...[
+    pushOn() ? null : pushCard(),
+    h("div", { class: "chips", role: "group", "aria-label": "Filter" }, ...MFILTER.map(([k, l]) => h("button", { class: "fchip", "aria-pressed": String(k === mf), onclick: () => { haptic(); state.mf = k; renderMeldungen(); } }, l,
+      k ? h("small", {}, String(M.filter((m) => mPasst(m, k)).length)) : null))),
+    mf === "buzz" ? sech("Gerade heiß auf Reddit", null) : null,
+    mf === "buzz" ? buzzList(15) : null,
+    mf === "buzz" && L.length ? sech("Auffällige Anstürme", null) : null,
+    ...(L.length ? L.map(meldCard) : [h("div", { class: "card empty" }, LV ? (mf ? "Dazu gibt es gerade keine Meldung." : "Noch keine Meldungen in den letzten Tagen.") : "Meldungen werden geladen …")]),
+    h("p", { class: "note" }, "Radar: SEC-Pflichtmitteilungen und Pressemitteilungen jede Minute, Reddit alle 10 Minuten, der ganze Markt auf Kurssprünge alle 5 Minuten. Pushes nur bei spürbarer erwarteter Reaktion."),
+    pushOn() ? h("div", { class: "pushon" }, ic("bell", "l"), "Push ist an", h("button", { onclick: pushAus }, "ausschalten")) : null,
+    h("details", { class: "card scanbox", id: "scan" }, h("summary", {}, "Markt-Scanner: Gewinner & Verlierer"),
+      h("div", { class: "seg", role: "group" }, ...[["us", "USA"], ["de", "Deutschland"]].map(([k, l]) => h("button", { "aria-pressed": String(k === reg), onclick: () => { state.scanReg = k; renderMeldungen(); $("#scan").open = true; } }, l))),
+      R ? h("div", { class: "scanl" }, h("div", { class: "scanh" }, "Gewinner"), h("div", { class: "list" }, ...(R.hoch.length ? R.hoch.map(scanRow) : [h("div", { class: "empty" }, "keine")])),
+        h("div", { class: "scanh", style: "margin-top:12px" }, "Verlierer"), h("div", { class: "list" }, ...(R.tief.length ? R.tief.map(scanRow) : [h("div", { class: "empty" }, "keine")])),
+        h("div", { class: "src" }, `Alle Aktien ab 1 Mrd. Börsenwert · ${tagLang(R.datum)} · Stand ${bZeit(R.stand)} · Yahoo Finance`))
+        : h("div", { class: "empty" }, LV ? "Der Scanner läuft, sobald die Börse offen ist." : "Lädt …")),
+  ].filter(Boolean));
+  renderBadge();
+}
+
+/* ---------- TIPPS ---------- */
+function callCard(t, idx, who, mine, geheim) {
+  const s = seitTipp(t), w = CUR[t.waehrung] || t.waehrung || "";
+  return h("div", { class: "tcard call tap" + (mine ? " mine" : ""), onclick: () => openTip(t, who) },
+    who ? h("div", { class: "who" }, whoLabel(who)) : null,
+    h("div", { class: "call-h" }, who ? null : h("span", { class: "rank" }, geheim ? ic("gem") : `${idx + 1}`),
+      h("div", { class: "grow" }, h("div", { class: "tk-m" }, tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.horizont].filter(Boolean).join(" · "))),
+      h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
+    h("div", { class: "ctitle" }, t.titel),
+    tipChart(t, false),
+    h("div", { class: "tm-k num" }, h("span", {}, `${pxd(t.kurs)} ${w}`), h("span", { class: cl(t.tag_pct) }, `${pc(t.tag_pct, 1)} ${tagL(t.kurs_datum)}`), s !== null ? h("span", { class: cl(s) }, `${pc(s, 1)} seit Tipp`) : null),
+    mcLine(t),
+    t.id ? tipFlags(t) : null);
+}
+function openTip(t, who) {
+  const e = ENT[t.ticker], s = seitTipp(t), w = CUR[t.waehrung] || t.waehrung || "";
+  openSheet([
+    h("div", { class: "call-h", style: "padding-right:48px" }, h("div", { class: "grow" },
+      who ? h("div", { class: "who" }, whoLabel(who)) : null,
+      h("div", { class: "tk-m", style: "font-size:1.6rem" }, tkShort(t.ticker)), h("div", { class: "nm" }, [shortName(t.name), t.region, t.horizont].filter(Boolean).join(" · "))),
+      h("span", { class: "dir " + t.richtung }, t.richtung === "long" ? "▲ LONG" : "▼ SHORT")),
+    h("div", { class: "headline tiphead" }, t.titel),
+    h("div", { class: "tm-k num big" }, h("span", {}, `${pxd(t.kurs)} ${w}`), h("span", { class: cl(t.tag_pct) }, `${pc(t.tag_pct, 1)} ${tagL(t.kurs_datum)}`), s !== null ? h("span", { class: cl(s) }, `${pc(s, 1)} seit Tipp`) : null),
+    h("div", { id: "tc-slot" }, tipChart(t, true, false)),
+    levels(t),
+    h("div", { id: "mc-slot" }, h("div", { class: "card mc rechnet" }, h("div", { class: "eyebrow" }, "Szenario-Rechnung"), h("p", {}, "Spiele 20.000 mögliche Kursverläufe durch …"))),
+    t.warum_du ? h("div", { class: "contra", style: "background:var(--accent-bg)" }, h("b", { style: "color:var(--accent)" }, `Warum für ${who}: `), t.warum_du) : null,
+    h("div", { class: "tcard" }, h("div", { class: "eyebrow" }, "Die Idee"), h("p", { style: "margin-top:6px" }, t.idee),
+      t.katalysator ? [h("div", { class: "eyebrow", style: "margin-top:12px" }, "Auslöser"), h("p", { style: "margin-top:6px" }, t.katalysator)] : null,
+      t.warum_geheim ? [h("div", { class: "eyebrow", style: "margin-top:12px" }, "Warum ein Geheimtipp"), h("p", { style: "margin-top:6px" }, t.warum_geheim)] : null,
+      t.risiko ? [h("div", { class: "eyebrow", style: "margin-top:12px;color:var(--short)" }, "Was dagegen spricht"), h("p", { style: "margin-top:6px" }, t.risiko)] : null),
+    h("div", { class: "emeta" }, conv(t.conviction || 3), h("span", {}, `Bewegung pro Tag ${f(t.atr_pct, 1)} %`)),
+    h("button", { class: "btn", onclick: () => toRechner(t.ticker) }, "Mit Hebel durchrechnen"),
+    h("button", { class: "btn ghost", onclick: () => openChat({ k: "tipp", id: t.id, ticker: t.ticker, l: `${t.richtung === "long" ? "▲" : "▼"} ${tkShort(t.ticker)} – ${t.titel}` }) }, ic("chat", "l"), sendLabel()),
+    e ? h("button", { class: "btn ghost", onclick: () => openEntity(e) }, "Profil, Prognose & Experten ›") : null,
+    srcLinks(t.quellen),
+    h("div", { class: "src" }, `Kurs vom ${dS(t.kurs_datum)} · Stop 1,5 × und Ziel 3 × durchschnittliche Tagesbewegung (ATR 14) · Kursmarken = Wendepunkte der letzten 6 Monate · Quelle Yahoo Finance`)]);
+  setTimeout(() => { try { const a = $("#tc-slot"), b = $("#mc-slot"); if (!a || !b) return;
+    const ch = tipChart(t, true, true), p = mcPanel(t); if (ch) a.replaceChildren(ch); b.replaceChildren(...(p ? [p] : [])); } catch (e) { console.error(e); } }, 420);
+}
+function renderDesk() {
+  const el = $("#desk");
+  if (!DK) { el.replaceChildren(h("div", { class: "tcard empty" }, "Deine Tipps erscheinen mit dem nächsten Morgen-Update.")); return; }
+  const raus = (DK.live && DK.live.raus) || [];
+  el.replaceChildren(...[
+    DK.datum !== BERLIN().date ? h("div", { class: "stale" }, `Diese Tipps sind vom ${dS(DK.datum)}. Die neuen kommen automatisch mit dem nächsten Morgen-Update.`) : null,
+    limitNote(DK.status, "Die Tipps heute sind regelbasiert erstellt (ohne neue KI-Texte)."),
+    rateBtn(),
+    ...dkTipps().map((t, i) => callCard(t, i)),
+    dkGeheim().length ? sech("Geheimtipps", null) : null,
+    ...dkGeheim().map((t, i) => callCard(t, i, null, false, true)),
+    DK.live && DK.live.naechstes ? h("p", { class: "note" }, `Neue Tipps werktags 09:15 und 15:45 · nächstes Update ${DK.live.naechstes}`) : null,
+    raus.length ? h("details", { class: "card" }, h("summary", {}, `Raus heute (${raus.length})`), h("div", { class: "list" }, ...raus.slice().reverse().map((r) => h("div", { class: "row" },
+      h("span", { class: "dir " + r.richtung }, r.richtung === "long" ? "L" : "S"),
+      h("div", { class: "grow" }, h("div", { class: "t1 mono" }, tkShort(r.ticker)), h("div", { class: "t2" }, `${r.grund} · ${bZeit(r.z)}`)),
+      h("div", { class: "right num " + cl(r.perf), style: "font-weight:700" }, pc(r.perf, 1)))))) : null,
+    sech("Bilanz der letzten 7 Tage", null),
+    scorecardEl(DK.scorecard || []),
+    h("div", { class: "src" }, `Tipps: ${DK.ki ? "KI (Claude) aus Kursdaten und Schlagzeilen" : "regelbasiert"}, Stand ${DK.stand} · Kurse: Yahoo Finance · Szenarien: eigene Rechnung`),
+  ].filter(Boolean));
+}
+
 /* ---------- HILFE ---------- */
-const HELP = [["home", "Start", "Alles Wichtige auf einen Blick: neueste Meldungen, deine Tipps für heute, die Märkte und die Lage in 30 Sekunden."],
-  ["bell", "Meldungen", "Übernahmen, große Kurssprünge am ganzen Markt und Sprünge bei unseren Werten – mit Erklärung, was das für den Markt heißt, und einem Tipp. Oben einschalten, dann kommen sie sofort als Push aufs Handy (wieder ausschaltbar)."],
-  ["flame", "Ideen", "Die Trade-Ideen des Tages mit Stop (Notbremse) und Ziel. ▲ LONG = auf steigende, ▼ SHORT = auf fallende Kurse. Neue Tipps kommen morgens und werktags um 09:15 und 15:45. Mit „Tipps bewerten“ wischt ihr wie in einer Dating-App: rechts Like (behalten), nach oben Super-Like, links raus. Der andere sieht eure Likes und bekommt eine Mitteilung. Dazu der Regel-Scanner, die Top-50-Liste und der Hebel-Rechner."],
-  ["building", "Aktien", "Alle Firmen und Themen: Big Player, Geheimtipps und der Vergleich mehrerer Werte. Antippen zeigt Prognose, Experten und Vorjahr."],
-  ["globe", "Welt", "Heute: Lage, Zahlen, Börsen weltweit, Marktkarte, Nachrichten. Wirtschaft: Zinsen, Inflation, Zinskurve, S&P-Chart. Themen: Krisen und Konflikte."],
-  ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: ein kurzer Text, was los war und was heute zählt. Später über den Knopf unter der Begrüßung."],
-  ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt mit eurem gemeinsamen Chat-Code. Tipps und Meldungen lassen sich mit „An … schicken“ direkt teilen. Likes und Super-Likes erscheinen dort auch."],
-  ["refresh", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst (werktags alle 5 Minuten frisch). Der Pfeil oben holt sie sofort. Texte kommen jeden Morgen vor 5 Uhr neu, Tipps zusätzlich werktags um 09:15 und 15:45."],
-  ["user", "Dein Profil oben rechts", "Antippen: eigenes Profilbild und Spruch festlegen, das Profil des anderen ansehen oder die Person wechseln. Profile sehen nur Simon und Max (verschlüsselt über den Chat). Alle Tipps und Inhalte sind für euch beide gleich."]];
+const HELP = [["radar", "Radar", "Der Startbildschirm: Marktpuls, die drei wichtigsten Signale mit erwarteter Marktreaktion, eure Tipps als Karten und was auf Reddit gerade heiß läuft."],
+  ["bell", "Signale", "Eilmeldungen direkt aus den Quellen: Pflichtmitteilungen bei der US-Börsenaufsicht SEC (Übernahmen, Großaktionäre, Quartalszahlen, Chefwechsel), Pressemitteilungen und plötzliche Reddit-Anstürme – jede Minute geprüft, oft bevor die Medien berichten. Dazu große Kurssprünge. Jede Meldung zeigt, wie der Markt vermutlich reagiert und was bisher passiert ist."],
+  ["flame", "Tipps", "Die Trade-Ideen des Tages. Im Chart: Kaufzone, Einstieg, Stop (Notbremse), Ziel und wichtige Kursmarken. Die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch und sagt, was ich machen würde. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
+  ["globe", "Märkte", "Heute: Lage, Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: Krisen und Konflikte."],
+  ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
+  ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],
+  ["refresh", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst. Antippen der Zeile „Kurse: …“ oben holt sie sofort."],
+  ["user", "Dein Profil oben rechts", "Profilbild und Spruch festlegen, das Profil des anderen ansehen oder die Person wechseln."]];
 function openHelp() {
   store.set("help", 1);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "So funktioniert die App"),
