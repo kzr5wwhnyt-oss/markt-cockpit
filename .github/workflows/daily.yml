@@ -26,6 +26,7 @@ jobs:
       TZ: Europe/Berlin
       COCKPIT_SITE: ${{ github.workspace }}
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       PYTHONWARNINGS: ignore
       COCKPIT_AUTO: ${{ github.event.inputs.auto }}
     steps:
