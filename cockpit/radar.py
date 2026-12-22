@@ -273,6 +273,12 @@ Regeln:
 - typ "pr": Pressemitteilung der Firma. relevant = false bei Routine (Konferenzteilnahme, kleine Personalien, Werbung).
 - typ "buzz": plötzlicher Ansturm auf Reddit. Erkläre aus den Schlagzeilen, warum (keine = „Grund unklar, möglicher Hype“), und bewerte,
   ob Substanz dahintersteckt oder nur Hype (Kursbewegung und Börsenwert beachten). Bei reinem Hype: Vorsicht beim Hinterherlaufen nennen.
+- typ "insider": ein Vorstand, Aufsichtsrat oder Großaktionär hat mit eigenem Geld Aktien über die Börse gekauft (SEC Form 4, "daten").
+  Ordne ein: Wer (Chef/Finanzchef wiegt am meisten), wie viel (absolut und gemessen am Börsenwert), kaufen mehrere Insider (insider_14_tage)?
+  Insiderkäufe gelten als eines der besseren Signale, weil Insider aus vielen Gründen verkaufen, aber nur aus einem kaufen. Nenne Handelstag.
+  relevant = false bei kleinen, symbolischen Käufen.
+- typ "fonds": ein bekannter Investor hat sein Quartalsdepot gemeldet (SEC 13F). Achtung: Stand Quartalsende, bis 45 Tage alt.
+  Fasse die wichtigsten Käufe/Verkäufe zusammen und sag, ob ein Nachkaufen heute noch Sinn ergibt.
 - titel: höchstens 70 Zeichen, Firma + Kern.
 - was: 1–2 Sätze, was passiert ist.
 - markt: 1–2 Sätze, was das für Aktie, Konkurrenten, Branche oder Markt heißt.
@@ -315,10 +321,12 @@ REGEL_TEXT = {
     "Bilanzkorrektur": "{n} meldet, dass frühere Abschlüsse nicht mehr verlässlich sind (8-K Punkt 4.02).",
     "Chefwechsel": "Bei {n} gibt es einen Wechsel an der Spitze (8-K Punkt 5.02).",
     "Reddit-Ansturm": "{n} wird auf Reddit plötzlich stark diskutiert.",
+    "Insider-Kauf": "Bei {n} hat ein Insider eigene Aktien über die Börse gekauft (SEC-Formular 4).",
+    "Depot-Update": "{n} hat das Quartalsdepot gemeldet (SEC 13F).",
 }
 
 
-def zyklus(jetzt, live, state, push_senden=None, quotes=None, buzz_jetzt=False):
+def zyklus(jetzt, live, state, push_senden=None, quotes=None, buzz_jetzt=False, fonds_jetzt=False):
     """Ein schneller Durchgang. Gibt die neuen Meldungen zurück (schon in live["meldungen"] eingefügt)."""
     jetzt = jetzt.astimezone(timezone.utc)
     R = state.setdefault("radar", {})
@@ -330,8 +338,9 @@ def zyklus(jetzt, live, state, push_senden=None, quotes=None, buzz_jetzt=False):
     if R.get("tag") != tag:
         R.update(tag=tag, ki=0)
 
+    import insider
     ev = []
-    for quelle in (sec_ereignisse, prn_ereignisse):
+    for quelle in (sec_ereignisse, prn_ereignisse, insider.insider_ereignisse):
         try:
             ev += quelle(R, jetzt)
         except Exception as e:
@@ -341,6 +350,13 @@ def zyklus(jetzt, live, state, push_senden=None, quotes=None, buzz_jetzt=False):
             ev += buzz(R, live, jetzt)
         except Exception as e:
             M.log(f"::warning::Radar buzz: {str(e)[:140]}")
+    if fonds_jetzt:
+        try:
+            ev += insider.fonds_pruefen(R, jetzt)
+        except Exception as e:
+            M.log(f"::warning::Radar 13F: {str(e)[:140]}")
+    live["insider"] = insider.insider_liste(R)
+    live["fonds"] = insider.fonds_liste(R)
     if not ev:
         return []
 
@@ -387,10 +403,13 @@ def zyklus(jetzt, live, state, push_senden=None, quotes=None, buzz_jetzt=False):
              "ki": bool(t), "impact": impact_aus(t, quotes),
              "basis": {"k": e["k"], "spx": spx, "z": jetzt.isoformat(timespec="minutes")} if e["k"] else None,
              "quellen": [{"t": {"sec": f"SEC-Mitteilung {e.get('form', '')}", "pr": e.get("titel_roh") or "Pressemitteilung",
-                                "buzz": f"Reddit: {e.get('daten', {}).get('erwaehnungen_24h', '?')} Erwähnungen in 24 h (Vortag {e.get('daten', {}).get('erwaehnungen_vortag', '?')})"}[e["typ"]][:140],
-                          "q": {"sec": "SEC EDGAR", "pr": "PR Newswire", "buzz": "ApeWisdom / Reddit"}[e["typ"]], "u": e.get("u", ""), "z": e["z"][:16]}]}
-        if e["typ"] == "buzz":
-            m["buzz"] = e["daten"]
+                                "buzz": f"Reddit: {e.get('daten', {}).get('erwaehnungen_24h', '?')} Erwähnungen in 24 h (Vortag {e.get('daten', {}).get('erwaehnungen_vortag', '?')})",
+                                "insider": f"Form 4: {e.get('titel_roh', '')}", "fonds": f"13F: {e.get('titel_roh', '')}"}[e["typ"]][:140],
+                          "q": {"sec": "SEC EDGAR", "pr": "PR Newswire", "buzz": "ApeWisdom / Reddit", "insider": "SEC EDGAR", "fonds": "SEC EDGAR"}[e["typ"]], "u": e.get("u", ""), "z": e["z"][:16]}]}
+        if e["typ"] in ("buzz", "insider"):
+            m[e["typ"]] = e["daten"]
+        if e["typ"] == "fonds":
+            m["n"] = e["n"]  # der Investor, nicht die gekaufte Firma
         neue.append(m)
     if not neue:
         return []
@@ -398,7 +417,7 @@ def zyklus(jetzt, live, state, push_senden=None, quotes=None, buzz_jetzt=False):
     neue = [m for m in neue if m["id"] not in alte]
     live["meldungen"] = (neue + live.get("meldungen", []))[:40]
     M.log(f"Radar: {len(neue)} neu: " + " | ".join(m["titel"] for m in neue))
-    laut = [m for m in neue if (m.get("impact") or {}).get("staerke") in ("hoch", "mittel") or (not m["ki"] and m["typ"] == "sec")]
+    laut = [m for m in neue if (m.get("impact") or {}).get("staerke") in ("hoch", "mittel") or (not m["ki"] and m["typ"] in ("sec", "insider", "fonds"))]
     if push_senden and laut and state.get("pushes", 0) < M.MAX_PUSH_PRO_TAG:
         neue_alle, neue = neue, laut
         state["pushes"] = state.get("pushes", 0) + 1

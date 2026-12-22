@@ -838,6 +838,28 @@ main { padding: 4px 16px 0; }
 .lage .more { display: block; margin-top: 6px; font: 600 .8rem var(--sans); color: var(--accent); }
 .lage.open .more { display: none; }
 .ratebtn { border-radius: 16px; }
+.mtyp.insider { background: var(--long-bg); color: var(--long); } .mtyp.fonds { background: rgba(160,120,255,.16); color: #c3a8ff; }
+.ins .brow { color: var(--fg); text-decoration: none; }
+.ins .it1 { font-size: .88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins .brow .right { width: auto; min-width: 74px; }
+.fonds { display: flex; flex-direction: column; gap: 9px; }
+.fh { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.fz { display: flex; flex-direction: column; gap: 5px; }
+.fl { font: 600 .7rem var(--sans); } .fl.pos { color: var(--long); } .fl.neg { color: var(--short); }
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fc { border: 1px solid var(--edge); background: rgba(255,255,255,.04); color: var(--fg); border-radius: 999px; padding: 4px 10px; font: 600 .76rem var(--mono); text-decoration: none; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fonds details summary { cursor: pointer; font: 600 .82rem var(--sans); color: var(--accent); }
+.flink { font: 600 .8rem var(--sans); text-decoration: none; }
+.helplinks { display: flex; justify-content: center; gap: 18px; margin-top: 10px; }
+.helplinks .helplink { margin: 0; }
+.wstep { display: flex; gap: 12px; align-items: flex-start; }
+.wn { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #000; display: grid; place-items: center; font: 700 .8rem var(--sans); }
+.wstep .note { margin-top: 4px; }
+.wstep .btn { display: block; width: 100%; }
+.fonds .t1 { font-weight: 700; font-size: 1rem; }
+.fonds .t2 { font-size: .78rem; color: var(--muted); }
+.fonds .fh .right b { font-size: .95rem; }
+.wcode { white-space: pre-wrap; word-break: break-all; font: 500 .68rem/1.45 var(--mono); color: #cfcdc6; margin: 8px 0 0; -webkit-user-select: text; user-select: text; }
 .stale { border-radius: 14px; }
 .btn { border-radius: 14px; }
 </style>
@@ -2103,7 +2125,7 @@ function tipRow2(t, i, geheim) {
 }
 
 /* ---------- MELDUNGEN ---------- */
-const MTYP = { deal: ["Übernahme", "deal"], bewegung: ["Kurssprung", ""], unser: ["Unser Wert", "unser"], sec: ["SEC-Meldung", "sec"], pr: ["Pressemitteilung", "pr"], buzz: ["Reddit", "buzz"] };
+const MTYP = { deal: ["Übernahme", "deal"], bewegung: ["Kurssprung", ""], unser: ["Unser Wert", "unser"], sec: ["SEC-Meldung", "sec"], pr: ["Pressemitteilung", "pr"], buzz: ["Reddit", "buzz"], insider: ["Insider-Kauf", "insider"], fonds: ["Investor", "fonds"] };
 function scanRow(r) {
   return h("div", { class: "row tap", onclick: () => openScan(r) },
     h("div", { class: "grow" }, h("div", { class: "t1" }, r.n), h("div", { class: "t2" }, `${r.s} · ${r.m >= 1000 ? f(r.m / 1000, 1) + " Bio." : f(r.m, r.m < 10 ? 1 : 0) + " Mrd."} ${r.w === "EUR" ? "€" : "$"} Börsenwert`)),
@@ -2840,15 +2862,17 @@ function renderStart() {
     tips.length ? rateBtn() : null,
     LV && LV.buzz ? sech("Reddit-Radar", "Mehr ›", () => { state.mf = "buzz"; showTab("meldungen"); renderMeldungen(); }) : null,
     buzzList(4),
+    LV && LV.insider && (LV.insider.liste || []).length ? sech("Insider kaufen", "Mehr ›", () => { state.mf = "insider"; showTab("meldungen"); renderMeldungen(); }) : null,
+    insiderList(3),
     TX.tageslage ? sech("Lage in 30 Sekunden", "Märkte ›", () => { showTab("welt"); goPane("welt", "heute"); }) : null,
     TX.tageslage ? h("button", { class: "card lage", onclick: (ev) => ev.currentTarget.classList.toggle("open") }, h("p", {}, TX.tageslage), h("span", { class: "more" }, "weiterlesen")) : null,
-    h("button", { class: "helplink", onclick: openHelp }, "So funktioniert die App"),
+    h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openWidget }, "Widget fürs Handy"), h("button", { class: "helplink", onclick: openHelp }, "So funktioniert die App")),
   ].filter(Boolean));
   tickClocks();
 }
 
 /* ---------- SIGNALE ---------- */
-const MFILTER = [["", "Alle"], ["deal", "Übernahmen"], ["sec", "SEC"], ["buzz", "Reddit"], ["sprung", "Kurssprünge"]];
+const MFILTER = [["", "Alle"], ["deal", "Übernahmen"], ["insider", "Insider"], ["fonds", "Investoren"], ["buzz", "Reddit"], ["sec", "SEC"], ["sprung", "Kurssprünge"]];
 const mPasst = (m, f) => !f || (f === "deal" ? (m.typ === "deal" || /Fusion|Übernahme/.test(m.art || "")) : f === "sprung" ? (m.typ === "bewegung" || m.typ === "unser") : f === "sec" ? (m.typ === "sec" || m.typ === "pr") : m.typ === f);
 function renderMeldungen() {
   const M = (LV && LV.meldungen) || [], S = (LV && LV.scan) || {}, reg = state.scanReg || "us", R = S[reg], mf = state.mf || "";
@@ -2856,11 +2880,16 @@ function renderMeldungen() {
   $("#meld").replaceChildren(...[
     pushOn() ? null : pushCard(),
     h("div", { class: "chips", role: "group", "aria-label": "Filter" }, ...MFILTER.map(([k, l]) => h("button", { class: "fchip", "aria-pressed": String(k === mf), onclick: () => { haptic(); state.mf = k; renderMeldungen(); } }, l,
-      k ? h("small", {}, String(M.filter((m) => mPasst(m, k)).length)) : null))),
+      (() => { const n = k === "insider" ? ((LV && LV.insider && LV.insider.liste) || []).length : k === "fonds" ? 0 : k ? M.filter((m) => mPasst(m, k)).length : 0; return n ? h("small", {}, String(n)) : null; })()))),
     mf === "buzz" ? sech("Gerade heiß auf Reddit", null) : null,
     mf === "buzz" ? buzzList(15) : null,
     mf === "buzz" && L.length ? sech("Auffällige Anstürme", null) : null,
-    ...(L.length ? L.map(meldCard) : [h("div", { class: "card empty" }, LV ? (mf ? "Dazu gibt es gerade keine Meldung." : "Noch keine Meldungen in den letzten Tagen.") : "Meldungen werden geladen …")]),
+    mf === "insider" ? sech("Insider-Käufe · 7 Tage", null) : null,
+    mf === "insider" ? insiderList(25) || h("div", { class: "card empty" }, "In den letzten 7 Tagen kein nennenswerter Insider-Kauf.") : null,
+    mf === "insider" && L.length ? sech("Auffällige Käufe", null) : null,
+    ...(mf === "fonds" ? [sech("Große Investoren", null), ...[fondsView()].flat()] : []),
+    mf === "fonds" && L.length ? sech("Neue Depot-Meldungen", null) : null,
+    ...(L.length ? L.map(meldCard) : mf === "insider" || mf === "fonds" ? [] : [h("div", { class: "card empty" }, LV ? (mf ? "Dazu gibt es gerade keine Meldung." : "Noch keine Meldungen in den letzten Tagen.") : "Meldungen werden geladen …")]),
     h("p", { class: "note" }, "Radar: SEC-Pflichtmitteilungen und Pressemitteilungen jede Minute, Reddit alle 10 Minuten, der ganze Markt auf Kurssprünge alle 5 Minuten. Pushes nur bei spürbarer erwarteter Reaktion."),
     pushOn() ? h("div", { class: "pushon" }, ic("bell", "l"), "Push ist an", h("button", { onclick: pushAus }, "ausschalten")) : null,
     h("details", { class: "card scanbox", id: "scan" }, h("summary", {}, "Markt-Scanner: Gewinner & Verlierer"),
@@ -2935,10 +2964,65 @@ function renderDesk() {
   ].filter(Boolean));
 }
 
+/* ---------- Insider-Käufe (Form 4) & große Investoren (13F) ---------- */
+const mio = (v) => !isNum(v) ? "—" : v >= 1e9 ? `${f(v / 1e9, 1)} Mrd. $` : v >= 1e6 ? `${f(v / 1e6, v >= 1e7 ? 0 : 1)} Mio. $` : `${f(v / 1e3, 0)} Tsd. $`;
+const wertLink = (s, n) => { const e = s ? ENT[s] : null; return e ? { onclick: () => openEntity(e) } : s ? { href: `https://finance.yahoo.com/quote/${encodeURIComponent(s)}`, target: "_blank", rel: "noopener noreferrer" } : null; };
+function insiderList(n) {
+  const L = ((LV && LV.insider && LV.insider.liste) || []).slice(0, n); if (!L.length) return null;
+  return h("div", { class: "card buzz ins" }, ...L.map((x) => h("a", { class: "brow", href: safeUrl(x.u) || "#", target: "_blank", rel: "noopener noreferrer" },
+    h("b", { class: "mono" }, tkShort(x.s)),
+    h("div", { class: "grow" }, h("div", { class: "it1" }, x.n || x.s), h("div", { class: "bn2" }, `${x.wer} · ${x.rolle}`)),
+    h("div", { class: "right num" }, h("div", { class: x.chef ? "pos" : "" }, mio(x.wert)), h("div", { class: "t2" }, x.datum ? dS(x.datum) : "")))),
+    h("div", { class: "src" }, "Käufe über die Börse mit eigenem Geld (SEC Form 4, Code „P“), letzte 7 Tage, ab 50 Tsd. $ · grün = Chef oder Finanzchef · antippen öffnet die Original-Meldung"));
+}
+function fondsChips(L, art) {
+  return L.length ? h("div", { class: "fz" }, h("span", { class: "fl " + art[1] }, art[0]),
+    h("div", { class: "fchips" }, ...L.map((p) => { const a = wertLink(p.s); const lab = [p.s || p.n, isNum(p.d) ? ` ${p.d > 0 ? "+" : "−"}${Math.abs(p.d)} %` : ""].join("");
+      return a ? h(a.onclick ? "button" : "a", Object.assign({ class: "fc" }, a), lab) : h("span", { class: "fc" }, lab); }))) : null;
+}
+function fondsView() {
+  const F = (LV && LV.fonds) || [];
+  if (!F.length) return h("div", { class: "card empty" }, "Die Depots werden beim nächsten Durchgang eingelesen.");
+  return [h("p", { class: "note" }, "Große Investoren melden ihr US-Depot einmal pro Quartal (SEC 13F), bis zu 45 Tage nach Quartalsende. Es zeigt also, was sie gekauft haben – nicht, was sie heute tun. Neue Meldungen kommen als Signal."),
+    ...F.map((x) => h("div", { class: "card fonds" },
+      h("div", { class: "fh" }, h("div", {}, h("div", { class: "t1" }, x.n), h("div", { class: "t2" }, x.wer)), h("div", { class: "right num" }, h("b", {}, mio(x.summe)), h("div", { class: "t2" }, `${x.anzahl} Werte`))),
+      h("div", { class: "t2" }, `Stand ${dS(x.quartal)} · gemeldet ${dS(x.eingereicht)}`),
+      fondsChips(x.neu || [], ["Neu gekauft", "pos"]), fondsChips(x.mehr || [], ["Aufgestockt", "pos"]),
+      fondsChips(x.weniger || [], ["Reduziert", "neg"]), fondsChips(x.raus || [], ["Komplett verkauft", "neg"]),
+      h("details", {}, h("summary", {}, "Größte Positionen"), h("div", { class: "list" }, ...(x.top || []).map((p) => h("div", { class: "row" },
+        h("b", { class: "mono", style: "width:56px" }, p.s || "—"), h("div", { class: "grow t2" }, p.n), h("div", { class: "right num" }, `${f(p.anteil, 1)} %`))))),
+      safeUrl(x.u) ? h("a", { class: "flink", href: safeUrl(x.u), target: "_blank", rel: "noopener noreferrer" }, "Original-Meldung bei der SEC ›") : null))];
+}
+
+/* ---------- Widget für den Home-Bildschirm (über die App „Scriptable“) ---------- */
+const WIDGET_CODE = `// Markt-Cockpit Widget – lädt sich jedes Mal selbst aktuell
+const U = "https://kzr5wwhnyt-oss.github.io/markt-cockpit/widget/cockpit-widget.js";
+const fm = FileManager.local(), f = fm.joinPath(fm.documentsDirectory(), "markt-cockpit-widget.js");
+let code = null;
+try { code = await new Request(U).loadString(); if (code.includes("Markt-Cockpit")) fm.writeString(f, code); } catch (e) {}
+if (fm.fileExists(f)) code = fm.readString(f);
+await new (Object.getPrototypeOf(async function () {}).constructor)("param", code)(args.widgetParameter);`;
+function openWidget() {
+  const wer = (me() || {}).key || "simon";
+  const copy = async () => { haptic(); try { await navigator.clipboard.writeText(WIDGET_CODE); toast("✓ Code kopiert"); } catch { toast("Kopieren ging nicht – Code unten lange drücken"); } };
+  const schritt = (n, t, ...x) => h("div", { class: "wstep" }, h("span", { class: "wn" }, String(n)), h("div", { class: "grow" }, h("div", { class: "t1" }, t), ...x));
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Widget fürs Handy"),
+    h("p", { class: "note" }, "Kurse, die wichtigsten Signale und eure Tipps direkt auf dem Home- oder Sperrbildschirm. Web-Apps dürfen auf dem iPhone keine eigenen Widgets anbieten – deshalb läuft es über die kostenlose App „Scriptable“. Einmal einrichten, danach aktualisiert es sich selbst."),
+    schritt(1, "Scriptable laden (kostenlos)", h("a", { class: "btn ghost", href: "https://apps.apple.com/de/app/scriptable/id1405459188", target: "_blank", rel: "noopener noreferrer", style: "margin-top:8px;text-decoration:none;text-align:center" }, "Zum App Store ›")),
+    schritt(2, "Code kopieren", h("button", { class: "btn", style: "margin-top:8px", onclick: copy }, "Widget-Code kopieren")),
+    schritt(3, "In Scriptable einfügen", h("p", { class: "note" }, "Scriptable öffnen → oben rechts „+“ → Code einfügen → oben auf den Titel tippen und „Markt-Cockpit“ nennen → „Fertig“.")),
+    schritt(4, "Widget auf den Home-Bildschirm", h("p", { class: "note" }, "Home-Bildschirm lange drücken → „Bearbeiten“ → „Widget hinzufügen“ → Scriptable → Größe wählen (klein, mittel oder groß) → Widget antippen → bei „Script“ „Markt-Cockpit“ wählen, bei „Parameter“ ", h("b", { class: "mono" }, wer), " eintragen.")),
+    schritt(5, "Optional: Sperrbildschirm", h("p", { class: "note" }, "Sperrbildschirm lange drücken → „Anpassen“ → Sperrbildschirm → Widgets → Scriptable → gleich einstellen. Zeigt S&P, DAX und das wichtigste Signal.")),
+    h("p", { class: "note" }, "Wie oft das Widget neu lädt, entscheidet das iPhone (meist alle 15–30 Minuten). Antippen öffnet das Cockpit, ein Signal antippen öffnet genau diese Meldung."),
+    h("details", { class: "card" }, h("summary", {}, "Code ansehen"), h("pre", { class: "wcode" }, WIDGET_CODE))]);
+}
+
 /* ---------- HILFE ---------- */
 const HELP = [["radar", "Radar", "Der Startbildschirm: Marktpuls, die drei wichtigsten Signale mit erwarteter Marktreaktion, eure Tipps als Karten und was auf Reddit gerade heiß läuft."],
   ["bell", "Signale", "Eilmeldungen direkt aus den Quellen: Pflichtmitteilungen bei der US-Börsenaufsicht SEC (Übernahmen, Großaktionäre, Quartalszahlen, Chefwechsel), Pressemitteilungen und plötzliche Reddit-Anstürme – jede Minute geprüft, oft bevor die Medien berichten. Dazu große Kurssprünge. Jede Meldung zeigt, wie der Markt vermutlich reagiert und was bisher passiert ist."],
   ["flame", "Tipps", "Die Trade-Ideen des Tages. Im Chart: Kaufzone, Einstieg, Stop (Notbremse), Ziel und wichtige Kursmarken. Die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch und sagt, was ich machen würde. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
+  ["gem", "Insider & Investoren", "Unter Signale: Käufe von Vorständen und Aufsichtsräten mit eigenem Geld (SEC Form 4, meist 1–2 Tage nach dem Kauf) und die Quartalsdepots von Berkshire, Ackman, Druckenmiller, Tepper, ARK & Co. (SEC 13F) mit allen Käufen und Verkäufen."],
+  ["chart", "Widget", "Kurse und Signale auf dem Home- und Sperrbildschirm – unten auf dem Radar „Widget fürs Handy“."],
   ["globe", "Märkte", "Heute: Lage, Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: Krisen und Konflikte."],
   ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
   ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],

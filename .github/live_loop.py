@@ -111,7 +111,7 @@ def pause(jetzt):
 
 alt_live, state, chat = zustand_laden()
 fehler = 0
-radar_zeit = buzz_zeit = 0.0
+radar_zeit = buzz_zeit = fonds_zeit = 0.0
 while time.time() - START < LAUFZEIT:
     jetzt = datetime.now(BERLIN)
     try:
@@ -121,7 +121,7 @@ while time.time() - START < LAUFZEIT:
     try:
         sh("git", "pull", "-q", "--rebase", "origin", "main")  # neue Ticker-Liste nach dem Morgen-Update
         data, n = kurse()
-        for k in ("scan", "meldungen", "meldungen_an", "tipps", "buzz"):
+        for k in ("scan", "meldungen", "meldungen_an", "tipps", "buzz", "insider", "fonds"):
             if k in alt_live:
                 data[k] = alt_live[k]
         try:
@@ -159,8 +159,13 @@ while time.time() - START < LAUFZEIT:
                 mit_buzz = time.time() - buzz_zeit >= 600
                 if mit_buzz:
                     buzz_zeit = time.time()
-                neu = radar.zyklus(datetime.now(BERLIN), alt_live, state, lambda p: meldungen.push_alle(state, p), alt_live.get("q"), mit_buzz)
-                if (neu or mit_buzz) and alt_live.get("q"):
+                mit_fonds = time.time() - fonds_zeit >= 1800  # Quartalsdepots großer Investoren: alle 30 Minuten
+                if mit_fonds:
+                    fonds_zeit = time.time()
+                ins_vorher = str((alt_live.get("insider") or {}).get("liste", []))
+                neu = radar.zyklus(datetime.now(BERLIN), alt_live, state, lambda p: meldungen.push_alle(state, p), alt_live.get("q"), mit_buzz, mit_fonds)
+                ins_neu = str((alt_live.get("insider") or {}).get("liste", [])) != ins_vorher
+                if (neu or mit_buzz or mit_fonds or ins_neu) and alt_live.get("q"):
                     veroeffentlichen(alt_live, state, chat)
             except Exception as e:
                 print(f"::warning::Radar: {str(e)[:160]}", flush=True)
