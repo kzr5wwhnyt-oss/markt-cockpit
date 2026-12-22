@@ -325,7 +325,7 @@ def anmeldungen_lesen(push, state):
                 state["_orders"].append(dict(d["o"], p=person))
             continue
         if isinstance(d.get("pv"), dict):  # private Liste: Alarme + Kurswünsche für Depot/Watchlist – nur verschlüsselt gespeichert
-            if person in ("simon", "max"):
+            if person in ("simon", "max") and ("_privat" in state or not state.get("privat")):  # nie die gespeicherte Liste des anderen überschreiben
                 pv = d["pv"]
                 state.setdefault("_privat", {})[person] = {"al": [a for a in (pv.get("al") or [])[:30] if isinstance(a, dict)],
                                                            "k": [str(x)[:16] for x in (pv.get("k") or [])[:40]], "z": ev.get("time")}
@@ -368,7 +368,10 @@ def zyklus(jetzt, live, state, quotes):
             if state.get("subs"):
                 state["_subs"] = push.laden(state["subs"])
             if state.get("privat") and "_privat" not in state:
-                state["_privat"] = push.laden(state["privat"])
+                try:  # private Listen (Alarme, Kurswünsche) – ein Lesefehler darf Push nie beeinträchtigen
+                    state["_privat"] = push.laden(state["privat"])
+                except Exception as e:
+                    log(f"::warning::Private Listen nicht lesbar: {str(e)[:120]}")
             anmeldungen_lesen(push, state)
         except Exception as e:
             log(f"::warning::Push-Einrichtung: {str(e)[:160]}")
