@@ -17,6 +17,8 @@ import tipps_live  # noqa: E402  Tipps über den Tag, Bewertungen
 import chat_live  # noqa: E402  Chat zwischen Simon und Max (Ende-zu-Ende verschlüsselt, Archiv)
 import radar  # noqa: E402  Schnell-Radar: SEC, Pressemitteilungen, Reddit – jede Minute
 import archiv  # noqa: E402  Tipp-Archiv: unveränderlich, versioniert (Branch „archiv“)
+import spiel  # noqa: E402  Spielgeld-Duell
+import alarme  # noqa: E402  eigene Alarme
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -33,9 +35,10 @@ def sh(*cmd, cwd=None, check=False):
     return r
 
 
-def kurse():
+def kurse(extra=()):
     with open("tickers.json", encoding="utf-8") as f:
         T = json.load(f)
+    T = T + [t for t in extra if t not in T][:80]  # zusätzlich: Werte aus Depots/Watchlists/Alarmen und Spielgeld
     df = yf.download(T, period="5d", interval="1d", group_by="ticker", threads=True, progress=False, auto_adjust=False)
     q = {}
     for t in T:
@@ -122,7 +125,7 @@ while time.time() - START < LAUFZEIT:
         print(f"::warning::Morgen-Update-Prüfung: {str(e)[:200]}", flush=True)
     try:
         sh("git", "pull", "-q", "--rebase", "origin", "main")  # neue Ticker-Liste nach dem Morgen-Update
-        data, n = kurse()
+        data, n = kurse(sorted(set(spiel.ticker(state)) | set(alarme.privat_ticker(state))))
         for k in ("scan", "meldungen", "meldungen_an", "tipps", "buzz", "insider", "fonds"):
             if k in alt_live:
                 data[k] = alt_live[k]
@@ -135,7 +138,15 @@ while time.time() - START < LAUFZEIT:
         except Exception as e:
             print(f"::warning::Tipps: {str(e)[:200]}", flush=True)
         try:
-            n_arch = ablage.sichern(data.get("tipps"), datetime.now(BERLIN).isoformat(timespec="minutes"))
+            spiel.zyklus(datetime.now(BERLIN), data, state)
+        except Exception as e:
+            print(f"::warning::Spielgeld: {str(e)[:200]}", flush=True)
+        try:
+            alarme.pruefen(datetime.now(BERLIN), data, state, lambda p, an: meldungen.push_alle(state, p, {an}))
+        except Exception as e:
+            print(f"::warning::Alarme: {str(e)[:200]}", flush=True)
+        try:
+            n_arch = ablage.sichern(data.get("tipps"), datetime.now(BERLIN).isoformat(timespec="minutes"), data.get("meldungen"))
             if n_arch:
                 print(f"Tipp-Archiv: {n_arch} neue Einträge", flush=True)
         except Exception as e:

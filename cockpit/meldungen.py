@@ -319,6 +319,18 @@ def anmeldungen_lesen(push, state):
             if v.get("a") in ("keep", "drop", "super", "undo") and isinstance(v.get("id"), str) and len(state.setdefault("_votes", [])) < 60:
                 state["_votes"].append({"id": v["id"][:80], "a": v["a"], "p": str(d.get("p", ""))[:12]})
             continue
+        person = str(d.get("p", ""))[:12]
+        if isinstance(d.get("o"), dict):  # Spielgeld-Order – verarbeitet spiel.zyklus (neu, ändert nichts an Anmeldungen)
+            if person in ("simon", "max") and len(state.setdefault("_orders", [])) < 40:
+                state["_orders"].append(dict(d["o"], p=person))
+            continue
+        if isinstance(d.get("pv"), dict):  # private Liste: Alarme + Kurswünsche für Depot/Watchlist – nur verschlüsselt gespeichert
+            if person in ("simon", "max"):
+                pv = d["pv"]
+                state.setdefault("_privat", {})[person] = {"al": [a for a in (pv.get("al") or [])[:30] if isinstance(a, dict)],
+                                                           "k": [str(x)[:16] for x in (pv.get("k") or [])[:40]], "z": ev.get("time")}
+                state["privat"] = push.sichern(state["_privat"])
+            continue
         sub = d.get("s")
         if not sub:
             subs.pop(geraet, None)
@@ -355,6 +367,8 @@ def zyklus(jetzt, live, state, quotes):
             push = Push(priv)
             if state.get("subs"):
                 state["_subs"] = push.laden(state["subs"])
+            if state.get("privat") and "_privat" not in state:
+                state["_privat"] = push.laden(state["privat"])
             anmeldungen_lesen(push, state)
         except Exception as e:
             log(f"::warning::Push-Einrichtung: {str(e)[:160]}")

@@ -1,0 +1,109 @@
+// Prüft jede Funktion der Bestandsliste einzeln (jsdom). Ausgabe: OK / FEHLT je Punkt.
+const { JSDOM, VirtualConsole } = require("jsdom"); const fs = require("fs");
+const html = fs.readFileSync(process.argv[2], "utf8"); const built = html.match(/const BUILT = "([^"]+)"/)[1];
+const LV = JSON.parse(fs.readFileSync(__dirname + "/daten/live_ausbau.json", "utf8"));
+const errs = [], chat = [], posts = [];
+function make(person, extra = {}) {
+  const vc = new VirtualConsole();
+  vc.on("jsdomError", (e) => { if (!/scrollTo|Not impl/.test(e.message)) errs.push(e.message.slice(0, 200)); });
+  vc.on("error", (e) => errs.push("console.error " + String(e && e.stack || e).slice(0, 300)));
+  return new JSDOM(html, { runScripts: "dangerously", virtualConsole: vc, pretendToBeVisual: true, url: "https://x.org/?p=simon" + (extra.hash || ""),
+    beforeParse(w) {
+      w.fetch = async (u, o) => { u = String(u);
+        if (u.includes("version.json")) return { ok: true, json: async () => ({ built }) };
+        if (u.includes("live.json")) return { ok: true, json: async () => JSON.parse(JSON.stringify(LV)) };
+        if (u.includes("chat.json")) return { ok: false, status: 404 };
+        if (u.includes("coinbase")) return { ok: true, json: async () => ({ data: { amount: "50500" } }) };
+        if (u.includes("mc-chat") && o && o.method === "POST") { const id = "c" + (chat.length + 1); chat.push({ id, time: Math.floor(Date.now() / 1000), event: "message", message: o.body }); return { ok: true, json: async () => ({ id }) }; }
+        if (u.includes("mc-chat")) return { ok: true, text: async () => chat.map((m) => JSON.stringify(m)).join("\n") };
+        if (u.includes("ntfy")) { posts.push(o && o.body); return { ok: true }; }
+        return { ok: false, status: 404 }; };
+      if (person) { w.localStorage.setItem("ck.person", JSON.stringify(person)); w.localStorage.setItem("ck.help", "1"); }
+      w.localStorage.setItem("ck.brief", JSON.stringify("2099-01-01"));
+      w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+      w.TextEncoder = TextEncoder; Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto });
+      w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {} }));
+    } }).window;
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const res = [];
+async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  " : "FEHLT", name, typeof r === "string" ? r : ""]); } catch (e) { res.push(["FEHLT", name, "Ausnahme: " + e.message]); } }
+
+(async () => {
+  const w = make("simon"), d = w.document; await wait(2500);
+  const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], T = (s) => ($(s) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
+  const open = () => $("#sheet").classList.contains("open"), close = async () => { $("#sheet-close").click(); await wait(80); };
+  const tab = async (t) => { $(`#tabbar [data-tab="${t}"]`).click(); await wait(80); };
+  const pane = async (g, s) => { $(`[data-seg="${g}"] [data-s="${s}"]`).click(); await wait(150); };
+  const setv = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("input")); el.dispatchEvent(new w.Event("change")); };
+  const btn = (root, txt) => [...root.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(txt));
+  // Radar
+  await check("Radar-Reihenfolge: Depot vor Jetzt wichtig vor Marktwetter", () => { const k = [...$("#start").children].map((e) => e.className + "|" + e.textContent.slice(0, 20));
+    const i = (f) => k.findIndex(f); const a = i((x) => /depot/.test(x)), b = i((x) => /Jetzt wichtig/.test(x)), c = i((x) => /^wk/.test(x)); return a >= 0 && a < b && b < c && `Depot ${a}, Jetzt wichtig ${b}, Marktwetter ${c}`; });
+  await check("Warnstufen mit Wort + Symbol", () => $$("#start .sig2").length && $$("#start .sig2").every((r) => /Information|Beobachten|Warnung|Kritisch/.test(r.textContent) && r.querySelector(".wi svg")) && $$("#start .sig2 .sig2-k b").map((b) => b.textContent).join(", "));
+  await check("Marktwetter: Isobaren + Lage", () => $("#start .wk svg path") && /Ruhig|Unruhig|Stürmisch/.test(T("#start .wk")) && `${$$("#start .wk svg path").length} Linien, ${T("#start .wk-lage")}`);
+  $("#start .wk").click(); await wait(120);
+  await check("Marktwetter: Formel offen", () => open() && /Linienabstand = 0,5 × 16 ÷ VIX/.test(T("#sheet")) && /Nervosität = 50 %/.test(T("#sheet")) && $$("#sheet .wk-liste .row").length + " Messwerte"); await close();
+  await check("Kacheln mit Vorjahr", () => $$("#start .qt .qt-vj").length === 4 && $$("#start .qt .qt-vj").map((e) => e.textContent).join(" | "));
+  await check("S&P mit Vorjahr", () => /ggü\. \d\d\.\d\d\.\d{4}/.test(T("#start .mhero")) && T("#start .mhero .chg"));
+  // Depot
+  const p0 = posts.length;
+  $("#start button.depot").click(); await wait(120);
+  await check("Depot-Fenster (privat-Hinweis)", () => open() && /bleiben nur auf diesem Handy/.test(T("#sheet")));
+  const f = $$("#sheet .card.form")[0], ins = f.querySelectorAll(".inp");
+  setv(ins[0], "NVDA"); setv(ins[1], "10"); setv(ins[2], "120,50"); btn(f, "Hinzufügen").click(); await wait(900);
+  await check("Position anlegen (lokal gespeichert)", () => { const D = JSON.parse(w.localStorage.getItem("ck.depot.simon")); return D.pos.length === 1 && D.pos[0].ek === 120.5 && `NVDA 10 × ${D.pos[0].ek}`; });
+  const f2 = $$("#sheet .card.form")[1]; setv(f2.querySelector(".inp"), "TSLA"); btn(f2, "Auf die Watchlist").click(); await wait(900);
+  await check("Watchlist", () => JSON.parse(w.localStorage.getItem("ck.depot.simon")).wl.includes("TSLA") && "TSLA");
+  await check("Nur Ticker verschlüsselt an den (nachgebildeten) Live-Dienst", () => posts.length > p0 && posts.slice(p0).every((b) => /"e":/.test(b) && !/NVDA|120/.test(b)) && `${posts.length - p0} verschlüsselte Nachricht(en), ohne Klartext`);
+  await close(); await wait(50);
+  await check("Radar zeigt Depot", () => /NVDA/.test(T("#start .depot")) && /seit Kauf/.test(T("#start .depot")) && T("#start .depot .dp-w"));
+  // Alarme
+  $("#start button.depot, #start .depot").click(); await wait(120); btn($("#sheet"), "Alarme").click(); await wait(120);
+  const fa = $("#sheet .card.form"); setv(fa.querySelectorAll(".inp")[0], "NVDA"); setv(fa.querySelectorAll(".inp")[1], "200"); btn(fa, "Alarm anlegen").click(); await wait(900);
+  await check("Alarm anlegen", () => /NVDA über 200/.test(T("#sheet")) && /aktiv/.test(T("#sheet")) && T("#sheet .card.list .row .t1"));
+  await close();
+  // Tipps-Unterseiten
+  await tab("ideen"); await pane("ideen", "bilanz");
+  await check("Bilanz: Kennzahlen", () => /Trefferquote/.test(T("#bilanz")) && /Größter Rückgang/.test(T("#bilanz")) && /ggü\. S&P 500/.test(T("#bilanz")) && T("#bilanz .bk").slice(0, 160));
+  await check("Bilanz: nach Zeitraum, Strategie, Aktie, Signaltyp", () => ["Nach Zeitraum", "Nach Strategie", "Nach Aktie", "erwartete Reaktion"].every((x) => T("#bilanz").includes(x)));
+  const vorher = T("#bilanz .bk"); const kin = $$("#bilanz details .inp")[2]; setv(kin, "1"); await wait(100);
+  await check("Bilanz: Kosten einstellbar", () => T("#bilanz .bk") !== vorher && /1,20 % je Tipp/.test(T("#bilanz details summary")) && T("#bilanz details summary"));
+  await check("Bilanz: Annahmen offen", () => /Annahme/.test(T("#bilanz")));
+  await pane("ideen", "duell");
+  await check("Duell: zwei Konten", () => $$("#duell .dk").length === 2 && T("#duell .duell-kopf"));
+  const p1 = posts.length; const fo = $("#duell .form"); setv(fo.querySelector(".inp"), "AAPL"); setv(fo.querySelectorAll(".frow .inp")[0], "500"); btn(fo, "Order senden").click(); await wait(900);
+  await check("Duell: Order verschlüsselt gesendet", () => posts.length === p1 + 1 && /unterwegs/.test(T("#duell")) && "1 Order");
+  await pane("ideen", "risiko");
+  const ri = $$("#risiko .inp"); setv(ri[0], "10000"); setv(ri[1], "1"); setv(ri[2], "100"); setv(ri[3], "95"); setv(ri[4], "115"); await wait(50);
+  await check("Risiko-Rechner", () => /Stückzahl\s*20(?!\d)/.test(T("#risiko .rr-g")) && /Chance\/Risiko\s*3,0/.test(T("#risiko .rr-g")) && T("#risiko .rr-g"));
+  await pane("ideen", "zentrale");
+  await check("Ideen-Zentrale", () => $$("#zentrale .zr").length > 5 && $$("#zentrale .fchip").map((b) => b.textContent).join(", "));
+  // Tipp → Risiko vorbelegt
+  await pane("ideen", "tipps"); const tc = $("#desk .call, #desk [class*=call]"); if (tc) tc.click(); else w.openTip(w.allTips()[0]); await wait(200);
+  const rb = btn($("#sheet"), "Positionsgröße"); if (rb) rb.click(); await wait(200);
+  await check("Tipp → Risiko vorbelegt", () => /Vorbelegt mit dem Tipp/.test(T("#risiko")) && T("#risiko .note"));
+  // Kalender
+  await tab("welt"); await pane("welt", "kalender");
+  await check("Kalender: Termine", () => $$("#kalender .row").length > 10 && $$("#kalender .ar-tag").length + " Tage");
+  [...$$("#kalender .fchip")].find((b) => b.textContent === "Zinsen").click(); await wait(80);
+  await check("Kalender: Filter Zinsen", () => $$("#kalender .row").length >= 1 && $$("#kalender .row").every((r) => /Zinsentscheid/.test(r.textContent)) && $$("#kalender .row").map((r) => r.querySelector(".t1").textContent + " " + r.querySelector(".kal-z").textContent).join(" | "));
+  // Suche
+  $("#suchbtn").click(); await wait(400); setv($("#sheet .inp"), "nvid"); await wait(300);
+  await check("Suche", () => /Aktien & Themen/.test(T("#sheet")) && /NVDA/.test(T("#sheet")) && [...$$("#sheet .eyebrow")].map((e) => e.textContent).join(", "));
+  setv($("#sheet .inp"), "kalender"); await wait(300);
+  await check("Suche findet Funktionen", () => /Funktionen/.test(T("#sheet")) && /Kalender/.test(T("#sheet")));
+  await close();
+  // Datenstatus + Darstellung
+  await tab("start"); btn($("#start"), "Datenstatus").click(); await wait(120);
+  await check("Datenstatus", () => $$("#sheet .ds-st").length >= 10 && $$("#sheet .row").map((r) => r.querySelector(".ds-st").textContent + " " + r.querySelector(".t1").textContent).slice(0, 4).join(" | "));
+  await close();
+  btn($("#start"), "Darstellung").click(); await wait(80);
+  await check("Darstellung umschalten", () => d.documentElement.getAttribute("data-theme") === "light" && /Hell/.test(T("#start .helplinks:last-child")));
+  btn($("#start"), "Darstellung").click(); await wait(80); btn($("#start"), "Darstellung").click(); await wait(80);
+  await check("Darstellung zurück auf Automatisch", () => !d.documentElement.hasAttribute("data-theme"));
+  // Privat: Depot liegt nur unter dem eigenen Personen-Schlüssel, nie im Klartext im Netz
+  await check("Privat: Depot nur unter ck.depot.simon, nichts für Max", () => w.localStorage.getItem("ck.depot.simon") && w.localStorage.getItem("ck.depot.max") === null && posts.every((p) => !/120[.,]5|"n":10/.test(p || "")) && "getrennt, kein Klartext gesendet");
+  res.forEach((r) => console.log(r.join(" | "))); console.log("Fehler:", errs.length ? errs : "keine", "| an den Nachbau gesendet:", posts.length, "(nichts ins Netz)");
+  process.exit(0);
+})();

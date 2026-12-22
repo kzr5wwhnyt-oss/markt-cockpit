@@ -92,6 +92,9 @@ def main(ziel, live_pfad=None):
     archiv.anhaengen(kette, eintraege)
     archiv.anhaengen(kette, archiv.ereignisse(kette, tl, jetzt))  # heutige Zwischen-Updates und entfernte Tipps
     archiv.schreiben(os.path.join(ziel, "tipps.jsonl"), [], kette)
+    mk = []
+    archiv.anhaengen(mk, archiv.meldung_eintraege(mk, live.get("meldungen")))
+    archiv.schreiben(os.path.join(ziel, "meldungen.jsonl"), [], mk)
     ok, _ = archiv.pruefen(archiv.laden(os.path.join(ziel, "tipps.jsonl")))
     with open(os.path.join(ziel, "RUECKWEG.md"), "w", encoding="utf-8") as f:
         f.write(f"""# Tipp-Archiv – Übernahme vom {jetzt}

@@ -11,7 +11,7 @@ data = {}
 for n in NAMES:
     with open(os.path.join(HERE, "out", f"{n}.json"), encoding="utf-8") as f:
         data[n] = json.load(f)["rows"]
-for n in ("info", "texte", "desk", "angstgier"):  # Info-Teil (build_info.py) und KI-Texte (gen_texts.py), falls vorhanden
+for n in ("info", "texte", "desk", "angstgier", "bilanz", "kalender"):  # Info-Teil (build_info.py) und KI-Texte (gen_texts.py), falls vorhanden
     p = os.path.join(HERE, "out", f"{n}.json")
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:

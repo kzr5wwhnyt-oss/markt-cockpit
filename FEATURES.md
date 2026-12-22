@@ -192,3 +192,31 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - **Bekannt:**
   - Auf den anderen Seiten ist der Hellmodus noch nicht angepasst. Das ist der Schritt „Design auf den anderen Seiten“.
   - Bis dahin darf der Hellmodus nicht live gehen.
+
+### Weitere Funktionen (Branch `ausbau`, alle getestet, noch nicht veröffentlicht)
+
+| Funktion | Technik | Datenschutz | Test |
+|---|---|---|---|
+| Depot & Watchlist (3.3) | `localStorage` je Person (`ck.depot.<person>`). Nur die Ticker gehen verschlüsselt an den Live-Dienst (`pv`), damit er Kurse holt (`kurse(extra)`). Teilen nur ausdrücklich als Chat-Anhang (Anteile, keine Beträge). | Stück und Einstand verlassen das Handy nie. | ausbau_test |
+| Eigene Alarme (3.5) | `cockpit/alarme.py`: über/unter/Tag ±%, einmalig, nachts keine Auslösung. Push über `push_alle` nur an diese Person. Gespeichert Fernet-verschlüsselt in `state.privat`, öffentlich nur zufällige IDs. | ✅ | test_spiel_alarme, ausbau_test |
+| Spielgeld-Duell (3.4) | `cockpit/spiel.py`: 10.000 €, 1 € + 0,1 % Spread, Long/Short ohne Kredit. Preis kommt vom Live-Dienst; ist die Börse zu, wartet die Order. Order verschlüsselt über ntfy; `live.json → spiel`. | Spielgeld, öffentlich lesbar | test_spiel_alarme, ausbau_test |
+| Risiko-Rechner (3.6) | Tipps → Risiko; aus dem Tipp vorbelegt | – | ausbau_test |
+| Langzeit-Bilanz (3.2) | `cockpit/bilanz.py` (Morgen-Build) aus dem Archiv und Yahoo-Tageskursen. Die App rechnet Kosten ab, gruppiert nach Zeitraum, Strategie, Aktie und Signaltyp, warnt bei wenig Daten und nennt die Annahmen. | – | ausbau_test |
+| Meldungs-Archiv | `meldungen.jsonl` im Branch `archiv`, Grundlage für „Trat die erwartete Reaktion ein?“ | – | test_archiv |
+| Kalender (3.7) | `cockpit/kalender.py`: Fed, EZB (offizielle Kalender), US-CPI (FRED, braucht Key), Quartalszahlen und Dividenden (Yahoo). Märkte → Kalender mit Filtern. | – | ausbau_test |
+| Globale Suche (3.8) | Lupe im Kopf: Aktien, Tipps, Signale, Märkte, Termine, Depot, Archiv, Funktionen | – | ausbau_test |
+| Vorjahresvergleich (3.9) | Kacheln (`vorjahr_wert`), S&P-Block, Angst & Gier, Tipp-Detail. „keine Daten“, wenn nichts vorhanden ist. | – | ausbau_test |
+| Datenstatus (3.10) | Radar unten: jede Quelle mit Stand und aktuell/verzögert/veraltet | – | ausbau_test |
+| Ideen-Zentrale (4) | Tipps → Ideen: aus vorhandenen Daten, kein zweiter Speicher. Aktionen „+ Liste“ und „Spielgeld“. | – | ausbau_test |
+| Darstellung | Automatisch/Hell/Dunkel (`data-theme`), alle Seiten ohne feste Dunkelfarben, keine farbigen Kartenstreifen, Richtung ohne Rot/Grün | – | Bildschirmfotos aller Ansichten hell und dunkel |
+
+**Unverändert geprüft:**
+- Scriptable-Widget: alle 6 Größen mit den neuen Live-Daten.
+- Push-Anmeldung, Chat-Verschlüsselung, Schlüsselverwaltung.
+- In `meldungen.anmeldungen_lesen` sind nur neue Nachrichtenarten vor der Abmelde-Logik dazugekommen.
+
+**Veröffentlichen (wartet auf OK):**
+1. Branch `archiv` aus `archiv_migration.py` anlegen.
+2. `ausbau` nach `main` bringen. Dabei starten der Live-Dienst und das Morgen-Update je einmal, weil `run_cloud.sh` geändert ist.
+
+**Rückweg:** Revert des Merge-Commits auf `main` und Branch `archiv` löschen.

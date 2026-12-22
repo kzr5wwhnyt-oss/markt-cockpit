@@ -119,6 +119,21 @@ def ereignisse(kette, tl, zeit):
     return neu
 
 
+def meldung_eintraege(kette, meldungen):
+    """Meldungen mit erwarteter Wirkung einmalig festhalten (für „Wie oft trat die erwartete Reaktion ein?“)."""
+    da = {e["id"] for e in kette}
+    neu = []
+    for m in sorted(meldungen or [], key=lambda m: m.get("z") or ""):
+        I = m.get("impact") or {}
+        if not m.get("id") or m["id"] in da or not m.get("s") or I.get("richtung") not in ("steigt", "faellt", "gemischt"):
+            continue
+        neu.append({"zeit": m.get("z"), "art": "meldung", "id": m["id"], "v": 1, "quelle": "radar", "herkunft": "Live-Dienst",
+                    "meldung": {"typ": m.get("typ"), "s": m["s"], "titel": m.get("titel"), "k": m.get("k"), "p": m.get("p"),
+                                "richtung": I.get("richtung"), "staerke": I.get("staerke")}})
+        da.add(m["id"])
+    return neu
+
+
 def schreiben(pfad, kette, neu_eintraege):
     """Nur anhängen – bestehende Zeilen werden nie neu geschrieben."""
     with open(pfad, "a", encoding="utf-8") as f:
@@ -154,9 +169,9 @@ class Ablage:
                 print("Tipp-Archiv: Branch „archiv“ fehlt – Archiv aus", flush=True)
         return self.da
 
-    def sichern(self, tl, zeit):
+    def sichern(self, tl, zeit, meldungen=None):
         """Gibt die Zahl neuer Einträge zurück (0, wenn nichts zu tun oder Archiv aus)."""
-        if os.getenv("ARCHIV_AKTIV", "1") != "1" or not tl or not self._bereit():
+        if os.getenv("ARCHIV_AKTIV", "1") != "1" or not (tl or meldungen) or not self._bereit():
             return 0
         self._git("fetch", "-q", "origin", "archiv")
         self._git("reset", "-q", "--hard", "origin/archiv")
@@ -167,10 +182,16 @@ class Ablage:
             print(f"::warning::Tipp-Archiv: Prüfsumme bei Eintrag {nr} passt nicht – nichts angehängt", flush=True)
             return 0
         neu = anhaengen(kette, ereignisse(kette, tl, zeit))
-        if not neu:
+        mpfad = os.path.join(self.ordner, "meldungen.jsonl")
+        mk = laden(mpfad)
+        mneu = anhaengen(mk, meldung_eintraege(mk, meldungen)) if pruefen(mk)[0] else []
+        if not neu and not mneu:
             return 0
-        schreiben(pfad, kette, neu)
-        self._git("add", "tipps.jsonl")
-        self._git("commit", "-q", "-m", f"Tipp-Archiv: {len(neu)} Einträge ({zeit})")
+        if neu:
+            schreiben(pfad, kette, neu)
+        if mneu:
+            schreiben(mpfad, mk, mneu)
+        self._git("add", "tipps.jsonl", *(["meldungen.jsonl"] if mneu else []))
+        self._git("commit", "-q", "-m", f"Archiv: {len(neu)} Tipp-, {len(mneu)} Meldungs-Einträge ({zeit})")
         self._git("push", "-q", "origin", "HEAD:archiv")
-        return len(neu)
+        return len(neu) + len(mneu)
