@@ -855,6 +855,14 @@ main { padding: 4px 16px 0; }
 .ag-komp { display: flex; flex-direction: column; gap: 12px; }
 .agk .t2 { font-size: .78rem; color: var(--muted); line-height: 1.4; }
 .agcard:active { transform: scale(.985); }
+.agcard.klein { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
+.tacho.mini { width: 96px; max-width: 96px; flex: none; margin: 0; }
+.ag-r { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ag-z { display: flex; align-items: baseline; gap: 8px; }
+.ag-z b { font-size: 1.6rem; letter-spacing: -.03em; line-height: 1.1; }
+.ag-z span { font: 700 .86rem var(--sans); }
+.ag-v { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 500 .7rem var(--sans); color: var(--muted); }
+.ag-v b { font-size: .74rem; }
 .agk-h { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; }
 .agk-h .num { font-size: .78rem; font-weight: 700; }
 .agk-bar { position: relative; height: 6px; border-radius: 3px; margin: 6px 0 4px; background: linear-gradient(90deg, #3d6db3, #7f9cc9 35%, #8c8c96 50%, #f2a25e 65%, #ff6b1a); opacity: .9; }
@@ -3071,12 +3079,14 @@ const AG_ZONE = (w) => w < 25 ? "Extreme Angst" : w < 45 ? "Angst" : w < 55 ? "N
 function angstGier() {
   const A = DATA.angstgier; if (!A || !isNum(A.wert)) return null;
   const alt = A.datum && (dateOf(BERLIN().date) - dateOf(A.datum)) / 864e5 > 4;
-  const t = h("div", { class: "tacho" }); t.innerHTML = tachoSVG(A.wert, false);
-  return h("div", { class: "agcard", role: "button", tabindex: "0", onclick: () => { haptic(); openAngstGier(); } },
-    h("div", { class: "ag-h" }, h("span", { class: "eyebrow" }, "Angst & Gier"), h("span", { class: "eyebrow" + (alt ? " alt" : "") }, `Schluss ${dS(A.datum)}${alt ? " · veraltet" : ""}`)),
+  const t = h("div", { class: "tacho mini" }); t.innerHTML = tachoSVG(A.wert, true);
+  const V = A.vergleich || {}, vg = (l, x) => x ? [h("span", {}, l + " "), h("b", { class: "num", style: `color:${agFarbe(x.wert)}` }, String(x.wert))] : null;
+  return h("div", { class: "agcard klein", role: "button", tabindex: "0", onclick: () => { haptic(); openAngstGier(); } },
     t,
-    h("div", { class: "ag-wert" }, h("b", { class: "num" }, String(A.wert)), h("span", { style: `color:${agFarbe(A.wert)}` }, A.zone)),
-    agVergleich(A));
+    h("div", { class: "ag-r" },
+      h("div", { class: "ag-h" }, h("span", { class: "eyebrow" }, "Angst & Gier"), h("span", { class: "eyebrow" + (alt ? " alt" : "") }, `${alt ? "veraltet · " : ""}${dS(A.datum).slice(0, 6)}`)),
+      h("div", { class: "ag-z" }, h("b", { class: "num" }, String(A.wert)), h("span", { style: `color:${agFarbe(A.wert)}` }, A.zone)),
+      h("div", { class: "ag-v" }, ...[["Vortag", V.vortag], ["Woche", V.vorwoche], ["Monat", V.vormonat], ["Jahr", V.vorjahr]].map(([l, x]) => h("span", { class: "agv" }, vg(l, x))))));
 }
 function openAngstGier() {
   const A = DATA.angstgier; if (!A) return;
