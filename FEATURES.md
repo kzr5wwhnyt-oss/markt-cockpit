@@ -1,0 +1,124 @@
+# Cockpit – Funktionsbestand
+
+Stand: 22.12.2026, Code-Stand `4e77fcb` (main). Erstellt vor dem Ausbau laut Master-Prompt, Abschnitt 1.
+
+## Architektur in einem Satz
+
+Es gibt keinen eigenen Server und keine Datenbank. Die App ist **eine einzige HTML-Datei** (`index.html`, erzeugt aus `cockpit/app_template.html`) auf **GitHub Pages**. Die Daten kommen aus JSON-Dateien. Zwei **GitHub-Actions-Workflows** erzeugen sie:
+
+| Teil | Datei(en) | Läuft | Schreibt |
+|---|---|---|---|
+| Morgen-Build | `.github/workflows/daily.yml` → `cockpit/run_cloud.sh` → `build_data.py`, `build_info.py`, `gen_texts.py`, `gen_desk.py`, `render_site.py` | täglich 04:45/06:15 MEZ (Cron 03:45/05:15 UTC) | `cockpit/out/*.json`, in `index.html` eingebettet, Commit auf `main` |
+| Live-Dienst | `.github/workflows/live.yml` → `.github/live_loop.py` mit `meldungen.py`, `tipps_live.py`, `chat_live.py`, `radar.py`, `insider.py` | Dauerlauf je ca. 5,7 h, startet sich selbst neu; Cron um :07 und :37 als Rückfall | Branch `live`: `live.json`, `state.json`, `chat.json` (ein einziger Commit, wird jedes Mal ersetzt) |
+| App | `cockpit/app_template.html`, `sw.js`, `manifest*.webmanifest` | im Browser/als Home-Bildschirm-App | nur `localStorage` und Nachrichten über ntfy.sh |
+| Widget | `widget/cockpit-widget.js` (über die iPhone-App Scriptable) | wenn das iPhone das Widget auffrischt | nichts |
+
+**Externe Dienste** (alle kostenlos):
+- Yahoo Finance (yfinance), FRED, SEC EDGAR
+- PR Newswire RSS, ApeWisdom, tradestie, Google News (Schlagzeilen)
+- ntfy.sh (Transportweg für Chat, Likes und Push-Anmeldung), Web Push (VAPID)
+- Claude Haiku über `CLAUDE_CODE_OAUTH_TOKEN`: KI-Texte, Budget je Tag begrenzt
+
+**Geheimnisse** liegen nur in den GitHub-Secrets: `VAPID_PRIVATE`, `CLAUDE_CODE_OAUTH_TOKEN` und `FRED_API_KEY` (nur Morgen-Build). Im App-Code steht nur der öffentliche VAPID-Schlüssel.
+
+**Wichtig für den Ausbau:**
+- Das Repository ist **öffentlich**. Alles in `main` und `live` kann jeder lesen.
+- `?p=simon` / `?p=max` ist **keine Anmeldung**. Es merkt sich nur, wer die App benutzt.
+
+## Funktionen
+
+Legende Status: ✅ funktioniert · ⚠️ funktioniert mit bekannter Einschränkung · ❌ fehlt
+
+Wo nicht anders angegeben, sind alle Test-Skripte nur im Scratchpad vorhanden, nicht im Repository (siehe „Tests“ unten).
+
+### Radar (Startseite) – `renderStart()`
+
+| Funktion | Technik | Daten | Status / Test |
+|---|---|---|---|
+| Begrüßung, Uhrzeit, Tagesgruß | `greetParts()`, `tickClocks()` (alle 30 s) | `DK.gruesse` (KI, morgens), feste Sprüche | ✅ jsdom-Test „Begrüßung“ |
+| Morning Briefing + Termine des Tages | `openBriefing()`, `maybeBriefing()` (öffnet sich beim ersten Öffnen ab 5 Uhr von selbst) | `DK.briefing`, `DK.agenda` (gen_desk, KI) | ✅ |
+| S&P 500 mit Chart + Börsenstimmung | `marketHero()` | `I.makro` (Index), `rows("spx")`, `DK.stimmung` | ⚠️ Der Stimmungswert 0–100 ist eine **KI-Schätzung**, nicht berechnet (gen_desk.py, Zeile 282) |
+| Kacheln Nasdaq, DAX, Bitcoin, Gold | `quoteTile()` | `I.makro`, Live-Kurse `LV.q` | ✅ |
+| Jetzt wichtig (Top 3) | `wichtig()`-Rangfolge, `sigRow()` | `LV.meldungen` | ✅ |
+| Tipps-Karussell mit Mini-Chart + Szenario-Kurzurteil | `tipMini()`, `tipChart()`, `mcLine()` | `DK.tipps`, `LV.tipps.verlauf` | ✅ |
+| Reddit-Radar | `buzzList()` | `LV.buzz` | ✅ |
+| Insider-Käufe (Top 3) | `insiderList()` | `LV.insider` | ✅ |
+| Lage in 30 Sekunden | Karte zum Aufklappen | `TX.tageslage` (KI) | ✅ |
+| Links „Widget fürs Handy“, „So funktioniert die App“ | `openWidget()`, `openHelp()` | – | ✅ |
+
+### Signale – `renderMeldungen()`, Backend `meldungen.py`, `radar.py`, `insider.py`
+
+| Funktion | Technik | Daten / Takt | Status |
+|---|---|---|---|
+| Übernahmen aus Schlagzeilen | `meldungen.zyklus()` | Google News + Yahoo, alle 5 Min. werktags 07:30–22:30, sonst alle 30 Min. | ✅ |
+| Kurssprünge ganzer Markt (USA ab 1 Mrd., DE) | `meldungen.zyklus()`, Scanner | Yahoo-Screener, gleicher Takt | ✅ |
+| Kurssprünge eigener Werte | `meldungen.zyklus()` | gleicher Takt | ✅ |
+| SEC-Pflichtmitteilungen (425, SC TO-T, SC 13D, 8-K 1.03/2.02/4.02/5.02) | `radar.sec_ereignisse()` | SEC EDGAR, **jede Minute** | ✅ laufende Deals werden übersprungen |
+| Pressemitteilungen | `radar.prn_ereignisse()` | PR Newswire RSS, jede Minute | ⚠️ GlobeNewswire (403) und Business Wire (Feed abgeschaltet) nicht verfügbar |
+| Insider-Käufe (Form 4, Code P) | `insider.insider_ereignisse()` | SEC, jede Minute, höchstens 14 Dokumente pro Durchgang | ✅ |
+| Reddit-Ansturm | `radar.buzz()` | ApeWisdom + tradestie, alle 10 Min. | ⚠️ reddit.com selbst blockt (403), daher Umweg über ApeWisdom |
+| Quartalsdepots von 12 Fonds | `insider.fonds_pruefen()` | SEC 13F, alle 30 Min. | ⚠️ Ticker-Zuordnung über Firmennamen, etwa 90 % Treffer, Rest nur mit Namen |
+| Je Meldung: Was / Erwartet / Bisher (Aktie, S&P, betroffene Werte) / Tipp | KI (`ki_schreiben` mit `IMPACT_REGELN`), `auswirkung_nachfuehren()` | Claude Haiku, Budget 25/Tag (Radar) + 20/Tag (Meldungen) | ✅ ältere Meldungen ohne Erwartung |
+| Filter Übernahmen, Insider, Investoren, Reddit, SEC, Kurssprünge | `MFILTER`, `mPasst()` | – | ✅ |
+| Markt-Scanner Gewinner/Verlierer USA/DE | eingeklappt unten | `LV.scan` | ✅ |
+| Push mit Nachtruhe 23–7 Uhr, höchstens 15 Pushes pro Tag | `meldungen.push_alle()`, `push.py` | Web Push; Anmeldung über ntfy, verschlüsselt | ✅ Chat-Push auch nachts |
+| Hinweis „Quartalsmeldung verzögert“ bei Investoren | Text in `fondsView()` | – | ✅ |
+
+### Tipps – `renderDesk()`, Backend `gen_desk.py`, `tipps_live.py`
+
+| Funktion | Technik | Daten | Status |
+|---|---|---|---|
+| Tägliche Trade-Ideen + Geheimtipps | `gen_desk.py` (Morgen-Build) | yfinance, Schlagzeilen, KI | ✅ |
+| Updates werktags 09:15 und 15:45 | `tipps_live.SLOTS` | Live-Dienst | ✅ |
+| Chart mit Kaufzone, Einstieg, Stop, Ziel, Verkaufszone, Kursmarken | `tipChart()`, `kursmarken()` | `LV.tipps.verlauf` (12 Monate Schlusskurse) | ✅ |
+| Szenario-Rechnung 20.000 Verläufe + Rückblick + Entscheidung + besseres Stop/Ziel-Verhältnis | `szenarien()`, `mcPanel()` (im Browser) | `verlauf` | ⚠️ Annahmen werden genannt; eine Ergebnis-Spannweite der Wahrscheinlichkeiten selbst (Unsicherheit der Schätzung) fehlt noch → Ergänzung laut Prompt |
+| Wischen: Like, Super-Like, Raus; Likes des anderen sichtbar | `openSwipe()`, Votes über ntfy → `tipps_live` | `LV.tipps` | ✅ Raus wirkt sofort und für beide |
+| Hebel-Rechner | Unterseite `ideen:rechner`, `renderCalc()` | – | ✅ nur aus dem Tipp heraus erreichbar |
+| Regel-Scanner, Top 50 | `renderTrading()` | `picks.json`, `signale.json`, `regime.json` | ✅ |
+| Bilanz der letzten 7 Tage | `gen_desk.scorecard()` | `out/desk_history.json` | ⚠️ nur 7 Tage, nur Morgen-Tipps; Zwischen-Updates fehlen in der Historie |
+
+### Märkte – Reiter „welt“ mit Unterseiten Heute, Aktien, Konjunktur, Themen
+
+| Funktion | Technik | Daten | Status |
+|---|---|---|---|
+| Tageslage, Das Wichtigste (mit Vorjahr zum Aufklappen) | `renderHeute()` | `TX` (KI, gen_texts) | ✅ |
+| Börsen weltweit, Marktkarte, Nachrichten | `renderHeute()` | `DK.board`, `I.entities`, `I.marktnews` | ✅ |
+| Big Player, Geheimtipps mit Profil, Prognose, Experten, Vorjahr | `renderMaerkte()`, `openEntity()` | `info.json` (build_info: yfinance, SEC) | ✅ Vorjahr nur in den Profilen |
+| Vergleich mehrerer Werte | `renderVergleich()` | `info.json` | ✅ |
+| Konjunktur: Zinsen, Inflation, Zinskurve, S&P-Chart, VIX-Chart, Regime-Check | `renderWelt()`, `drawCharts()` | FRED, Yahoo | ✅ Vorjahreswerte bei den Konjunkturzahlen |
+| Krisen & Konflikte | `w-list` | `TX.themen` (KI) | ✅ |
+| „Zahlen des Tages“, „Größte Bewegungen“ | per CSS ausgeblendet (`.gone`) | – | ⚠️ beim Aufräumen am 22.12. versteckt, Code noch da |
+
+### Sonstiges
+
+| Funktion | Technik | Status |
+|---|---|---|
+| Chat Simon ↔ Max, Ende-zu-Ende verschlüsselt | AES-GCM, Schlüssel per PBKDF2 aus dem gemeinsamen Chat-Code (nur `localStorage`); Transport über ntfy, Archiv `chat.json` verschlüsselt | ✅ |
+| Chat-Push (auch nachts), Text verschlüsselt bis zum Handy | `chat_live.py`, Service Worker entschlüsselt | ✅ |
+| Tipps/Meldungen im Chat teilen | `openChat({k, id})` | ✅ |
+| Profile mit Bild und Spruch | verschlüsselt über den Chat | ✅ |
+| Widget (Scriptable) Home- und Sperrbildschirm | `widget/cockpit-widget.js`, liest `live.json` | ⚠️ nur in einer Nachbildung getestet, nicht auf dem iPhone |
+| Kurse alle 3 Min. automatisch, Antippen der Kurszeile lädt sofort neu | `refreshAll()`, `#stamp` | ✅ |
+| Hilfe | `openHelp()` | ✅ |
+
+## Abgleich mit der Liste im Master-Prompt
+
+Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisierungen:
+
+1. **„SEC- und Unternehmensquellen jede Minute“:** Das gilt für SEC und PR Newswire. **Übernahmen aus Schlagzeilen** laufen weiter im 5-Minuten-Takt.
+2. **„Börsenstimmung“:** Der Wert ist eine **KI-Schätzung** aus dem Morgen-Build und wird tagsüber nicht neu berechnet.
+3. **„Bilanz der letzten 7 Tage“:**
+   - Grundlage sind nur die Morgen-Tipps aus `desk_history.json`, ab 03.12.2026, 134 Einträge.
+   - Gespeichert sind nur Datum, Kurs, Kurs-Datum, Name, Richtung, Stop, Ticker und Ziel. Uhrzeit, Analyse und Verkaufszone fehlen.
+   - Die Zwischen-Updates (09:15/15:45) sind nicht in der Historie. Der Branch `live` wird jedes Mal überschrieben und hat keine Versionsgeschichte.
+4. **„Hebel-Rechner“:** Er ist seit dem 22.12. nur aus dem Tipp heraus erreichbar, nicht mehr als eigener Reiter.
+5. **„Dunkelmodus“:** Die App hat **nur** einen Dunkelmodus. Einen Hellmodus gibt es noch nicht.
+6. **Tests:**
+   - Die automatischen Tests (jsdom: 31 Prüfungen; WebKit-Bildschirmfotos) liegen bisher **nicht im Repository**, sondern nur im Arbeitsordner. Sie gingen am 22.12. schon einmal teilweise verloren.
+   - Im Repository gibt es keine Tests.
+
+## Tests (aktueller Stand)
+
+- **jsdom:** `audit2.js` prüft 31 Punkte (alle Reiter, Fenster, Filter, alte Links, Szenario-Rechenzeit). Alle Netzwerkzugriffe sind nachgebildet; es wird nichts gesendet.
+- **WebKit:** `snap.swift` macht Bildschirmfotos in 390 px Breite (iPhone) und prüft auf Überlauf. POST-Anfragen und Selbst-Update sind gesperrt.
+- **Backend:** Einzeltests von Hand (SEC, Form 4, 13F, Reddit, KI-Antwort) mit `COCKPIT_KI_LOKAL=1`.
