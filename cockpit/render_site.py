@@ -47,7 +47,7 @@ with open(os.path.join(SITE, "version.json"), "w", encoding="utf-8") as f:
     json.dump({"built": built}, f)
 
 manifest = {
-    "name": "Markt-Cockpit: Long & Short", "short_name": "Cockpit", "lang": "de",
+    "name": "Kursfalke", "short_name": "Kursfalke", "lang": "de",
     "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
     "background_color": "#f6f3ee", "theme_color": "#f6f3ee",
     "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
@@ -59,7 +59,7 @@ with open(os.path.join(SITE, "manifest.webmanifest"), "w", encoding="utf-8") as 
 for v in data["profil"].get("namen", []):  # eigener App-Start je Person (Link ...?p=simon / ?p=max)
     k = v.lower()
     with open(os.path.join(SITE, f"manifest-{k}.webmanifest"), "w", encoding="utf-8") as f:
-        json.dump(dict(manifest, name=f"Markt-Cockpit · {v}", short_name=f"Cockpit {v}", start_url=f"./?p={k}", id=f"./?p={k}"), f, ensure_ascii=False, indent=1)
+        json.dump(dict(manifest, name=f"Kursfalke · {v}", short_name="Kursfalke", start_url=f"./?p={k}", id=f"./?p={k}"), f, ensure_ascii=False, indent=1)
 
 # Service Worker: immer zuerst Netz (frische Daten), offline die letzte Version
 sw = f"""const C = "cockpit-{now:%Y%m%d%H%M}";
@@ -90,9 +90,9 @@ async function chatText(ch) {{
 }}
 self.addEventListener("push", (e) => {{
   let d = {{}};
-  try {{ d = e.data ? e.data.json() : {{}}; }} catch (err) {{ d = {{ title: "Markt-Cockpit", body: e.data ? e.data.text() : "" }}; }}
+  try {{ d = e.data ? e.data.json() : {{}}; }} catch (err) {{ d = {{ title: "Kursfalke", body: e.data ? e.data.text() : "" }}; }}
   e.waitUntil((d.chat ? chatText(d.chat) : Promise.resolve(null)).then((txt) =>
-    self.registration.showNotification(d.title || "Markt-Cockpit", {{ body: (txt || d.body || "").slice(0, 300), icon: "icon-192.png", badge: "icon-192.png", data: {{ url: d.url || "./" }}, tag: d.tag }})));
+    self.registration.showNotification(d.title || "Kursfalke", {{ body: (txt || d.body || "").slice(0, 300), icon: "icon-192.png", badge: "icon-192.png", data: {{ url: d.url || "./" }}, tag: d.tag }})));
 }});
 self.addEventListener("notificationclick", (e) => {{
   e.notification.close();

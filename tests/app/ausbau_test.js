@@ -103,12 +103,26 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Suche findet Funktionen", () => /Funktionen/.test(T("#sheet")) && /Kalender/.test(T("#sheet")));
   await close();
   // Datenstatus + Darstellung
-  await tab("start"); btn($("#start"), "Datenstatus").click(); await wait(120);
+  await tab("start"); $("#avatar").click(); await wait(150); [...$$("#sheet .row")].find((x) => /Datenstatus/.test(x.textContent)).click(); await wait(150);
   await check("Datenstatus", () => $$("#sheet .ds-st").length >= 10 && $$("#sheet .row").map((r) => r.querySelector(".ds-st").textContent + " " + r.querySelector(".t1").textContent).slice(0, 4).join(" | "));
   await close();
   await check("Hell/Dunkel folgt dem Handy (kein Umschalter, keine feste Wahl)", () => !d.documentElement.hasAttribute("data-theme") && !btn($("#start"), "Darstellung") && d.querySelectorAll('meta[name="theme-color"][media]').length === 2 && "automatisch");
   // Privat: Depot liegt nur unter dem eigenen Personen-Schlüssel, nie im Klartext im Netz
   await check("Privat: Depot nur unter ck.depot.simon, nichts für Max", () => w.localStorage.getItem("ck.depot.simon") && w.localStorage.getItem("ck.depot.max") === null && posts.every((p) => !/120[.,]5|"n":10/.test(p || "")) && "getrennt, kein Klartext gesendet");
+  // Nach unten ziehen = aktualisieren (nur Live-Daten, keine KI)
+  await tab("start"); w.scrollTo = () => {}; Object.defineProperty(w, "scrollY", { value: 0, configurable: true });
+  const abrufe = []; const f0 = w.fetch; w.fetch = (u, o) => { abrufe.push(String(u)); return f0(u, o); };
+  const tev = (typ, y) => { const e = new w.Event(typ); Object.defineProperty(e, "touches", { value: y == null ? [] : [{ clientY: y }] }); w.dispatchEvent(e); };
+  const pz0 = posts.length;
+  tev("touchstart", 100); tev("touchmove", 140);
+  await check("Runterziehen: Hinweis erscheint", () => /Zum Aktualisieren ziehen/.test(T(".pull")) && T(".pull"));
+  tev("touchmove", 200);
+  await check("Runterziehen: ab genug Weg „Loslassen“", () => $(".pull").classList.contains("bereit") && T(".pull"));
+  tev("touchend"); await wait(600);
+  await check("Runterziehen: lädt nur Live-Daten, sendet nichts", () => abrufe.some((u) => /live\.json/.test(u)) && abrufe.every((u) => !/anthropic|claude/i.test(u)) && posts.length === pz0 && "abgerufen: " + [...new Set(abrufe.map((u) => u.split("?")[0].split("/").pop()))].join(", "));
+  tev("touchstart", 100); tev("touchmove", 120); tev("touchend"); const n1 = abrufe.length; await wait(200);
+  await check("Kurzes Ziehen löst nichts aus", () => abrufe.length === n1 && "kein Abruf");
+  w.fetch = f0;
   res.forEach((r) => console.log(r.join(" | "))); console.log("Fehler:", errs.length ? errs : "keine", "| an den Nachbau gesendet:", posts.length, "(nichts ins Netz)");
   process.exit(0);
 })();

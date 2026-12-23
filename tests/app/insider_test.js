@@ -32,7 +32,7 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
 (async () => {
   const w = make("simon"), d = w.document; await wait(2500);
   const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], T = (s) => ($(s) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
-  console.log("Radar Insider:", $$("#start .ins .brow").length, T("#start .ins").slice(0, 120));
+  console.log("Radar Insider (absichtlich nicht mehr auf dem Radar, jetzt unter Signale):", $$("#start .ins .brow").length);
   $('#tabbar [data-tab="meldungen"]').click(); await wait(80);
   console.log("Chips:", $$("#meld .chips .fchip").map((x) => x.textContent).join(","));
   $$("#meld .chips .fchip").find((x) => /Insider/.test(x.textContent)).click(); await wait(80);

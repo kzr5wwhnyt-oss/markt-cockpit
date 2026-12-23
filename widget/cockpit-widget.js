@@ -1,4 +1,4 @@
-// Markt-Cockpit · Widget für Scriptable (iPhone)
+// Kursfalke (früher Markt-Cockpit) · Widget für Scriptable (iPhone)
 // Wird vom kurzen Lade-Skript jedes Mal frisch geladen – Änderungen kommen automatisch.
 // param: "simon" oder "max" (Widget-Parameter) – nur dafür, welche App-Ansicht sich beim Antippen öffnet.
 const LIVE = "https://raw.githubusercontent.com/kzr5wwhnyt-oss/markt-cockpit/live/live.json";
@@ -86,7 +86,7 @@ if (fam === "accessoryCircular") {
   w.addSpacer(3); mono(w, (fehler ? "offline · " : "") + zeit, 8, C.muted);
 } else if (fam === "medium") {
   w = new ListWidget(); hintergrund(w); w.setPadding(12, 14, 12, 14);
-  kopf(w, "Markt-Cockpit"); w.addSpacer(8);
+  kopf(w, "Kursfalke"); w.addSpacer(8);
   const row = w.addStack(); row.topAlignContent();
   const li = row.addStack(); li.layoutVertically(); li.size = new Size(104, 0);
   IDX.forEach(([id, n]) => { idxRow(li, id, n, 11); li.addSpacer(4); });
@@ -96,7 +96,7 @@ if (fam === "accessoryCircular") {
   if (!signale.length) text(re, "Gerade ruhig – der Radar prüft jede Minute.", 11, C.muted, false, 3);
 } else {
   w = new ListWidget(); hintergrund(w); w.setPadding(14, 15, 14, 15);
-  kopf(w, "Markt-Cockpit"); w.addSpacer(10);
+  kopf(w, "Kursfalke"); w.addSpacer(10);
   const g = w.addStack();
   IDX.forEach(([id, n], i) => { if (i) g.addSpacer(); const q = Q[id]; const c = g.addStack(); c.layoutVertically();
     text(c, n, 10, C.muted, false, 1); mono(c, q ? pct(q[1], 1) : "–", 13, q ? col(q[1]) : C.muted, true); });

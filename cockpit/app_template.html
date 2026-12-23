@@ -9,18 +9,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Cockpit">
+<meta name="apple-mobile-web-app-title" content="Kursfalke">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://api.coinbase.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="Markt-Cockpit: tägliche Trade-Ideen, Aktien, Weltlage und Vorjahresvergleich – automatisch aktualisiert.">
+<meta name="description" content="Kursfalke: tägliche Trade-Ideen, Aktien, Weltlage und Vorjahresvergleich – automatisch aktualisiert.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Markt-Cockpit</title>
+<title>Kursfalke</title>
 <style>
 @font-face { font-family: "Archivo"; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 @font-face { font-family: "Grotesk"; src: url("fonts/grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
@@ -1017,6 +1017,16 @@ body { background-image: none; color: var(--fg); font-family: var(--sans); }
 .mini-btn { border: 1px solid var(--edge); background: none; color: var(--fg); border-radius: 8px; padding: 5px 8px; font: 600 .7rem var(--sans); cursor: pointer; white-space: nowrap; }
 button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; cursor: pointer; }
 .depot.leer .t1 { font-weight: 700; }
+.card.list button.row { width: 100%; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: none; }
+.card.list button.row .t1 { font-weight: 600; }
+.card.list button.row .chev { color: var(--accent); font-weight: 700; }
+.pull { position: fixed; left: 50%; top: calc(var(--safe-t) + 82px); z-index: 30; transform: translate(-50%, 0); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: var(--panel); border: 1px solid var(--edge);
+  color: var(--muted); font-size: .8rem; font-weight: 600; transition: opacity .2s; }
+.pull-pfeil { display: inline-block; transition: transform .2s; color: var(--ink); font-weight: 800; }
+.pull.bereit .pull-pfeil { transform: rotate(180deg); color: var(--accent); }
+.pull.laedt { opacity: 1 !important; }
+.pull.laedt .pull-pfeil { animation: spin 0.8s linear infinite; }
 .dp-h { width: 100%; gap: 10px; }
 .qt-vj { font: 500 .66rem var(--sans); color: var(--muted); }
 .duell-kopf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1838,7 +1848,7 @@ function applyPerson() {
   av.classList.toggle("pic", !!(pf && pf.bild)); av.style.backgroundImage = pf && pf.bild ? `url("${pf.bild}")` : "";
   av.setAttribute("aria-label", p ? `Begrüßung für ${p.name} – antippen zum Wechseln` : "Wer bist du?");
   const link = document.querySelector('link[rel="manifest"]'); if (p && link) link.href = `manifest-${p.key}.webmanifest`;
-  const tt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (p && tt) tt.content = `Cockpit ${p.vorname}`;
+  const tt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (p && tt) tt.content = "Kursfalke";
 }
 function openWho(first) {
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, first ? "Hallo! Wer bist du?" : "Für wen ist die App?"),
@@ -2281,6 +2291,29 @@ async function refreshAll(manual) {
   } finally { busy = false; btn.classList.remove("spin"); }
 }
 setInterval(() => { if (document.visibilityState === "visible") refreshAll(false); }, 3 * 60e3);
+/* Nach unten ziehen = aktualisieren. Lädt nur Live-Daten (Kurse, Signale, Tipp-Stände) – keine KI, kein Claude-Kontingent. */
+(() => {
+  const pz = h("div", { class: "pull", "aria-hidden": "true" }, h("span", { class: "pull-pfeil" }, "↓"), h("span", { class: "pull-txt" }, "Zum Aktualisieren ziehen"));
+  document.body.appendChild(pz);
+  const GRENZE = 72; let y0 = null, dy = 0;
+  const offen = () => $("#sheet").classList.contains("open");  // in Fenstern (auch Chat) nie aktualisieren
+  window.addEventListener("touchstart", (e) => { y0 = window.scrollY <= 0 && !offen() && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (window.scrollY > 0) { y0 = null; dy = 0; }
+    const z = Math.min(dy, GRENZE * 1.6);
+    pz.style.transform = `translate(-50%, ${Math.round(z * .55)}px)`; pz.style.opacity = String(Math.min(1, z / GRENZE));
+    pz.classList.toggle("bereit", dy >= GRENZE);
+    pz.querySelector(".pull-txt").textContent = dy >= GRENZE ? "Loslassen zum Aktualisieren" : "Zum Aktualisieren ziehen";
+  }, { passive: true });
+  window.addEventListener("touchend", () => {
+    const los = y0 != null && dy >= GRENZE; y0 = null; dy = 0;
+    if (!los) { pz.style.transform = ""; pz.style.opacity = "0"; return; }
+    haptic(); pz.classList.add("laedt"); pz.querySelector(".pull-txt").textContent = "Lädt …";
+    refreshAll(true).finally(() => { pz.classList.remove("laedt", "bereit"); pz.style.transform = ""; pz.style.opacity = "0"; });
+  }, { passive: true });
+})();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { markSeen(); clearNotes(null); if (state.tab === "meldungen") clearNotes(["#m=", "#meldungen"]); if (Date.now() - live.last > 60e3) refreshAll(false); setTimeout(maybeBriefing, 1200); pushAuffrischen(); } });
 
 /* ---------- START: alles Wichtige auf einen Blick ---------- */
@@ -2468,12 +2501,16 @@ async function profilAuffrischen() {  // eigenes Profil erneut schicken, falls e
   const da = [...CH.msgs.values()].some((m) => m.p === k && m.b && m.b.pf && m.b.pf.v === mine.v);
   if (!da) { store.set("pfsent", Date.now()); profilSenden(mine.bild, mine.cap).catch(() => {}); }
 }
+const appMenue = () => [h("div", { class: "eyebrow", style: "margin-top:10px" }, "App"),
+  h("div", { class: "card list" }, ...[["Widget fürs Handy", openWidget], ["So funktioniert die App", openHelp], ["Datenstatus", openDatenstatus]].map(([l, fn]) =>
+    h("button", { class: "row tap", onclick: fn }, h("div", { class: "grow t1" }, l), h("span", { class: "chev" }, "›"))))];
 function openProfile() {
   const k = (me() || {}).key, o = otherKey();
   if (!store.get("chatcode", "")) {
     openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Euer Profil"),
       h("p", {}, "Profilbild und Spruch werden verschlüsselt über euren Chat geteilt – nur ihr beide seht sie. Legt dafür zuerst euren gemeinsamen Chat-Code fest."),
       h("button", { class: "btn", onclick: () => openChat() }, "Chat-Code festlegen"),
+      ...appMenue(),
       h("button", { class: "btn ghost", onclick: () => openWho(false) }, "Person wechseln")]);
     return;
   }
@@ -2499,6 +2536,7 @@ function openProfile() {
           h("button", { class: "btn ghost", style: "width:auto;padding:10px 14px", onclick: () => { bild = null; setPrev(); } }, "Entfernen")))),
       cap, save,
       h("p", { class: "note" }, "Bild wird quadratisch zugeschnitten und klein gespeichert. Nur ihr beide könnt es sehen (verschlüsselt mit eurem Chat-Code).")),
+    ...appMenue(),
     h("button", { class: "btn ghost", onclick: () => openWho(false) }, "Person wechseln")]);
   setPrev();
 }
@@ -2644,9 +2682,9 @@ function pushCard() {
   const st = pushStatus();
   const txt = { on: ["Push-Meldungen sind an", "Übernahmen, große Kurssprünge und Tipps kommen sofort aufs Handy. Nachts (23–7 Uhr) ist Ruhe."],
     off: ["Push-Meldungen aufs Handy", "Einschalten, und du bekommst neue Meldungen sofort als Mitteilung – mit Erklärung und Tipp."],
-    denied: ["Mitteilungen sind blockiert", "Erlauben in den iPhone-Einstellungen → Mitteilungen → Cockpit."],
-    install: ["Push geht nur in der Home-Bildschirm-App", "Öffne das Cockpit über das Symbol auf deinem Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“) und schalte es dort ein."],
-    nope: ["Push wird hier nicht unterstützt", "Auf dem iPhone: Cockpit vom Home-Bildschirm öffnen (iOS 16.4 oder neuer)."] }[st];
+    denied: ["Mitteilungen sind blockiert", "Erlauben in den iPhone-Einstellungen → Mitteilungen → Kursfalke."],
+    install: ["Push geht nur in der Home-Bildschirm-App", "Öffne Kursfalke über das Symbol auf deinem Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“) und schalte es dort ein."],
+    nope: ["Push wird hier nicht unterstützt", "Auf dem iPhone: Kursfalke vom Home-Bildschirm öffnen (iOS 16.4 oder neuer)."] }[st];
   return h("div", { class: "card pushcard" }, h("div", { class: "grow" }, h("div", { class: "t1" }, ic(st === "on" ? "bell" : "bellOff", "l"), txt[0]), h("p", { class: "note", style: "margin-top:3px" }, txt[1])),
     st === "on" || st === "off" ? h("button", { class: "switch", role: "switch", "aria-checked": String(st === "on"), "aria-label": "Push-Meldungen", disabled: pushBusy ? "" : null,
       onclick: () => (st === "on" ? pushAus() : pushAn()) }) : null);
@@ -3073,14 +3111,7 @@ function renderStart() {
     DK && DK.datum !== BERLIN().date ? h("div", { class: "stale" }, `Tipps vom ${dS(DK.datum)} – die neuen kommen mit dem nächsten Morgen-Update.`) : null,
     tips.length ? h("div", { class: "carousel" }, ...tips.map(tipMini)) : h("div", { class: "card empty" }, "Die Tipps erscheinen mit dem nächsten Morgen-Update."),
     tips.length ? rateBtn() : null,
-    LV && LV.buzz ? sech("Reddit-Radar", "Mehr ›", () => { state.mf = "buzz"; showTab("meldungen"); renderMeldungen(); }) : null,
-    buzzList(4),
-    LV && LV.insider && (LV.insider.liste || []).length ? sech("Insider kaufen", "Mehr ›", () => { state.mf = "insider"; showTab("meldungen"); renderMeldungen(); }) : null,
-    insiderList(3),
-    TX.tageslage ? sech("Lage in 30 Sekunden", "Märkte ›", () => { showTab("welt"); goPane("welt", "heute"); }) : null,
-    TX.tageslage ? h("button", { class: "card lage", onclick: (ev) => ev.currentTarget.classList.toggle("open") }, h("p", {}, TX.tageslage), h("span", { class: "more" }, "weiterlesen")) : null,
-    h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openWidget }, "Widget fürs Handy"), h("button", { class: "helplink", onclick: openHelp }, "So funktioniert die App")),
-    h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openDatenstatus }, "Datenstatus")),
+    // Reddit-Radar und Insider-Käufe: unter Signale · Lage in 30 Sekunden: Märkte → Heute · Widget, Hilfe, Datenstatus: Profil-Menü oben rechts
   ].filter(Boolean));
   tickClocks();
 }
@@ -3475,9 +3506,9 @@ const KART = { zinsen: "Zinsen", inflation: "Inflation", arbeit: "Arbeitsmarkt",
 const KGRUPPE = { daten: ["zinsen", "inflation", "arbeit", "konjunktur"], zahlen: ["zahlen"], dividende: ["dividende"], boerse: ["feiertag", "verfall", "split"] };
 const KALLE = { daten: null, laedt: null };
 function kalAlle() {  // Quartalszahlen aller US-Aktien – erst bei Bedarf laden
-  if (KALLE.daten || KALLE.laedt) return KALLE.laedt || Promise.resolve(KALLE.daten);
-  KALLE.laedt = fetch("kalender_alle.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).then((d) => { KALLE.daten = d; KALLE.laedt = null; return d; })
-    .catch(() => { KALLE.laedt = null; return null; });
+  if (KALLE.daten || KALLE.laedt || KALLE.fehlt) return KALLE.laedt || Promise.resolve(KALLE.daten);
+  KALLE.laedt = fetch("kalender_alle.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).then((d) => { KALLE.daten = d; KALLE.fehlt = !d; KALLE.laedt = null; return d; })
+    .catch(() => { KALLE.laedt = null; KALLE.fehlt = true; return null; });
   return KALLE.laedt;
 }
 const kalZeile = (r) => ({ datum: r[2], zeit: "", art: "zahlen", s: r[0], titel: r[1] + ": Quartalszahlen",
@@ -3512,7 +3543,7 @@ function renderKalender() {
       h("div", { class: "row" + (t.s && ENT[t.s] ? " tap" : ""), onclick: t.s && ENT[t.s] ? () => openEntity(ENT[t.s]) : null },
         t.zeit ? h("span", { class: "kal-z num" }, t.zeit) : null, h("div", { class: "grow" }, h("div", { class: "t1" }, t.titel), t.info ? h("div", { class: "t2" }, t.info) : null)))),
       xs.length > 60 ? h("p", { class: "note" }, `+ ${xs.length - 60} weitere – über die Suche finden`) : null))
-      : [h("div", { class: "card empty" }, q ? (KALLE.daten ? "Kein Termin in den nächsten 90 Tagen gefunden." : "Lädt …") : "Keine Termine für diese Auswahl.")]),
+      : [h("div", { class: "card empty" }, q ? (KALLE.daten ? "Kein Termin in den nächsten 90 Tagen gefunden." : KALLE.fehlt ? "Die Suche über alle US-Aktien kommt mit dem nächsten Morgen-Update." : "Lädt …") : "Keine Termine für diese Auswahl.")]),
     (K.fehlt || []).length ? h("p", { class: "note" }, "Nicht verfügbar: " + K.fehlt.join(" · ")) : null,
     h("div", { class: "src" }, `Zeiten deutsche Zeit · Firmentermine laut Yahoo Finance, können sich verschieben · Quartalszahlen aller US-gelisteten Aktien (auch SAP, ASML & Co.) · Stand ${bZeit(K.stand)}`));
   if (!KALLE.daten && ((mein.size && f0 === "mich") || gross)) kalAlle().then((d) => d && renderKalender());
@@ -3846,7 +3877,7 @@ function fondsView() {
 }
 
 /* ---------- Widget für den Home-Bildschirm (über die App „Scriptable“) ---------- */
-const WIDGET_CODE = `// Markt-Cockpit Widget – lädt sich jedes Mal selbst aktuell
+const WIDGET_CODE = `// Kursfalke Widget (früher Markt-Cockpit) – lädt sich jedes Mal selbst aktuell
 const U = "https://kzr5wwhnyt-oss.github.io/markt-cockpit/widget/cockpit-widget.js";
 const fm = FileManager.local(), f = fm.joinPath(fm.documentsDirectory(), "markt-cockpit-widget.js");
 let code = null;
@@ -3861,10 +3892,10 @@ function openWidget() {
     h("p", { class: "note" }, "Kurse, die wichtigsten Signale und eure Tipps direkt auf dem Home- oder Sperrbildschirm. Web-Apps dürfen auf dem iPhone keine eigenen Widgets anbieten – deshalb läuft es über die kostenlose App „Scriptable“. Einmal einrichten, danach aktualisiert es sich selbst."),
     schritt(1, "Scriptable laden (kostenlos)", h("a", { class: "btn ghost", href: "https://apps.apple.com/de/app/scriptable/id1405459188", target: "_blank", rel: "noopener noreferrer", style: "margin-top:8px;text-decoration:none;text-align:center" }, "Zum App Store ›")),
     schritt(2, "Code kopieren", h("button", { class: "btn", style: "margin-top:8px", onclick: copy }, "Widget-Code kopieren")),
-    schritt(3, "In Scriptable einfügen", h("p", { class: "note" }, "Scriptable öffnen → oben rechts „+“ → Code einfügen → oben auf den Titel tippen und „Markt-Cockpit“ nennen → „Fertig“.")),
-    schritt(4, "Widget auf den Home-Bildschirm", h("p", { class: "note" }, "Home-Bildschirm lange drücken → „Bearbeiten“ → „Widget hinzufügen“ → Scriptable → Größe wählen (klein, mittel oder groß) → Widget antippen → bei „Script“ „Markt-Cockpit“ wählen, bei „Parameter“ ", h("b", { class: "mono" }, wer), " eintragen.")),
+    schritt(3, "In Scriptable einfügen", h("p", { class: "note" }, "Scriptable öffnen → oben rechts „+“ → Code einfügen → oben auf den Titel tippen und „Kursfalke“ nennen → „Fertig“.")),
+    schritt(4, "Widget auf den Home-Bildschirm", h("p", { class: "note" }, "Home-Bildschirm lange drücken → „Bearbeiten“ → „Widget hinzufügen“ → Scriptable → Größe wählen (klein, mittel oder groß) → Widget antippen → bei „Script“ „Kursfalke“ wählen, bei „Parameter“ ", h("b", { class: "mono" }, wer), " eintragen.")),
     schritt(5, "Optional: Sperrbildschirm", h("p", { class: "note" }, "Sperrbildschirm lange drücken → „Anpassen“ → Sperrbildschirm → Widgets → Scriptable → gleich einstellen. Zeigt S&P, DAX und das wichtigste Signal.")),
-    h("p", { class: "note" }, "Wie oft das Widget neu lädt, entscheidet das iPhone (meist alle 15–30 Minuten). Antippen öffnet das Cockpit, ein Signal antippen öffnet genau diese Meldung."),
+    h("p", { class: "note" }, "Wie oft das Widget neu lädt, entscheidet das iPhone (meist alle 15–30 Minuten). Antippen öffnet Kursfalke, ein Signal antippen öffnet genau diese Meldung."),
     h("details", { class: "card" }, h("summary", {}, "Code ansehen"), h("pre", { class: "wcode" }, WIDGET_CODE))]);
 }
 
@@ -3932,11 +3963,11 @@ function openAngstGier() {
 }
 
 /* ---------- HILFE ---------- */
-const HELP = [["radar", "Radar", "Der Startbildschirm: Marktpuls, die drei wichtigsten Signale mit erwarteter Marktreaktion, eure Tipps als Karten und was auf Reddit gerade heiß läuft."],
+const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wichtigsten Signale mit erwarteter Marktreaktion, der Markt auf einen Blick und eure Tipps des Tages."],
   ["bell", "Signale", "Eilmeldungen direkt aus den Quellen: Pflichtmitteilungen bei der US-Börsenaufsicht SEC (Übernahmen, Großaktionäre, Quartalszahlen, Chefwechsel), Pressemitteilungen und plötzliche Reddit-Anstürme – jede Minute geprüft, oft bevor die Medien berichten. Dazu große Kurssprünge. Jede Meldung zeigt, wie der Markt vermutlich reagiert und was bisher passiert ist."],
   ["flame", "Tipps", "Die Trade-Ideen des Tages. Im Chart: Kaufzone, Einstieg, Stop (Notbremse), Ziel und wichtige Kursmarken. Die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch und sagt, was ich machen würde. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
   ["gem", "Insider & Investoren", "Unter Signale: Käufe von Vorständen und Aufsichtsräten mit eigenem Geld (SEC Form 4, meist 1–2 Tage nach dem Kauf) und die Quartalsdepots von Berkshire, Ackman, Druckenmiller, Tepper, ARK & Co. (SEC 13F) mit allen Käufen und Verkäufen."],
-  ["chart", "Widget", "Kurse und Signale auf dem Home- und Sperrbildschirm – unten auf dem Radar „Widget fürs Handy“."],
+  ["chart", "Widget", "Kurse und Signale auf dem Home- und Sperrbildschirm – im Profil-Menü oben rechts unter „Widget fürs Handy“."],
   ["globe", "Märkte", "Heute: Lage, Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: Krisen und Konflikte."],
   ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
   ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],
@@ -3946,12 +3977,13 @@ const HELP = [["radar", "Radar", "Der Startbildschirm: Marktpuls, die drei wicht
   ["radar", "Marktwetter & Warnstufen", "Die Karte zeigt, wo heute Kursdruck nach oben (H) oder unten (T) herrscht. Signale tragen eine Stufe: Information, Beobachten, Warnung, Kritisch."],
   ["flame", "Archiv, Bilanz, Duell, Risiko, Ideen", "Unter Tipps: alle Tipps unveränderlich mit Uhrzeit, die Langzeit-Bilanz mit Kosten, das Spielgeld-Duell Simon gegen Max mit echten Kursen, der Risiko-Rechner und alle Ideen an einem Ort."],
   ["globe", "Kalender & Suche", "Unter Märkte → Kalender: Zinsentscheide, Inflation, Quartalszahlen, Dividenden. Die Lupe oben durchsucht alles."],
-  ["refresh", "Datenstatus & Darstellung", "Unten auf dem Radar: wie aktuell jede Quelle ist. Hell oder Dunkel folgt automatisch deinem Handy."]];
+  ["refresh", "Datenstatus & Darstellung", "Im Profil-Menü oben rechts: wie aktuell jede Quelle ist. Hell oder Dunkel folgt automatisch deinem Handy."]];
 function openHelp() {
   store.set("help", 1);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "So funktioniert die App"),
     h("div", { class: "card list" }, ...HELP.map(([i, t, d]) => h("div", { class: "row" }, h("div", { class: "badge helpic" }, ic(i)),
       h("div", { class: "grow" }, h("div", { class: "t1" }, t), h("div", { style: "font-size:.88rem;color:var(--muted)" }, d))))),
+    h("p", { class: "note" }, "Logo: Wanderfalke, gezeichnet nach einem Foto von Sumeet Moghe (Wikimedia Commons, CC BY-SA 4.0)."),
     h("p", { class: "note" }, "Grün = steigt, Rot = fällt – nur bei Kursen. Tintenblau und Orange zeigen Stufen und Hinweise. Antippen öffnet mehr, nach unten wischen schließt."),
     h("button", { class: "btn", onclick: closeSheet }, "Alles klar – los geht's")]);
 }

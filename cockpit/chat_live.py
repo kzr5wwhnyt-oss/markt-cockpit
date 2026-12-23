@@ -52,7 +52,7 @@ def zyklus(chat, state, push_senden=None):
             andere = {"max"} if p == "simon" else {"simon"}
             # Bis zu 3 Nachrichten einzeln, mit verschlüsseltem Text – das Handy entschlüsselt ihn selbst (Chat-Code)
             for m in msgs[-3:]:
-                pl = {"title": f"💬 {name}", "body": "Neue Nachricht im Cockpit-Chat", "url": "#chat"}
+                pl = {"title": f"💬 {name}", "body": "Neue Nachricht im Kursfalke-Chat", "url": "#chat"}
                 if len(m["c"]) <= 2800:
                     pl["chat"] = m
                 push_senden(pl, andere, True)
