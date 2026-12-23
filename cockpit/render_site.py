@@ -38,6 +38,9 @@ desk = data.get("desk") or {}
 tick.update(b["ticker"] for b in desk.get("board", []))
 tick.update(x["ticker"] for x in desk.get("tipps", []) + desk.get("geheimtipps", []) + list((desk.get("persoenlich") or {}).values()))
 tick.update(x["ticker"] for x in data["signale"] + data["picks"])
+if os.path.exists(os.path.join(HERE, "out", "kalender_alle.json")):  # Quartalszahlen aller US-Aktien – lädt die App erst bei Bedarf
+    import shutil
+    shutil.copyfile(os.path.join(HERE, "out", "kalender_alle.json"), os.path.join(SITE, "kalender_alle.json"))
 with open(os.path.join(SITE, "tickers.json"), "w", encoding="utf-8") as f:
     json.dump(sorted(tick), f)
 with open(os.path.join(SITE, "version.json"), "w", encoding="utf-8") as f:

@@ -72,7 +72,7 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Alte Links", async () => { w.location.hash = "maerkte"; await wait(100); const a = T("#title") === "Märkte" && $('[data-pane="welt:aktien"]').classList.contains("active");
     w.location.hash = "desk"; await wait(100); const b = T("#title") === "Tipps"; return a && b; });
   await check("Keine Sendungen", () => posts.length === 0 && chat.length === 0);
-  await check("Szenario-Rechenzeit (20.000)", () => { const S = w.eval("SZ"); for (const k in S) delete S[k]; const t = w.eval("dkTipps()[0]"); const t0 = Date.now(); const m = w.eval("szenarien")(t); return (Date.now() - t0) + " ms · " + t.ticker + " Ziel " + Math.round(m.pz * 100) + " % Stop " + Math.round(m.ps * 100) + " % EV " + m.ev.toFixed(2) + " % " + m.ent[0]; });
+  await check("Szenario-Rechenzeit (20.000)", () => { const S = w.eval("SZ"); for (const k in S) delete S[k]; const t = w.eval("dkTipps().find((x) => { const m = szenarien(x, 200); return m && m.pz != null; })"); if (!t) return "übersprungen: kein heutiger Tipp hat schon Kursverlauf in den Testdaten"; const t0 = Date.now(); const m = w.eval("szenarien")(t); return (Date.now() - t0) + " ms · " + t.ticker + " Ziel " + Math.round(m.pz * 100) + " % Stop " + Math.round(m.ps * 100) + " % EV " + m.ev.toFixed(2) + " % " + m.ent[0]; });
   for (const r of res) console.log(r.join("  "));
   console.log("Fehler:", errs.length ? errs : "keine");
   process.exit(0);

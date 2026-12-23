@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1322">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1322" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e8edf3" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cockpit">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://api.coinbase.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
@@ -3079,7 +3080,7 @@ function renderStart() {
     TX.tageslage ? sech("Lage in 30 Sekunden", "Märkte ›", () => { showTab("welt"); goPane("welt", "heute"); }) : null,
     TX.tageslage ? h("button", { class: "card lage", onclick: (ev) => ev.currentTarget.classList.toggle("open") }, h("p", {}, TX.tageslage), h("span", { class: "more" }, "weiterlesen")) : null,
     h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openWidget }, "Widget fürs Handy"), h("button", { class: "helplink", onclick: openHelp }, "So funktioniert die App")),
-    h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openDatenstatus }, "Datenstatus"), themeKnopf()),
+    h("div", { class: "helplinks" }, h("button", { class: "helplink", onclick: openDatenstatus }, "Datenstatus")),
   ].filter(Boolean));
   tickClocks();
 }
@@ -3469,23 +3470,52 @@ function renderBilanz() {
 }
 
 /* ---------- Kalender ---------- */
-const KART = { zinsen: "Zinsen", inflation: "Inflation", zahlen: "Quartalszahlen", dividende: "Dividenden" };
+const KART = { zinsen: "Zinsen", inflation: "Inflation", arbeit: "Arbeitsmarkt", konjunktur: "Konjunktur", zahlen: "Quartalszahlen", dividende: "Dividende",
+  split: "Aktiensplit", verfall: "Optionsverfall", feiertag: "Börse geschlossen" };
+const KGRUPPE = { daten: ["zinsen", "inflation", "arbeit", "konjunktur"], zahlen: ["zahlen"], dividende: ["dividende"], boerse: ["feiertag", "verfall", "split"] };
+const KALLE = { daten: null, laedt: null };
+function kalAlle() {  // Quartalszahlen aller US-Aktien – erst bei Bedarf laden
+  if (KALLE.daten || KALLE.laedt) return KALLE.laedt || Promise.resolve(KALLE.daten);
+  KALLE.laedt = fetch("kalender_alle.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).then((d) => { KALLE.daten = d; KALLE.laedt = null; return d; })
+    .catch(() => { KALLE.laedt = null; return null; });
+  return KALLE.laedt;
+}
+const kalZeile = (r) => ({ datum: r[2], zeit: "", art: "zahlen", s: r[0], titel: r[1] + ": Quartalszahlen",
+  info: [r[3], r[4] ? "Börsenwert " + nf(0).format(r[4]) + " Mrd. $" : "", r[5] != null ? "Erwartung " + nf(2).format(r[5]) + " $ je Aktie" : ""].filter(Boolean).join(" · "), quelle: "Yahoo Finance" });
 function renderKalender() {
   const el = $("#kalender"); if (!el) return;
-  const K = DATA.kalender, f0 = state.kalF || "";
+  const K = DATA.kalender, f0 = state.kalF ?? "mich", q = (state.kalQ || "").trim().toLowerCase();
   if (!K) { fill(el, h("div", { class: "card empty" }, "Der Kalender erscheint mit dem nächsten Morgen-Update.")); return; }
   const mein = new Set([...DEPOT.get().pos.map((x) => x.s), ...DEPOT.get().wl, ...allTips().map((t) => t.ticker)]);
-  const L = K.termine.filter((t) => t.datum >= BERLIN().date && (!f0 || (f0 === "mein" ? mein.has(t.s) : t.art === f0)));
+  const heute = BERLIN().date;
+  let L = K.termine.filter((t) => t.datum >= heute);
+  // eigene Werte, die nicht in der festen Liste stehen: aus dem Gesamtkalender ergänzen
+  const gross = f0 === "zahlen" || f0 === "";  // Quartalszahlen: zusätzlich alle großen Firmen ab 50 Mrd. $ Börsenwert
+  if (KALLE.daten && (f0 === "mich" || gross || q)) {
+    const da = new Set(L.filter((t) => t.art === "zahlen").map((t) => t.s + t.datum));
+    const zus = KALLE.daten.zeilen.filter((r) => r[2] >= heute && !da.has(r[0] + r[2]) && (q ? (r[0].toLowerCase().startsWith(q) || r[1].toLowerCase().includes(q)) : mein.has(r[0]) || (gross && (r[4] || 0) >= 50)));
+    L = L.concat(zus.slice(0, 300).map(kalZeile));
+  }
+  if (q) L = L.filter((t) => (t.s || "").toLowerCase().startsWith(q) || t.titel.toLowerCase().includes(q));
+  else if (f0 === "mich") L = L.filter((t) => mein.has(t.s) || KGRUPPE.daten.includes(t.art) || t.art === "feiertag" || (t.art === "verfall" && /Großer/.test(t.titel)));
+  else if (f0) L = L.filter((t) => KGRUPPE[f0].includes(t.art));
+  L.sort((a, b) => a.datum.localeCompare(b.datum) || (a.zeit || "99").localeCompare(b.zeit || "99") || a.titel.localeCompare(b.titel));
   const tage = new Map(); L.forEach((t) => { if (!tage.has(t.datum)) tage.set(t.datum, []); tage.get(t.datum).push(t); });
-  fill(el, 
-    h("div", { class: "chips" }, ...[["", "Alle"], ["zinsen", "Zinsen"], ["inflation", "Inflation"], ["zahlen", "Quartalszahlen"], ["dividende", "Dividenden"], ["mein", "Meine Werte & Tipps"]].map(([k, l]) =>
+  const such = h("input", { class: "inp ar-such", type: "search", value: state.kalQ || "", autocomplete: "off",
+    placeholder: `Aktie suchen – ${KALLE.daten ? nf(0).format(KALLE.daten.zeilen.length) + " Termine" : "alle US-Aktien"}` });
+  such.addEventListener("input", () => { state.kalQ = such.value; clearTimeout(state.kalT); state.kalT = setTimeout(() => { kalAlle().then(() => { renderKalender(); const n = $("#kalender .ar-such"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250); });
+  fill(el,
+    such,
+    q ? null : h("div", { class: "chips" }, ...[["mich", "Für mich"], ["", "Alle"], ["daten", "Zinsen & Daten"], ["zahlen", "Quartalszahlen"], ["dividende", "Dividenden"], ["boerse", "Börse"]].map(([k, l]) =>
       h("button", { class: "fchip", "aria-pressed": String(k === f0), onclick: () => { state.kalF = k; renderKalender(); } }, l))),
-    ...(L.length ? [...tage].slice(0, 40).map(([d, xs]) => h("div", {}, h("div", { class: "eyebrow ar-tag" }, dL(d)), h("div", { class: "card list" }, ...xs.map((t) =>
-      h("div", { class: "row" + (t.s ? " tap" : ""), onclick: t.s && ENT[t.s] ? () => openEntity(ENT[t.s]) : null },
-        h("span", { class: "kal-z num" }, t.zeit || ""), h("div", { class: "grow" }, h("div", { class: "t1" }, t.titel), h("div", { class: "t2" }, [KART[t.art], t.info, t.quelle].filter(Boolean).join(" · "))))))))
-      : [h("div", { class: "card empty" }, "Keine Termine für diese Auswahl.")]),
+    ...(L.length ? [...tage].slice(0, 40).map(([d, xs]) => h("div", {}, h("div", { class: "eyebrow ar-tag" }, dL(d)), h("div", { class: "card list" }, ...xs.slice(0, 60).map((t) =>
+      h("div", { class: "row" + (t.s && ENT[t.s] ? " tap" : ""), onclick: t.s && ENT[t.s] ? () => openEntity(ENT[t.s]) : null },
+        t.zeit ? h("span", { class: "kal-z num" }, t.zeit) : null, h("div", { class: "grow" }, h("div", { class: "t1" }, t.titel), t.info ? h("div", { class: "t2" }, t.info) : null)))),
+      xs.length > 60 ? h("p", { class: "note" }, `+ ${xs.length - 60} weitere – über die Suche finden`) : null))
+      : [h("div", { class: "card empty" }, q ? (KALLE.daten ? "Kein Termin in den nächsten 90 Tagen gefunden." : "Lädt …") : "Keine Termine für diese Auswahl.")]),
     (K.fehlt || []).length ? h("p", { class: "note" }, "Nicht verfügbar: " + K.fehlt.join(" · ")) : null,
-    h("div", { class: "src" }, `Zeiten deutsche Zeit · Firmen-Termine laut Yahoo Finance, können sich verschieben · Stand ${bZeit(K.stand)} · ${K.quellen}`));
+    h("div", { class: "src" }, `Zeiten deutsche Zeit · Firmentermine laut Yahoo Finance, können sich verschieben · Quartalszahlen aller US-gelisteten Aktien (auch SAP, ASML & Co.) · Stand ${bZeit(K.stand)}`));
+  if (!KALLE.daten && ((mein.size && f0 === "mich") || gross)) kalAlle().then((d) => d && renderKalender());
 }
 
 /* ---------- Globale Suche ---------- */
@@ -3581,14 +3611,10 @@ function renderZentrale() {
     h("div", { class: "src" }, "Quellen wie in den jeweiligen Bereichen · Reihenfolge: Tipps vor Signalen vor Insidern vor Reddit, Scanner und Investoren"));
 }
 
-/* ---------- Darstellung: Automatisch / Hell / Dunkel ---------- */
-const THEMES = [["auto", "Automatisch"], ["light", "Hell"], ["dark", "Dunkel"]];
-function themeSetzen(t) { if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); store.set("theme", t);
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0b1322"); }
-themeSetzen(store.get("theme", "auto"));
+/* ---------- Darstellung: folgt immer dem Hell-/Dunkelmodus des Handys ---------- */
+document.documentElement.removeAttribute("data-theme"); try { localStorage.removeItem("ck.theme"); } catch (e) {}
 setTimeout(() => { try { const D = DEPOT.get(); if (!me() || !(D.pos.length || D.wl.length || ALARME.get().length)) return;  // einmal am Tag erneut melden (falls der Live-Dienst neu startet)
   const z = store.get("pv.ok." + pKey(), ""); if (!z || Date.now() - new Date(z).getTime() > 864e5) privatSenden(); } catch (e) {} }, 8000);
-function themeKnopf() { const t = store.get("theme", "auto"); return h("button", { class: "helplink", onclick: () => { const i = THEMES.findIndex(([k]) => k === t); themeSetzen(THEMES[(i + 1) % 3][0]); safe(renderStart, "start"); } }, `Darstellung: ${THEMES.find(([k]) => k === t)[1]}`); }
 
 /* ---------- SIGNALE ---------- */
 const MFILTER = [["", "Alle"], ["deal", "Übernahmen"], ["insider", "Insider"], ["fonds", "Investoren"], ["buzz", "Reddit"], ["sec", "SEC"], ["sprung", "Kurssprünge"]];
@@ -3920,7 +3946,7 @@ const HELP = [["radar", "Radar", "Der Startbildschirm: Marktpuls, die drei wicht
   ["radar", "Marktwetter & Warnstufen", "Die Karte zeigt, wo heute Kursdruck nach oben (H) oder unten (T) herrscht. Signale tragen eine Stufe: Information, Beobachten, Warnung, Kritisch."],
   ["flame", "Archiv, Bilanz, Duell, Risiko, Ideen", "Unter Tipps: alle Tipps unveränderlich mit Uhrzeit, die Langzeit-Bilanz mit Kosten, das Spielgeld-Duell Simon gegen Max mit echten Kursen, der Risiko-Rechner und alle Ideen an einem Ort."],
   ["globe", "Kalender & Suche", "Unter Märkte → Kalender: Zinsentscheide, Inflation, Quartalszahlen, Dividenden. Die Lupe oben durchsucht alles."],
-  ["refresh", "Datenstatus & Darstellung", "Unten auf dem Radar: wie aktuell jede Quelle ist, und Hell/Dunkel/Automatisch."]];
+  ["refresh", "Datenstatus & Darstellung", "Unten auf dem Radar: wie aktuell jede Quelle ist. Hell oder Dunkel folgt automatisch deinem Handy."]];
 function openHelp() {
   store.set("help", 1);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "So funktioniert die App"),

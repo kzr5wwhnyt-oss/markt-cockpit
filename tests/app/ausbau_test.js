@@ -10,6 +10,7 @@ function make(person, extra = {}) {
   return new JSDOM(html, { runScripts: "dangerously", virtualConsole: vc, pretendToBeVisual: true, url: "https://x.org/?p=simon" + (extra.hash || ""),
     beforeParse(w) {
       w.fetch = async (u, o) => { u = String(u);
+        if (u.includes("kalender_alle.json")) { const f = require("path").join(require("path").dirname(process.argv[2]), "kalender_alle.json"); return require("fs").existsSync(f) ? { ok: true, json: async () => JSON.parse(require("fs").readFileSync(f, "utf8")) } : { ok: false, status: 404 }; }
         if (u.includes("version.json")) return { ok: true, json: async () => ({ built }) };
         if (u.includes("live.json")) return { ok: true, json: async () => JSON.parse(JSON.stringify(LV)) };
         if (u.includes("chat.json")) return { ok: false, status: 404 };
@@ -85,9 +86,16 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Tipp → Risiko vorbelegt", () => /Vorbelegt mit dem Tipp/.test(T("#risiko")) && T("#risiko .note"));
   // Kalender
   await tab("welt"); await pane("welt", "kalender");
-  await check("Kalender: Termine", () => $$("#kalender .row").length > 10 && $$("#kalender .ar-tag").length + " Tage");
-  [...$$("#kalender .fchip")].find((b) => b.textContent === "Zinsen").click(); await wait(80);
-  await check("Kalender: Filter Zinsen", () => $$("#kalender .row").length >= 1 && $$("#kalender .row").every((r) => /Zinsentscheid/.test(r.textContent)) && $$("#kalender .row").map((r) => r.querySelector(".t1").textContent + " " + r.querySelector(".kal-z").textContent).join(" | "));
+  await check("Kalender: Standard „Für mich“ (Zinsen, Daten, Börsentermine)", () => /Für mich/.test(T("#kalender .fchip[aria-pressed=true]")) && $$("#kalender .row").length > 3 && $$("#kalender .row").every((r) => /Zinsentscheid|USA:|geschlossen|Verfall|Quartalszahlen|Dividende/.test(r.textContent)) && $$("#kalender .row .t1").map((e) => e.textContent).slice(0, 4).join(" | "));
+  [...$$("#kalender .fchip")].find((b) => b.textContent === "Quartalszahlen").click(); await wait(600);
+  await check("Kalender: Quartalszahlen inkl. großer Firmen (bei Bedarf geladen)", () => $$("#kalender .row").length > 30 && /Börsenwert/.test(T("#kalender")) && /vor Börsenbeginn|nach Börsenschluss/.test(T("#kalender")) && $$("#kalender .row").length + " Zeilen");
+  [...$$("#kalender .fchip")].find((b) => b.textContent === "Zinsen & Daten").click(); await wait(80);
+  await check("Kalender: Filter Zinsen & Daten", () => $$("#kalender .row").length >= 1 && $$("#kalender .row").every((r) => /Zinsentscheid|USA:/.test(r.textContent)) && $$("#kalender .row").map((r) => r.querySelector(".t1").textContent + " " + (r.querySelector(".kal-z") || {}).textContent).join(" | "));
+  [...$$("#kalender .fchip")].find((b) => b.textContent === "Börse").click(); await wait(80);
+  await check("Kalender: Börse (Feiertage, Verfall)", () => /Xetra geschlossen|US-Börsen geschlossen/.test(T("#kalender")) && /Verfall/.test(T("#kalender")) && $$("#kalender .row .t1").map((e) => e.textContent).slice(0, 3).join(" | "));
+  setv($("#kalender .ar-such"), "sap"); await wait(900);
+  await check("Kalender: Suche über alle US-Aktien (SAP)", () => /SAP/.test(T("#kalender")) && /Quartalszahlen/.test(T("#kalender")) && T("#kalender .row .t1") + " · " + T("#kalender .ar-tag"));
+  setv($("#kalender .ar-such"), ""); await wait(400);
   // Suche
   $("#suchbtn").click(); await wait(400); setv($("#sheet .inp"), "nvid"); await wait(300);
   await check("Suche", () => /Aktien & Themen/.test(T("#sheet")) && /NVDA/.test(T("#sheet")) && [...$$("#sheet .eyebrow")].map((e) => e.textContent).join(", "));
@@ -98,10 +106,7 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await tab("start"); btn($("#start"), "Datenstatus").click(); await wait(120);
   await check("Datenstatus", () => $$("#sheet .ds-st").length >= 10 && $$("#sheet .row").map((r) => r.querySelector(".ds-st").textContent + " " + r.querySelector(".t1").textContent).slice(0, 4).join(" | "));
   await close();
-  btn($("#start"), "Darstellung").click(); await wait(80);
-  await check("Darstellung umschalten", () => d.documentElement.getAttribute("data-theme") === "light" && /Hell/.test(T("#start .helplinks:last-child")));
-  btn($("#start"), "Darstellung").click(); await wait(80); btn($("#start"), "Darstellung").click(); await wait(80);
-  await check("Darstellung zurück auf Automatisch", () => !d.documentElement.hasAttribute("data-theme"));
+  await check("Hell/Dunkel folgt dem Handy (kein Umschalter, keine feste Wahl)", () => !d.documentElement.hasAttribute("data-theme") && !btn($("#start"), "Darstellung") && d.querySelectorAll('meta[name="theme-color"][media]').length === 2 && "automatisch");
   // Privat: Depot liegt nur unter dem eigenen Personen-Schlüssel, nie im Klartext im Netz
   await check("Privat: Depot nur unter ck.depot.simon, nichts für Max", () => w.localStorage.getItem("ck.depot.simon") && w.localStorage.getItem("ck.depot.max") === null && posts.every((p) => !/120[.,]5|"n":10/.test(p || "")) && "getrennt, kein Klartext gesendet");
   res.forEach((r) => console.log(r.join(" | "))); console.log("Fehler:", errs.length ? errs : "keine", "| an den Nachbau gesendet:", posts.length, "(nichts ins Netz)");
