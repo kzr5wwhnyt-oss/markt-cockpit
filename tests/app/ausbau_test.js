@@ -80,6 +80,9 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Mein Depot: Wert, seit Start, Verfügbar, Investiert", () => /9\.997,00 €/.test(T("#duell .spd-wert")) && /−3,00 € \(−0,03 %\) seit Start/.test(T("#duell .spd-kopf")) && /Verfügbar7\.999 €/.test(T("#duell .spd-kasse")) && /Investiert1\.998 €/.test(T("#duell .spd-kasse")) && T("#duell .spd-kasse"));
   await check("Mein Depot: nur eigene Positionen mit G/V in €", () => $$("#duell .spd-pos").length === 1 && /NVDA/.test(T("#duell .spd-pos")) && !/AAPL/.test(T("#duell .card.list")) && /−2,00 € · −0,1 %/.test(T("#duell .spd-pos")) && T("#duell .spd-pos"));
   await check("Mein Depot: eigene wartende Order", () => /Offene Orders/.test(T("#duell")) && /Kauf SAP/.test(T("#duell")) && "ja");
+  const pz = posts.length; btn($("#duell"), "Zurückziehen").click(); await wait(900);
+  await check("Wartende Order zurückziehen: verschlüsselt gesendet, Anzeige „wird zurückgezogen“", () => posts.length === pz + 1 && /wird zurückgezogen/.test(T("#duell")) && !btn($("#duell"), "Zurückziehen") && "ja");
+  w.eval("clearInterval(state.spielT)");
   $("#duell .spd-pos").click(); await wait(150);
   await check("Position antippen: Detail mit Einstand, Kurs, Anteil, Nachkaufen/Verkaufen", () => open() && /Einstand je Stück127,14 €/.test(T("#sheet")) && /Anteil am Depot20,0 %/.test(T("#sheet")) && btn($("#sheet"), "Nachkaufen") && btn($("#sheet"), "Verkaufen") && "ja");
   btn($("#sheet"), "Verkaufen").click(); await wait(150);

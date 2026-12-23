@@ -3543,14 +3543,14 @@ function spielKursEur(s) {
 const eur = (v, d = 2) => isNum(v) ? f(v, d) + " €" : "—";
 const eurS = (v, d = 2) => { if (!isNum(v)) return "—"; const r = +(+v).toFixed(d); return (r === 0 ? "±" : r > 0 ? "+" : "−") + f(Math.abs(r), d) + " €"; };
 const stk = (n) => f(Math.abs(n), Math.abs(n) % 1 ? (Math.abs(n) < 10 ? 4 : 2) : 0);
-const ART = { kauf: "Kauf", verkauf: "Verkauf", short: "Short", eindecken: "Eindecken" };
+const ART = { kauf: "Kauf", verkauf: "Verkauf", short: "Short", eindecken: "Eindecken", storno: "Zurückziehen" };
 const vorname = (p) => (PEOPLE[p] || { vorname: p }).vorname;
 const kvRow = (k, v, cls = "") => h("div", { class: "row" }, h("div", { class: "grow t2" }, k), h("div", { class: "right num " + cls }, v));
 
 function spielOrder(o) {
   if (!me()) { toast("Bitte zuerst oben rechts wählen, wer du bist"); return Promise.resolve(false); }
   const id = neuId(), W = store.get("spiel.offen", []); W.push({ ...o, id, p: pKey(), z: new Date().toISOString() }); store.set("spiel.offen", W.slice(-20));
-  return melden({ o: { ...o, id } }).then(() => { haptic("success"); toast("Order gesendet – wird gleich ausgeführt"); safe(renderDuell, "duell"); spielWarten(id); return true; })
+  return melden({ o: { ...o, id } }).then(() => { haptic("success"); toast(o.art === "storno" ? "Wird zurückgezogen …" : "Order gesendet – wird gleich ausgeführt"); safe(renderDuell, "duell"); spielWarten(id); return true; })
     .catch(() => { toast("Order nicht gesendet – keine Verbindung"); store.set("spiel.offen", store.get("spiel.offen", []).filter((x) => x.id !== id)); safe(renderDuell, "duell"); return false; });
 }
 function spielWarten(id) {  // nach dem Senden alle 10 s nachsehen, bis der Live-Dienst die Order ausgeführt (oder geparkt) hat – höchstens 3 Minuten
@@ -3561,14 +3561,16 @@ function spielWarten(id) {  // nach dem Senden alle 10 s nachsehen, bis der Live
     const S = L.spiel || {}, e = (S.log || []).find((l) => l.id === id), w = (S.warte || []).find((x) => x.id === id);
     if (!e && !w) return;
     clearInterval(state.spielT); LV = L;
-    if (e && e.status === "ausgeführt") { haptic("success"); toast(`${ART[e.art]} ausgeführt: ${stk(e.n)} × ${tkShort(e.s)} zu ${eur(e.kurs_eur)}`); }
+    if (e && e.art === "storno") toast(e.status === "zurückgezogen" ? "Order zurückgezogen" : "Da war nichts mehr offen");
+    else if (e && e.status === "ausgeführt") { haptic("success"); toast(`${ART[e.art]} ausgeführt: ${stk(e.n)} × ${tkShort(e.s)} zu ${eur(e.kurs_eur)}`); }
     else if (e) toast(`Order abgelehnt: ${e.status}`);
     else toast(`Order wartet: ${w.grund}`);
     safe(renderDuell, "duell");
   }, 10000);
 }
 function spielOffen(S) {  // eigene Orders, die der Live-Dienst noch nicht gesehen hat
-  return store.get("spiel.offen", []).filter((o) => !(S && (S.log || []).some((l) => l.id === o.id)) && !(S && (S.warte || []).some((w) => w.id === o.id)));
+  return store.get("spiel.offen", []).filter((o) => !(S && (S.log || []).some((l) => l.id === o.id)) && !(S && (S.warte || []).some((w) => w.id === o.id))
+    && !(o.art === "storno" && Date.now() - new Date(o.z).getTime() > 15 * 60e3));  // unbeantwortetes Zurückziehen nach 15 Min. wieder anbieten
 }
 function spielChart(ser, start) {  // ser: [[farbe, [[datum, wert], …]], …]; gestrichelt = Startgeld
   ser = ser.filter(([, v]) => v && v.length > 1);
@@ -3658,8 +3660,10 @@ function depotAnsicht(S, ich) {
       h("div", { class: "spd-kasse" }, ...[["Verfügbar", eur(K.cash, 0)], ["Investiert", eur(investiert, 0)], ["Startgeld", eur(start, 0)]].map(([k, v]) => h("div", {}, h("small", { class: "t2" }, k), h("b", { class: "num" }, v)))),
       h("div", { class: "spd-knoepfe" }, h("button", { class: "btn", onclick: () => openOrder(null, "kauf") }, "Kaufen"), h("button", { class: "btn ghost", onclick: () => openOrder(null, "short") }, "Short"))),
     offen.length || warte.length ? h("div", { class: "card list" }, h("div", { class: "eyebrow" }, "Offene Orders"),
-      ...warte.map((o) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[o.art]} ${tkShort(o.s)}`), h("div", { class: "t2" }, o.grund)))),
-      ...offen.map((o) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[o.art]} ${tkShort(o.s)}`), h("div", { class: "t2" }, "wird ausgeführt …"))))) : null,
+      ...warte.map((o) => { const weg = offen.some((x) => x.art === "storno" && x.ziel === o.id);
+        return h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[o.art]} ${tkShort(o.s)}${o.eur ? " · " + eur(o.eur, 0) : o.n ? ` · ${stk(o.n)} Stück` : ""}`), h("div", { class: "t2" }, weg ? "wird zurückgezogen …" : o.grund)),
+          weg ? null : h("button", { class: "btn ghost sm", onclick: () => { haptic(); spielOrder({ s: o.s, art: "storno", ziel: o.id }); } }, "Zurückziehen")); }),
+      ...offen.filter((o) => o.art !== "storno").map((o) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[o.art]} ${tkShort(o.s)}`), h("div", { class: "t2" }, "wird ausgeführt …"))))) : null,
     h("div", { class: "eyebrow" }, `Positionen (${pos.length})`),
     h("div", { class: "card list" }, ...(pos.length ? pos.map((x) => {
       const g = (x.kurs_eur - x.ek) * x.n;

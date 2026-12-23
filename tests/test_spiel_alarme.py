@@ -55,11 +55,23 @@ ok(spiel.sofort(di, lv5, st5, holen) and lv5["spiel"]["log"][-1]["status"] == "a
 ok(geholt[0] == ["AMD", "EURUSD=X", "^GDAXI"] and "NVDA" in lv5["q"], "sofort: nur bestellte Werte + Euro-Kurs abgefragt, übrige Kurse bleiben")
 ok(abs(lv5["spiel"]["log"][-1]["kurs_eur"] - 150 / 1.25 * 1.001) < 1e-6, "sofort: Kurs vom Live-Dienst inkl. Spread")
 st6 = {"_orders": [{"p": "max", "s": "x; rm", "art": "kauf", "eur": 5}]}
-ok(not spiel.sofort(di, {"q": {}}, st6, holen) and "_orders" not in st6, "sofort: kaputter Ticker → nichts abgefragt")
+n_vorher = len(geholt)
+ok(spiel.sofort(di, {"q": {}}, st6, holen) and len(geholt) == n_vorher and "_orders" not in st6, "sofort: kaputter Ticker → nichts abgefragt, Order verworfen")
 st7 = {"_orders": [{"p": "simon", "s": "SAP.DE", "art": "kauf", "n": 1, "id": "s7"}]}
 lv7 = {"q": {}}
 spiel.sofort(abend, lv7, st7, lambda T: {"SAP.DE": [200.0, 0, "2026-12-22", 200.0], "EURUSD=X": [1.25, 0, "2026-12-22", 1.25]})
 ok(lv7["spiel"]["warte"] and lv7["spiel"]["warte"][0]["id"] == "s7", "sofort: Börse zu → Order wartet wie bisher")
+st8 = {"_orders": [{"p": "simon", "s": "AMAZON", "art": "kauf", "eur": 700, "id": "amz"}]}
+lv8 = {"q": {}}
+spiel.zyklus(di, lv8, st8)
+ok(lv8["spiel"]["warte"][0]["id"] == "amz" and lv8["spiel"]["warte"][0]["grund"] == "kein Kurs", "falscher Ticker → wartet (kein Kurs)")
+st8["_orders"] = [{"p": "max", "s": "AMAZON", "art": "storno", "ziel": "amz", "id": "x1"}]
+spiel.zyklus(di, lv8, st8)
+ok(len(lv8["spiel"]["warte"]) == 1, "Storno von Max für Simons Order wird ignoriert")
+st8["_orders"] = [{"p": "simon", "s": "AMAZON", "art": "storno", "ziel": "amz", "id": "x2"}]
+spiel.zyklus(di, lv8, st8)
+ok(not lv8["spiel"]["warte"] and any(l.get("id") == "amz" and l["status"] == "zurückgezogen" for l in lv8["spiel"]["log"]) and lv8["spiel"]["log"][-1]["id"] == "x2", "eigene wartende Order zurückgezogen")
+ok(lv8["spiel"]["konten"]["simon"]["cash"] == 10000, "Zurückziehen kostet nichts")
 ok(sorted(spiel.ticker(st)) == ["NVDA", "SAP.DE"], "Ticker-Liste für den Live-Dienst")
 
 gesendet = []

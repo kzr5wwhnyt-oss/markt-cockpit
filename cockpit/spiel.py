@@ -91,13 +91,12 @@ def _ausfuehren(k, o, q, jetzt):
 def sofort(jetzt, live, state, holen):
     """Orders sofort ausführen (zwischen den 5-Minuten-Durchgängen): frische Kurse nur für die bestellten Werte
     und den Euro-Kurs holen (holen(liste) -> {ticker: [kurs, pct, datum, vortag]}), dann wie gewohnt zyklus()."""
-    T = {str(o.get("s", "")).upper()[:16] for o in state.get("_orders", [])}
-    T = sorted(t for t in T if TICKER.match(t))[:10]
-    if not T:
-        state.pop("_orders", None)
+    if not state.get("_orders"):
         return False
+    T = {str(o.get("s", "")).upper()[:16] for o in state.get("_orders", []) if o.get("art") != "storno"}
+    T = sorted(t for t in T if TICKER.match(t))[:10]
     try:
-        frisch = holen(sorted(set(T) | {"EURUSD=X", "^GDAXI"}))  # mindestens zwei Werte, damit der Abruf einheitlich bleibt
+        frisch = holen(sorted(set(T) | {"EURUSD=X", "^GDAXI"})) if T else {}  # mindestens zwei Werte, damit der Abruf einheitlich bleibt
     except Exception:
         frisch = {}
     q = dict(live.get("q") or {})
@@ -128,6 +127,16 @@ def zyklus(jetzt, live, state):
         _konto(S, p, heute)
     neu = []
     for o in state.pop("_orders", []):
+        if o.get("art") == "storno":  # wartende eigene Order zurückziehen (nur die eigene, nur solange sie noch wartet)
+            ziel = str(o.get("ziel", ""))[:24]
+            treffer = [w for w in S.get("warte", []) if w.get("id") == ziel and w.get("p") == o.get("p")]
+            S["warte"] = [w for w in S.get("warte", []) if w not in treffer]
+            for w in treffer:
+                S.setdefault("log", []).append({"z": jetzt.isoformat(timespec="minutes"), "p": w["p"], "s": w["s"], "art": w["art"], "id": w["id"], "status": "zurückgezogen"})
+            if o.get("p") in PERSONEN:
+                S.setdefault("log", []).append({"z": jetzt.isoformat(timespec="minutes"), "p": o["p"], "s": str(o.get("s", ""))[:16], "art": "storno", "id": str(o.get("id", ""))[:24],
+                                                "status": "zurückgezogen" if treffer else "nichts mehr offen"})
+            continue
         s = str(o.get("s", "")).upper()[:16]
         if o.get("p") not in PERSONEN or not TICKER.match(s) or o.get("art") not in ("kauf", "verkauf", "short", "eindecken"):
             continue

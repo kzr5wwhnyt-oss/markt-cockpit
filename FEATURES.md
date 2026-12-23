@@ -300,3 +300,4 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - Yahoo erlaubt keine Abfragen aus Webseiten → Suche über den Briefkasten (`GET /suche?q=`, nur für die Kursfalke-Seite, 6 Stunden zwischengespeichert, nur lesen; Regionalbörsen werden zugunsten von Xetra ausgeblendet, kein OTC).
 - Order-Fenster warnt, wenn ein frei getippter Name kein bekannter Ticker ist (Anlass: Order „AMAZON“ statt AMZN blieb mit „kein Kurs“ hängen).
 - Tests: tests/app/vorschlag_test.js (10), briefkasten/test.mjs (+4).
+- Wartende Spielgeld-Orders lassen sich unter Mein Depot → Offene Orders **zurückziehen** (Order `art: "storno"` mit `ziel` = Order-ID; nur die eigene, nur solange sie wartet; kostet nichts; im Protokoll „zurückgezogen“). Antwortet der Live-Dienst nicht (z. B. alte Version), wird der Knopf nach 15 Minuten wieder angeboten.
