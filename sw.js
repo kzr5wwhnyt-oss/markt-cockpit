@@ -1,4 +1,4 @@
-const C = "cockpit-202612230006";
+const C = "cockpit-202612230134";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) =>
   Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
@@ -26,9 +26,9 @@ async function chatText(ch) {
 }
 self.addEventListener("push", (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "Markt-Cockpit", body: e.data ? e.data.text() : "" }; }
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "Kursfalke", body: e.data ? e.data.text() : "" }; }
   e.waitUntil((d.chat ? chatText(d.chat) : Promise.resolve(null)).then((txt) =>
-    self.registration.showNotification(d.title || "Markt-Cockpit", { body: (txt || d.body || "").slice(0, 300), icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" }, tag: d.tag })));
+    self.registration.showNotification(d.title || "Kursfalke", { body: (txt || d.body || "").slice(0, 300), icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" }, tag: d.tag })));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

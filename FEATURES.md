@@ -220,3 +220,18 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 2. `ausbau` nach `main` bringen. Dabei starten der Live-Dienst und das Morgen-Update je einmal, weil `run_cloud.sh` geändert ist.
 
 **Rückweg:** Revert des Merge-Commits auf `main` und Branch `archiv` löschen.
+
+### Nachträge vom 23.12.2026 (nach Wünschen von Simon)
+
+| Änderung | Details | Test |
+|---|---|---|
+| Name **Kursfalke** | Titel, Home-Bildschirm-Name, Push-Texte, Chat-Push, Widget-Überschrift und -Anleitung. Der unsichtbare Kennzeichner „Markt-Cockpit“ im Widget-Code bleibt, damit installierte Widgets sich weiter selbst aktualisieren. | Widget-Nachbau, 6 Größen |
+| Logo | Wanderfalke, flach gezeichnet (`cockpit/logo.py`) nach einem Foto von Sumeet Moghe, Wikimedia Commons, CC BY-SA 4.0. Die Namensnennung steht in der Hilfe. | Sichtprüfung 512/180/60 px |
+| Hell/Dunkel | Folgt immer der Einstellung des Handys. Kein Umschalter, eine gespeicherte Wahl wird gelöscht, `theme-color` gibt es je Modus. | ausbau_test |
+| Radar gekürzt | Begrüßung/Briefing, Depot, Jetzt wichtig, Markt, Tipps. Reddit und Insider stehen unter Signale, die Lage unter Märkte → Heute, Widget/Hilfe/Datenstatus im Profil-Menü. Nichts wurde gelöscht. | app_test, insider_test |
+| Kalender | Quartalszahlen aller US-gelisteten Aktien für 90 Tage (Yahoo-Kalender, `kalender_alle.json`, lädt bei Bedarf), Suche, Börsenfeiertage NYSE/Xetra, Optionsverfall (Feiertag → Vortag), Splits (bekannte Werte oder ab 2 Mrd. $), FRED: Arbeitsmarkt/BIP/PCE (nur wenn der Name der Veröffentlichung passt). Zeitpunkt nur „vor/nach Börse“, nie erfunden. Grenze: rein europäische Werte ohne US-Notiz nur aus den App-Listen und dem Depot. Nasdaq blockt Abrufe. | ausbau_test (5 Kalender-Prüfungen) |
+| Runterziehen = aktualisieren | Normales Federn (bis ca. 70 px) bleibt ohne Wirkung, ab ca. 150 px wird aktualisiert. Lädt nur `version.json`, `live.json` und den Krypto-Kurs. Keine KI. | ausbau_test (5 Prüfungen) |
+| FRED im Morgen-Build | `daily.yml` reicht `FRED_API_KEY` weiter (Commit mit `[skip ci]`). | – |
+| Private Listen abgesichert | Ein Lesefehler stört Push nie, die Liste des anderen wird nie überschrieben. | test_privat_schutz |
+
+**Offen:** Test auf dem echten iPhone (Runterziehen, Statusleiste, Depot, Spielgeld, Alarm).

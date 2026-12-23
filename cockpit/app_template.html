@@ -1836,7 +1836,7 @@ function maybeBriefing() {
 
 function limitNote(status, was) {
   if (status === "limit") return h("div", { class: "stale" }, `KI-Tageslimit erreicht: ${was} Die Zahlen und Kurse sind trotzdem aktuell – morgen früh geht es normal weiter.`);
-  if (status === "fehler") return h("div", { class: "stale" }, `⚠️ Die KI war beim letzten Update nicht erreichbar: ${was} Zahlen und Kurse sind aktuell.`);
+  if (status === "fehler") return h("div", { class: "stale" }, `Hinweis: Die KI war beim letzten Update nicht erreichbar: ${was} Zahlen und Kurse sind aktuell.`);
   return null;
 }
 
@@ -2295,15 +2295,15 @@ setInterval(() => { if (document.visibilityState === "visible") refreshAll(false
 (() => {
   const pz = h("div", { class: "pull", "aria-hidden": "true" }, h("span", { class: "pull-pfeil" }, "↓"), h("span", { class: "pull-txt" }, "Zum Aktualisieren ziehen"));
   document.body.appendChild(pz);
-  const GRENZE = 72; let y0 = null, dy = 0;
+  const FEDER = 70, GRENZE = 150; let y0 = null, dy = 0;  // bis FEDER: nur normales Federn · ab GRENZE: aktualisieren
   const offen = () => $("#sheet").classList.contains("open");  // in Fenstern (auch Chat) nie aktualisieren
   window.addEventListener("touchstart", (e) => { y0 = window.scrollY <= 0 && !offen() && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
   window.addEventListener("touchmove", (e) => {
     if (y0 == null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
     if (window.scrollY > 0) { y0 = null; dy = 0; }
-    const z = Math.min(dy, GRENZE * 1.6);
-    pz.style.transform = `translate(-50%, ${Math.round(z * .55)}px)`; pz.style.opacity = String(Math.min(1, z / GRENZE));
+    const z = Math.max(0, Math.min(dy, GRENZE * 1.4) - FEDER);
+    pz.style.transform = `translate(-50%, ${Math.round(z * .5)}px)`; pz.style.opacity = String(Math.min(1, z / (GRENZE - FEDER)));
     pz.classList.toggle("bereit", dy >= GRENZE);
     pz.querySelector(".pull-txt").textContent = dy >= GRENZE ? "Loslassen zum Aktualisieren" : "Zum Aktualisieren ziehen";
   }, { passive: true });
