@@ -257,3 +257,9 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 | Abo-Kalender | `kalender.py` schreibt jeden Morgen `kalender.ics` (RFC 5545, mit Erinnerung am Vortag um 9 Uhr). Enthält Zinsentscheide, US-Daten, Quartalszahlen der Firmen aus der App, Börsenfeiertage und großen Verfall, aber keine Dividenden, Splits oder Depots (der Kalender ist öffentlich). Abonnieren per `webcal://…/kalender.ics`. Eine leere Datei überschreibt nie eine alte. `python kalender.py --nur-ics` baut die Datei aus der vorhandenen `kalender.json` neu. | icalendar-Parser: 78 Termine gültig, Zeilen ≤ 75 Bytes |
 | „+ Kalender“ | Für Termine eigener Werte (Depot, Watchlist, Tipps), die nicht im Abo stehen: eine Kalenderdatei, die nur auf dem Handy erzeugt wird. Es wird nichts gesendet. | ausbau_test (2 Prüfungen) |
 | Offen | Abo und „+ Kalender“ auf dem echten iPhone testen (Home-Bildschirm-App öffnet webcal-/Kalender-Links über iOS). | – |
+
+### Umzug auf ein neues Home-Bildschirm-Symbol (23.12.2026)
+
+| Änderung | Details | Test |
+|---|---|---|
+| Umzugs-Code | Profil-Menü → „Umzug auf neues Symbol“. Die alte App kopiert einen Code mit Chat-Code, Profilbildern, Depot, Watchlist, Alarmen, Bewertungen und Einstellungen, die neue App fügt ihn ein. Alles bleibt auf dem Handy, nichts wird gesendet. Push-Anmeldung, Geräte-Kennung und offene Spielgeld-Orders ziehen nicht mit (Push wird in der neuen App einmal eingeschaltet). Ein neues Symbol bietet den Umzug beim ersten Start an. Ein falscher Code überschreibt nichts. | ausbau_test (7 Prüfungen) |

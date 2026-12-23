@@ -1895,12 +1895,48 @@ function applyPerson() {
   const link = document.querySelector('link[rel="manifest"]'); if (p && link) link.href = `manifest-${p.key}.webmanifest`;
   const tt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (p && tt) tt.content = "Kursfalke";
 }
+/* ---------- Umzug auf ein neues Home-Bildschirm-Symbol (alles bleibt auf dem Handy, nichts wird gesendet) ---------- */
+const UMZUG_PRAEFIX = "KURSFALKE-UMZUG-1:";
+const UMZUG_NICHT = /^ck\.(gid|push|pv\.ok\.|pfsent|spiel\.offen)/;  // Push-Anmeldung und Geräte-Kennung bleiben beim alten Symbol
+function umzugCode() {
+  const d = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("ck.") && !UMZUG_NICHT.test(k)) d[k] = localStorage.getItem(k); }
+  const by = enc(JSON.stringify(d)); let bin = "";
+  for (let i = 0; i < by.length; i += 8192) bin += String.fromCharCode(...by.subarray(i, i + 8192));  // große Bilder: in Stücken
+  return UMZUG_PRAEFIX + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function umzugEinlesen(text) {
+  const s = String(text || "").trim();
+  if (!s.startsWith(UMZUG_PRAEFIX)) throw new Error("Das ist kein Umzugs-Code.");
+  const d = JSON.parse(new TextDecoder().decode(b64u(s.slice(UMZUG_PRAEFIX.length))));
+  const keys = Object.keys(d).filter((k) => k.startsWith("ck.") && !UMZUG_NICHT.test(k) && typeof d[k] === "string");
+  if (!keys.length) throw new Error("Der Code ist leer.");
+  keys.forEach((k) => localStorage.setItem(k, d[k]));
+  return keys.length;
+}
+function openUmzug() {
+  const feld = h("textarea", { class: "inp", rows: "3", placeholder: "Umzugs-Code hier einfügen", autocomplete: "off", spellcheck: "false", style: "font:500 .72rem var(--mono);resize:none" });
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Umzug auf das neue Symbol"),
+    h("p", { class: "note" }, "Jedes Symbol auf dem Home-Bildschirm hat einen eigenen Speicher. So nimmst du alles mit: Chat-Code, Profilbilder, Depot, Watchlist, Alarme, Bewertungen und Einstellungen. Alles bleibt auf deinem Handy – es wird nichts gesendet."),
+    h("div", { class: "eyebrow" }, "1 · In der alten App"),
+    h("button", { class: "btn", onclick: async () => { const c = umzugCode(); haptic();
+      try { await navigator.clipboard.writeText(c); toast("Umzugs-Code kopiert"); } catch (e) { feld.value = c; feld.select(); toast("Code markiert – bitte über „Kopieren“ kopieren"); } } }, "Umzugs-Code kopieren"),
+    h("p", { class: "dp-note" }, "Der Code enthält euren Chat-Code – nicht weitergeben, nur in die eigene neue App einfügen."),
+    h("div", { class: "eyebrow" }, "2 · In der neuen App"),
+    feld,
+    h("button", { class: "btn ghost", onclick: async () => {
+      if (!feld.value.trim()) { try { feld.value = await navigator.clipboard.readText(); } catch (e) {} }
+      try { const n = umzugEinlesen(feld.value); haptic("success"); toast(`Übernommen (${n} Einträge) – die App startet neu`); setTimeout(() => location.reload(), 900); }
+      catch (e) { toast(e.message && e.message.length < 60 ? e.message : "Code nicht lesbar – bitte neu kopieren"); } } }, "Einfügen und übernehmen"),
+    h("p", { class: "dp-note" }, "Danach in der neuen App unter Signale Push einschalten. In der alten App Push ausschalten und dann das alte Symbol löschen.")]);
+}
 function openWho(first) {
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, first ? "Hallo! Wer bist du?" : "Für wen ist die App?"),
     h("p", { class: "note" }, "Damit dich die App mit deinem Namen begrüßt. Alle Inhalte und Tipps sind für alle gleich."),
     ...Object.values(PEOPLE).map((x) => h("button", { class: "btn" + (me() && me().key === x.key ? "" : " ghost"), style: "display:flex;align-items:center;gap:12px;text-align:left",
       onclick: () => { store.set("person", x.key); applyPerson(); closeSheet(); renderDesk(); if (first && !store.get("help", 0)) setTimeout(openHelp, 450); } },
-      h("span", { class: "avatar" }, initials(x.name)), x.name))]);
+      h("span", { class: "avatar" }, initials(x.name)), x.name)),
+    first ? h("button", { class: "btn ghost", onclick: () => { haptic(); openUmzug(); } }, "Ich ziehe von der alten App um ›") : null]);
 }
 
 /* ---------- HEUTE ---------- */
@@ -2562,7 +2598,7 @@ const appMenue = () => [h("div", { class: "eyebrow", style: "margin-top:10px" },
   h("div", { class: "card list" }, ...[["Depot & Watchlist", openDepot], ["Alarme", openAlarme], ["Risiko- und Hebel-Rechner", werkzeug("risiko")], ["Spielgeld-Duell", werkzeug("duell")]].map(([l, fn]) =>
     h("button", { class: "row", onclick: () => { haptic(); fn(); } }, h("div", { class: "grow t1" }, l), h("span", { class: "chev" }, "›")))),
   h("div", { class: "eyebrow", style: "margin-top:10px" }, "App"),
-  h("div", { class: "card list" }, ...[["Widget fürs Handy", openWidget], ["So funktioniert die App", openHelp], ["Datenstatus", openDatenstatus]].map(([l, fn]) =>
+  h("div", { class: "card list" }, ...[["Widget fürs Handy", openWidget], ["Umzug auf neues Symbol", openUmzug], ["So funktioniert die App", openHelp], ["Datenstatus", openDatenstatus]].map(([l, fn]) =>
     h("button", { class: "row tap", onclick: fn }, h("div", { class: "grow t1" }, l), h("span", { class: "chev" }, "›"))))];
 function openProfile() {
   const k = (me() || {}).key, o = otherKey();
@@ -4100,8 +4136,11 @@ const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wich
   ["globe", "Kalender & Suche", "Unter Märkte → Kalender: Zinsentscheide, Inflation, Quartalszahlen, Dividenden. Die Lupe oben durchsucht alles."],
   ["refresh", "Datenstatus & Darstellung", "Im Profil-Menü oben rechts: wie aktuell jede Quelle ist. Hell oder Dunkel folgt automatisch deinem Handy."]];
 function openHelp() {
+  const frisch = !store.get("help", 0) && !store.get("chatcode", "");  // neues Symbol: noch nichts gespeichert
   store.set("help", 1);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "So funktioniert die App"),
+    frisch ? h("button", { class: "kabo", onclick: () => { haptic(); openUmzug(); } }, h("div", {}, h("div", { class: "t1" }, "Kursfalke schon auf dem alten Symbol benutzt?"),
+      h("div", { class: "t2" }, "Depot, Chat-Code und Profilbild mit einem Code übernehmen")), h("span", { class: "chev" }, "›")) : null,
     h("div", { class: "card list" }, ...HELP.map(([i, t, d]) => h("div", { class: "row" }, h("div", { class: "badge helpic" }, ic(i)),
       h("div", { class: "grow" }, h("div", { class: "t1" }, t), h("div", { style: "font-size:.88rem;color:var(--muted)" }, d))))),
     h("p", { class: "note" }, "Logo: Wanderfalke, gezeichnet nach einem Foto von Sumeet Moghe (Wikimedia Commons, CC BY-SA 4.0)."),

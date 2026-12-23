@@ -20,9 +20,10 @@ function make(person, extra = {}) {
         if (u.includes("ntfy")) { posts.push(o && o.body); return { ok: true }; }
         return { ok: false, status: 404 }; };
       if (person) { w.localStorage.setItem("ck.person", JSON.stringify(person)); w.localStorage.setItem("ck.help", "1"); }
+      if (extra.neu) w.localStorage.setItem("ck.person", JSON.stringify("simon"));  // neues Symbol: Name aus der Adresse, sonst leer
       w.localStorage.setItem("ck.brief", JSON.stringify("2099-01-01"));
       w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
-      w.TextEncoder = TextEncoder; Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto });
+      w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto });
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {} }));
     } }).window;
 }
@@ -156,6 +157,35 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   tev("touchstart", 100); tev("touchmove", 200); tev("touchend"); const n1 = abrufe.length; await wait(200);
   await check("Kurzes Ziehen löst nichts aus", () => abrufe.length === n1 && "kein Abruf");
   w.fetch = f0;
+  // --- Umzug auf ein neues Home-Bildschirm-Symbol: alles lokal, nichts gesendet, Push-Kennung bleibt ---
+  {
+    w.localStorage.setItem("ck.chatcode", JSON.stringify("test-code-123"));
+    w.localStorage.setItem("ck.gid", JSON.stringify("ALTE-GERAETE-ID"));
+    w.localStorage.setItem("ck.push", JSON.stringify("on"));
+    const bild = "data:image/jpeg;base64," + "A".repeat(9500);
+    w.localStorage.setItem("ck.profiles", JSON.stringify({ simon: { v: "x1", t: 1, bild, cap: "Hallo" }, max: { v: "y1", t: 1, bild, cap: "Moin" } }));
+    const vorher = posts.length;
+    await tab("start"); $("#avatar").click(); await wait(150);
+    [...$$("#sheet .row")].find((x) => /Umzug/.test(x.textContent)).click(); await wait(150);
+    await check("Umzug: Fenster im Profil-Menü", () => /Umzugs-Code kopieren/.test(T("#sheet")) && /nichts gesendet/.test(T("#sheet")) && "ja");
+    const code = w.eval("umzugCode()");
+    await check("Umzug: Code enthält Depot, Chat-Code, Bilder – nicht Push/Geräte-Kennung", () => code.startsWith("KURSFALKE-UMZUG-1:") && !/ALTE-GERAETE-ID/.test(w.eval("JSON.stringify(Object.keys(JSON.parse(new TextDecoder().decode(b64u(umzugCode().slice(18))))))")) && `${Math.round(code.length / 1024)} KB`);
+    await close();
+    const w2 = make(null, { neu: true }); await wait(2500); const d2 = w2.document;
+    await check("Neues Symbol: Begrüßung bietet Umzug an", () => /schon auf dem alten Symbol/.test(d2.querySelector("#sheet").textContent) && "ja");
+    d2.querySelector("#sheet .kabo").click(); await wait(150);
+    const feld = d2.querySelector("#sheet textarea"); feld.value = code;
+    let neu = false; w2.location.reload = () => { neu = true; };
+    w2.eval("location.reload = () => { window.__neu = true; }");
+    [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(1200);
+    const g = (k) => w2.localStorage.getItem(k);
+    await check("Neue App: Depot, Watchlist, Chat-Code, Profilbilder übernommen", () => g("ck.person") === '"simon"' && JSON.parse(g("ck.depot.simon")).pos.length === 1 && JSON.parse(g("ck.chatcode")) === "test-code-123" && JSON.parse(g("ck.profiles")).simon.bild === bild && "ja");
+    await check("Neue App: Push-Anmeldung und Geräte-Kennung NICHT übernommen", () => g("ck.gid") !== '"ALTE-GERAETE-ID"' && g("ck.push") === null && "eigene Kennung, Push neu einschalten");
+    await check("Umzug: nichts gesendet", () => posts.length === vorher && "0 gesendet");
+    feld.value = "Quatsch"; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(200);
+    await check("Umzug: falscher Code wird abgelehnt", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "abgelehnt, nichts überschrieben");
+    w2.close();
+  }
   // --- Übersichtlichkeit: keine Nachricht doppelt, Tipps in 4 Bereichen, Werkzeuge ---
   await tab("welt"); await pane("welt", "heute");
   const titel = (sel) => $$(sel).map((x) => x.textContent.replace(/\s+/g, " ").trim().toLowerCase());
