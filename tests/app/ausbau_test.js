@@ -17,7 +17,7 @@ function make(person, extra = {}) {
         if (u.includes("coinbase")) return { ok: true, json: async () => ({ data: { amount: "50500" } }) };
         if (u.includes("mc-chat") && o && o.method === "POST") { const id = "c" + (chat.length + 1); chat.push({ id, time: Math.floor(Date.now() / 1000), event: "message", message: o.body }); return { ok: true, json: async () => ({ id }) }; }
         if (u.includes("mc-chat")) return { ok: true, text: async () => chat.map((m) => JSON.stringify(m)).join("\n") };
-        if (u.includes("ntfy")) { posts.push(o && o.body); return { ok: true }; }
+        if (u.includes("ntfy") || u.includes("workers.dev")) { posts.push(o && o.body); return { ok: true }; }
         return { ok: false, status: 404 }; };
       if (person) { w.localStorage.setItem("ck.person", JSON.stringify(person)); w.localStorage.setItem("ck.help", "1"); }
       if (extra.neu) w.localStorage.setItem("ck.person", JSON.stringify("simon"));  // neues Symbol: Name aus der Adresse, sonst leer

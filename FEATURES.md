@@ -263,3 +263,12 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 | Änderung | Details | Test |
 |---|---|---|
 | Umzugs-Code | Profil-Menü → „Umzug auf neues Symbol“. Die alte App kopiert einen Code mit Chat-Code, Profilbildern, Depot, Watchlist, Alarmen, Bewertungen und Einstellungen, die neue App fügt ihn ein. Alles bleibt auf dem Handy, nichts wird gesendet. Push-Anmeldung, Geräte-Kennung und offene Spielgeld-Orders ziehen nicht mit (Push wird in der neuen App einmal eingeschaltet). Ein neues Symbol bietet den Umzug beim ersten Start an. Ein falscher Code überschreibt nichts. | ausbau_test (7 Prüfungen) |
+
+## Briefkasten für Nachrichten vom Handy (23.12.2026)
+- Anlass: ntfy.sh weist seit Dez. 2026 jede Nachricht ab, die direkt aus einer Webseite kommt (403 „blocked“, egal welche Seite). Betroffen waren Push-Anmeldung, Tipp-Bewertungen, Duell-Orders, private Alarme und Chat-Senden.
+- Lösung: eigener Briefkasten als kostenloser Cloudflare Worker (`briefkasten/worker.js`, Adresse https://kursfalke-briefkasten.kursfalke-50e21d.workers.dev). Die App schickt ihre unverändert verschlüsselten Nachrichten dorthin, der Briefkasten reicht sie vom Server aus an dieselben ntfy-Eingänge weiter (`/` → Anmeldungen, `/chat` → Chat). Bei „zu viele Anfragen“ (429) versucht er es bis zu sechsmal.
+- Unverändert: Verschlüsselung, Schlüssel, Live-Dienst, Lesen des Chats, Push-Versand über Apple.
+- Schutz: nur Anfragen von der Kursfalke-Seite, nur verschlüsselte Felder (Klartext, Zusatzfelder, fremde Ziele werden abgewiesen), feste Ziele, Größengrenze. Der Briefkasten kann nichts entschlüsseln.
+- Ändern/neu hochladen: `cd briefkasten && npx wrangler deploy` (Cloudflare-Login nötig). Test: `node briefkasten/test.mjs`.
+- Rückweg: in app_template.html `BRIEFKASTEN = ""` setzen → App schickt wieder direkt an ntfy.sh.
+- Push-Fehlermeldung nennt jetzt Schritt und Grund (z. B. „Senden an den Live-Dienst – TypeError: Load failed“) und bleibt in der Push-Karte sichtbar.

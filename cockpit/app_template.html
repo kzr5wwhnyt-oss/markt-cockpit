@@ -2421,6 +2421,9 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- START: alles Wichtige auf einen Blick ---------- */
 const VAPID = "BOuPCaZT6CudtxZvm38sRF4TlaGQYkhVrCSSRm3sjAQsC6aifi_6dt2oBpwgeGaDsulG-Maq44RkGi-8Ly1NrFM";
 const NTFY = "https://ntfy.sh/mc-599f7a47786a111ad2341d48";
+// ntfy.sh nimmt seit Dez. 2026 keine Nachrichten mehr direkt aus Webseiten an (403 „blocked“). Deshalb gehen die
+// (unverändert verschlüsselten) Nachrichten über den eigenen Briefkasten (briefkasten/worker.js), der sie an dieselben Eingänge weiterreicht.
+const BRIEFKASTEN = "https://kursfalke-briefkasten.kursfalke-50e21d.workers.dev";
 let LV = null;  // letzte live.json (Kurse, Meldungen, Markt-Scanner)
 const sech = (title, more, fn) => h("div", { class: "sech" }, h("h2", {}, title), more ? h("button", { onclick: fn }, more) : null);
 const bZeit = (z) => { const d = new Date(z); if (isNaN(d)) return ""; const x = BERLIN(d.getTime());
@@ -2551,7 +2554,7 @@ async function chatPost(obj, kind) {
   const key = await chatKey(), p = (me() || {}).key || "";
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc(JSON.stringify({ ...obj, z: Date.now() })));
-  const r = await fetch(CHAT_URL, { method: "POST", body: JSON.stringify({ p, c: b64e(c), iv: b64e(iv), ...(kind ? { k: kind } : {}) }) });
+  const r = await fetch(BRIEFKASTEN ? BRIEFKASTEN + "/chat" : CHAT_URL, { method: "POST", body: JSON.stringify({ p, c: b64e(c), iv: b64e(iv), ...(kind ? { k: kind } : {}) }) });
   if (!r.ok) throw new Error("Chat " + r.status);
   const d = await r.json().catch(() => null);
   const id = (d && d.id) || "lokal" + Date.now() + Math.random();
@@ -2808,7 +2811,7 @@ async function melden(extra) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc(body));
   const e = await crypto.subtle.exportKey("raw", eph.publicKey);
-  const r = await fetch(NTFY, { method: "POST", body: JSON.stringify({ e: b64e(e), iv: b64e(iv), c: b64e(c) }) });
+  const r = await fetch(BRIEFKASTEN || NTFY, { method: "POST", body: JSON.stringify({ e: b64e(e), iv: b64e(iv), c: b64e(c) }) });
   if (!r.ok) throw new Error("Anmeldung " + r.status);
 }
 function rateBtn() {
