@@ -1,0 +1,1241 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Kursfalke//Termine//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Kursfalke Börsentermine
+X-WR-TIMEZONE:Europe/Berlin
+X-WR-CALDESC:Zinsentscheide\, US-Daten\, Quartalszahlen\, Börsenfeiertage 
+ und großer Verfall. Erinnerung am Vortag um 9 Uhr.
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:994a6aeb1f123983de8c@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Xetra geschlossen: Heiligabend
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261225
+TRANSP:TRANSPARENT
+DESCRIPTION:deutsche Börsen · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Xetra geschlossen: Heiligabend
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:fea2a48c7a60ce058b07@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:US-Börsen geschlossen: Weihnachten
+DTSTART;VALUE=DATE:20261225
+DTEND;VALUE=DATE:20261226
+TRANSP:TRANSPARENT
+DESCRIPTION:NYSE & Nasdaq · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: US-Börsen geschlossen: Weihnachten
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:fde08a9691064561fa1e@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Xetra geschlossen: 1. Weihnachtstag
+DTSTART;VALUE=DATE:20261225
+DTEND;VALUE=DATE:20261226
+TRANSP:TRANSPARENT
+DESCRIPTION:deutsche Börsen · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Xetra geschlossen: 1. Weihnachtstag
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:50bba2bc31f45a962aa2@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Xetra geschlossen: Silvester
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+TRANSP:TRANSPARENT
+DESCRIPTION:deutsche Börsen · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Xetra geschlossen: Silvester
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:5be533093b0fac17311d@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:US-Börsen geschlossen: Neujahr
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270102
+TRANSP:TRANSPARENT
+DESCRIPTION:NYSE & Nasdaq · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: US-Börsen geschlossen: Neujahr
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c75a8bd108655397ebc6@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Xetra geschlossen: Neujahr
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270102
+TRANSP:TRANSPARENT
+DESCRIPTION:deutsche Börsen · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Xetra geschlossen: Neujahr
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:7f56990120f8605874b3@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:JP Morgan Chase & Co.: Quartalszahlen (JPM) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270115
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: JP Morgan Chase & Co.: Quartalszahlen (JPM) – vor Bö
+ rsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:0dca1724c777065ce82f@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Morgan Stanley: Quartalszahlen (MS) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270115
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Morgan Stanley: Quartalszahlen (MS) – vor Börsenbegi
+ nn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:9a62270ca9736ade0f19@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Wells Fargo & Company: Quartalszahlen (WFC) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270115
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Wells Fargo & Company: Quartalszahlen (WFC) – vor Bö
+ rsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:850cf4dc60f5df0083f0@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Bank of America Corporation: Quartalszahlen (BAC) – vor Börsenbe
+ ginn
+DTSTART;VALUE=DATE:20270115
+DTEND;VALUE=DATE:20270116
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Bank of America Corporation: Quartalszahlen (BAC) – v
+ or Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:55c08d3a3f885ab0ea12@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:UnitedHealth Group Incorporated: Quartalszahlen (UNH) – vor Börs
+ enbeginn
+DTSTART;VALUE=DATE:20270115
+DTEND;VALUE=DATE:20270116
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: UnitedHealth Group Incorporated: Quartalszahlen (UNH) 
+ – vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:5cfc5eb1c33ccb3ff2ee@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:US-Börsen geschlossen: Martin Luther King Day
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+TRANSP:TRANSPARENT
+DESCRIPTION:NYSE & Nasdaq · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: US-Börsen geschlossen: Martin Luther King Day
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:18afd0172f79afc70d2c@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Goldman Sachs Group\, Inc. (The): Quartalszahlen (GS) – vor Börs
+ enbeginn
+DTSTART;VALUE=DATE:20270119
+DTEND;VALUE=DATE:20270120
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Goldman Sachs Group\, Inc. (The): Quartalszahlen (GS) 
+ – vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:461a4e69348bdd3521d6@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:GE Aerospace: Quartalszahlen (GE) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270121
+DTEND;VALUE=DATE:20270122
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: GE Aerospace: Quartalszahlen (GE) – vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:fb28f39b91b3d9ece777@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Netflix\, Inc.: Quartalszahlen (NFLX) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270121
+DTEND;VALUE=DATE:20270122
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Netflix\, Inc.: Quartalszahlen (NFLX) – nach Börsens
+ chluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c082559c40edb7a61786@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Procter & Gamble Company (The): Quartalszahlen (PG) – vor Börsen
+ beginn
+DTSTART;VALUE=DATE:20270122
+DTEND;VALUE=DATE:20270123
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Procter & Gamble Company (The): Quartalszahlen (PG) –
+  vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:74b4105c41b4766cc74a@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Johnson & Johnson: Quartalszahlen (JNJ) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270126
+DTEND;VALUE=DATE:20270127
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Johnson & Johnson: Quartalszahlen (JNJ) – vor Börsen
+ beginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ff67ce0c6f7736db562c@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:RTX Corporation: Quartalszahlen (RTX) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270126
+DTEND;VALUE=DATE:20270127
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: RTX Corporation: Quartalszahlen (RTX) – vor Börsenbe
+ ginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:b985206a7df351350211@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Texas Instruments Incorporated: Quartalszahlen (TXN) – nach Börs
+ enschluss
+DTSTART;VALUE=DATE:20270126
+DTEND;VALUE=DATE:20270127
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Texas Instruments Incorporated: Quartalszahlen (TXN) 
+ – nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:336dbedef0d0f2e21d7f@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Visa Inc.: Quartalszahlen (V) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270126
+DTEND;VALUE=DATE:20270127
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Visa Inc.: Quartalszahlen (V) – nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cfc5961a0062a3cae19a@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Fed: Zinsentscheid
+DTSTART:20270127T190000Z
+DTEND:20270127T193000Z
+DESCRIPTION:Quelle: federalreserve.gov
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Fed: Zinsentscheid
+TRIGGER:-PT2100M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dfa04cf51963b97a8815@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:International Business Machines: Quartalszahlen (IBM) – nach Bör
+ senschluss
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270128
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: International Business Machines: Quartalszahlen (IBM) 
+ – nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:f8d95ff4894cc6e16807@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Lam Research Corporation: Quartalszahlen (LRCX) – nach Börsensch
+ luss
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270128
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Lam Research Corporation: Quartalszahlen (LRCX) – nac
+ h Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:db5dc160b5132bc267bf@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Meta Platforms\, Inc.: Quartalszahlen (META) – nach Börsenschlus
+ s
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270128
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Meta Platforms\, Inc.: Quartalszahlen (META) – nach B
+ örsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:612a519db68baa20e168@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Microsoft Corporation: Quartalszahlen (MSFT) – nach Börsenschlus
+ s
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270128
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Microsoft Corporation: Quartalszahlen (MSFT) – nach B
+ örsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:4711959121e8e012f95f@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Tesla\, Inc.: Quartalszahlen (TSLA) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270128
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Tesla\, Inc.: Quartalszahlen (TSLA) – nach Börsensch
+ luss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:3ec54f131515bde31137@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Apple Inc.: Quartalszahlen (AAPL) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270128
+DTEND;VALUE=DATE:20270129
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Apple Inc.: Quartalszahlen (AAPL) – nach Börsenschlu
+ ss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:5e62e9cc99f219f89518@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Intel Corporation: Quartalszahlen (INTC) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270128
+DTEND;VALUE=DATE:20270129
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Intel Corporation: Quartalszahlen (INTC) – nach Börs
+ enschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d459ad80902f08b22efd@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Mastercard Incorporated: Quartalszahlen (MA) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270128
+DTEND;VALUE=DATE:20270129
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Mastercard Incorporated: Quartalszahlen (MA) – vor B
+ örsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ee53ac9492c1476c1c12@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Thermo Fisher Scientific Inc: Quartalszahlen (TMO) – vor Börsenb
+ eginn
+DTSTART;VALUE=DATE:20270128
+DTEND;VALUE=DATE:20270129
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Thermo Fisher Scientific Inc: Quartalszahlen (TMO) – 
+ vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:80e019dc06bb476179a2@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Chevron Corporation: Quartalszahlen (CVX) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270129
+DTEND;VALUE=DATE:20270130
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Chevron Corporation: Quartalszahlen (CVX) – vor Börs
+ enbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:540a0cd78a3d866d1fd0@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:ExxonMobil Holdings Corporation: Quartalszahlen (XOM) – vor Börs
+ enbeginn
+DTSTART;VALUE=DATE:20270129
+DTEND;VALUE=DATE:20270130
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: ExxonMobil Holdings Corporation: Quartalszahlen (XOM) 
+ – vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:0af259f9080a4b61509a@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Palantir Technologies Inc.: Quartalszahlen (PLTR) – nach Börsens
+ chluss
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270202
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Palantir Technologies Inc.: Quartalszahlen (PLTR) – n
+ ach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:7b49875b95d4c5859ab4@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Walt Disney Company (The): Quartalszahlen (DIS) – vor Börsenbegi
+ nn
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270202
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Walt Disney Company (The): Quartalszahlen (DIS) – vor
+  Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:4afde3d523e0e7063781@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Advanced Micro Devices\, Inc.: Quartalszahlen (AMD) – nach Börse
+ nschluss
+DTSTART;VALUE=DATE:20270202
+DTEND;VALUE=DATE:20270203
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Advanced Micro Devices\, Inc.: Quartalszahlen (AMD) –
+  nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2b970c820b9a5052a004@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Amgen Inc.: Quartalszahlen (AMGN) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270202
+DTEND;VALUE=DATE:20270203
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Amgen Inc.: Quartalszahlen (AMGN) – nach Börsenschlu
+ ss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:8f112bea87be8e4a14fd@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Caterpillar\, Inc.: Quartalszahlen (CAT) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270202
+DTEND;VALUE=DATE:20270203
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Caterpillar\, Inc.: Quartalszahlen (CAT) – vor Börse
+ nbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:462b4906941a3b962099@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Merck & Company\, Inc.: Quartalszahlen (MRK) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270202
+DTEND;VALUE=DATE:20270203
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Merck & Company\, Inc.: Quartalszahlen (MRK) – vor B
+ örsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:8ec5a8d881b021a8c03d@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:AbbVie Inc.: Quartalszahlen (ABBV) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270203
+DTEND;VALUE=DATE:20270204
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: AbbVie Inc.: Quartalszahlen (ABBV) – vor Börsenbegin
+ n
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:60933e3094f41ef71687@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Alphabet Inc.: Quartalszahlen (GOOGL) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270203
+DTEND;VALUE=DATE:20270204
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Alphabet Inc.: Quartalszahlen (GOOGL) – nach Börsens
+ chluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:b558d50ec142555a2c5d@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Eli Lilly and Company: Quartalszahlen (LLY) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270203
+DTEND;VALUE=DATE:20270204
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Eli Lilly and Company: Quartalszahlen (LLY) – vor Bö
+ rsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:6a2ab5c7292fb5834381@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:EZB: Zinsentscheid
+DTSTART:20270204T131500Z
+DTEND:20270204T134500Z
+DESCRIPTION:mit Pressekonferenz · Quelle: ecb.europa.eu
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: EZB: Zinsentscheid
+TRIGGER:-PT1755M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:f6867e1f533d6cf87476@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Amazon.com\, Inc.: Quartalszahlen (AMZN) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270204
+DTEND;VALUE=DATE:20270205
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Amazon.com\, Inc.: Quartalszahlen (AMZN) – nach Börs
+ enschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d2700c671d74d7a1fed9@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Linde plc: Quartalszahlen (LIN) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270204
+DTEND;VALUE=DATE:20270205
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Linde plc: Quartalszahlen (LIN) – vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:6bafd21308c1d35eae8f@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Philip Morris International Inc: Quartalszahlen (PM) – vor Börse
+ nbeginn
+DTSTART;VALUE=DATE:20270204
+DTEND;VALUE=DATE:20270205
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Philip Morris International Inc: Quartalszahlen (PM) 
+ – vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:36eddac61b7f22374bce@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Arista Networks\, Inc.: Quartalszahlen (ANET) – nach Börsenschlu
+ ss
+DTSTART;VALUE=DATE:20270209
+DTEND;VALUE=DATE:20270210
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Arista Networks\, Inc.: Quartalszahlen (ANET) – nach 
+ Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:a2e72650d95e5ec6d22e@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Astera Labs\, Inc.: Quartalszahlen (ALAB) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270209
+DTEND;VALUE=DATE:20270210
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Astera Labs\, Inc.: Quartalszahlen (ALAB) – nach Bör
+ senschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:dc549f09f27b8a05cd76@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Coca-Cola Company (The): Quartalszahlen (KO) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270209
+DTEND;VALUE=DATE:20270210
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Coca-Cola Company (The): Quartalszahlen (KO) – vor B
+ örsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:6185147253702b078109@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Cisco Systems\, Inc.: Quartalszahlen (CSCO) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270210
+DTEND;VALUE=DATE:20270211
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Cisco Systems\, Inc.: Quartalszahlen (CSCO) – nach B
+ örsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:32a1b0d88f3a1de593c4@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Viking Therapeutics\, Inc.: Quartalszahlen (VKTX) – nach Börsens
+ chluss
+DTSTART;VALUE=DATE:20270210
+DTEND;VALUE=DATE:20270211
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Viking Therapeutics\, Inc.: Quartalszahlen (VKTX) – n
+ ach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:1040c09dbdf855b65cba@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Applied Materials\, Inc.: Quartalszahlen (AMAT) – nach Börsensch
+ luss
+DTSTART;VALUE=DATE:20270211
+DTEND;VALUE=DATE:20270212
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Applied Materials\, Inc.: Quartalszahlen (AMAT) – nac
+ h Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:592d16e7476d0f7d9928@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Nebius Group N.V.: Quartalszahlen (NBIS) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270211
+DTEND;VALUE=DATE:20270212
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Nebius Group N.V.: Quartalszahlen (NBIS) – vor Börse
+ nbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:60d203dfdfb4e5e70ce1@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:US-Börsen geschlossen: Presidents' Day
+DTSTART;VALUE=DATE:20270215
+DTEND;VALUE=DATE:20270216
+TRANSP:TRANSPARENT
+DESCRIPTION:NYSE & Nasdaq · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: US-Börsen geschlossen: Presidents' Day
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d4948ff95d8b06df5e2f@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Palo Alto Networks\, Inc.: Quartalszahlen (PANW) – nach Börsensc
+ hluss
+DTSTART;VALUE=DATE:20270216
+DTEND;VALUE=DATE:20270217
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Palo Alto Networks\, Inc.: Quartalszahlen (PANW) – na
+ ch Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:a93e45753512fb60a57c@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Walmart Inc.: Quartalszahlen (WMT) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270218
+DTEND;VALUE=DATE:20270219
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Walmart Inc.: Quartalszahlen (WMT) – vor Börsenbegin
+ n
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:8db9d5a0705b506b6340@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Home Depot\, Inc. (The): Quartalszahlen (HD) – vor Börsenbeginn
+DTSTART;VALUE=DATE:20270223
+DTEND;VALUE=DATE:20270224
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Home Depot\, Inc. (The): Quartalszahlen (HD) – vor B
+ örsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:5b9f3ded628ccf80452a@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:IonQ\, Inc.: Quartalszahlen (IONQ) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270224
+DTEND;VALUE=DATE:20270225
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: IonQ\, Inc.: Quartalszahlen (IONQ) – nach Börsenschl
+ uss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:726ea009124c41497a9e@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Joby Aviation\, Inc.: Quartalszahlen (JOBY) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270224
+DTEND;VALUE=DATE:20270225
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Joby Aviation\, Inc.: Quartalszahlen (JOBY) – nach B
+ örsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d1eb34b3e0e28ed6aa2c@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:NVIDIA Corporation: Quartalszahlen (NVDA) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270224
+DTEND;VALUE=DATE:20270225
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: NVIDIA Corporation: Quartalszahlen (NVDA) – nach Bör
+ senschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:b4e0a651bdc79fa3e032@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Recursion Pharmaceuticals\, Inc.: Quartalszahlen (RXRX) – nach B
+ örsenschluss
+DTSTART;VALUE=DATE:20270224
+DTEND;VALUE=DATE:20270225
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Recursion Pharmaceuticals\, Inc.: Quartalszahlen (RXRX)
+  – nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:35127db8de30c972c556@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Rocket Lab Corporation: Quartalszahlen (RKLB) – nach Börsenschlu
+ ss
+DTSTART;VALUE=DATE:20270225
+DTEND;VALUE=DATE:20270226
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Rocket Lab Corporation: Quartalszahlen (RKLB) – nach 
+ Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:fd4f05c2707b630876ae@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:SoundHound AI\, Inc.: Quartalszahlen (SOUN) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270225
+DTEND;VALUE=DATE:20270226
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: SoundHound AI\, Inc.: Quartalszahlen (SOUN) – nach B
+ örsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:87f106c13dbcc11e1a73@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:AST SpaceMobile\, Inc.: Quartalszahlen (ASTS) – nach Börsenschlu
+ ss
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270302
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: AST SpaceMobile\, Inc.: Quartalszahlen (ASTS) – nach 
+ Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:fb7455fb3160af010ea0@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Archer Aviation Inc.: Quartalszahlen (ACHR) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270302
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Archer Aviation Inc.: Quartalszahlen (ACHR) – nach B
+ örsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:88a49a7983f810704939@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Berkshire Hathaway Inc. New: Quartalszahlen (BRK-B)
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270302
+TRANSP:TRANSPARENT
+DESCRIPTION:Termin laut Unternehmen/Yahoo · Quelle: Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Berkshire Hathaway Inc. New: Quartalszahlen (BRK-B)
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:af6f0def80fbb13fc740@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:CrowdStrike Holdings\, Inc.: Quartalszahlen (CRWD) – vor Börsenb
+ eginn
+DTSTART;VALUE=DATE:20270302
+DTEND;VALUE=DATE:20270303
+TRANSP:TRANSPARENT
+DESCRIPTION:vor Börsenbeginn · Termin laut Unternehmen/Yahoo · Quelle: Y
+ ahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: CrowdStrike Holdings\, Inc.: Quartalszahlen (CRWD) – 
+ vor Börsenbeginn
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c5ac3957f722f578a177@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Broadcom Inc.: Quartalszahlen (AVGO) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270303
+DTEND;VALUE=DATE:20270304
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Broadcom Inc.: Quartalszahlen (AVGO) – nach Börsensc
+ hluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:4f618131b0f2a0b0d614@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Credo Technology Group Holding : Quartalszahlen (CRDO) – nach Bö
+ rsenschluss
+DTSTART;VALUE=DATE:20270303
+DTEND;VALUE=DATE:20270304
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Credo Technology Group Holding : Quartalszahlen (CRDO) 
+ – nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:274f2d82f020896d0f17@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Costco Wholesale Corporation: Quartalszahlen (COST) – nach Börse
+ nschluss
+DTSTART;VALUE=DATE:20270304
+DTEND;VALUE=DATE:20270305
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Costco Wholesale Corporation: Quartalszahlen (COST) –
+  nach Börsenschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:9773e8094ca539cf9bbd@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Oracle Corporation: Quartalszahlen (ORCL) – nach Börsenschluss
+DTSTART;VALUE=DATE:20270311
+DTEND;VALUE=DATE:20270312
+TRANSP:TRANSPARENT
+DESCRIPTION:nach Börsenschluss · Termin laut Unternehmen/Yahoo · Quelle:
+  Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Oracle Corporation: Quartalszahlen (ORCL) – nach Bör
+ senschluss
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:1a2f07a02baa555cc535@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Fed: Zinsentscheid
+DTSTART:20270317T190000Z
+DTEND:20270317T193000Z
+DESCRIPTION:mit Projektionen · Quelle: federalreserve.gov
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Fed: Zinsentscheid
+TRIGGER:-PT2100M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:e18fac540b6653c6157a@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:EZB: Zinsentscheid
+DTSTART:20270318T131500Z
+DTEND:20270318T134500Z
+DESCRIPTION:mit Pressekonferenz · Quelle: ecb.europa.eu
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: EZB: Zinsentscheid
+TRIGGER:-PT1755M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:58eed8ca2a807058a515@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Großer Verfall (Hexensabbat)
+DTSTART;VALUE=DATE:20270319
+DTEND;VALUE=DATE:20270320
+TRANSP:TRANSPARENT
+DESCRIPTION:Optionen und Futures auf Aktien und Indizes laufen aus – oft 
+ mehr Bewegung · Quelle: Regel (3. Freitag)
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Großer Verfall (Hexensabbat)
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:49eceb0d1bb1fb938e92@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Micron Technology\, Inc.: Quartalszahlen (MU)
+DTSTART;VALUE=DATE:20270324
+DTEND;VALUE=DATE:20270325
+TRANSP:TRANSPARENT
+DESCRIPTION:Termin laut Unternehmen/Yahoo · Quelle: Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Micron Technology\, Inc.: Quartalszahlen (MU)
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:8e0089d303c5fdf71651@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Intuitive Machines\, Inc.: Quartalszahlen (LUNR)
+DTSTART;VALUE=DATE:20270325
+DTEND;VALUE=DATE:20270326
+TRANSP:TRANSPARENT
+DESCRIPTION:Termin laut Unternehmen/Yahoo · Quelle: Yahoo Finance
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Intuitive Machines\, Inc.: Quartalszahlen (LUNR)
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c669077c590134f455cf@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:US-Börsen geschlossen: Karfreitag
+DTSTART;VALUE=DATE:20270326
+DTEND;VALUE=DATE:20270327
+TRANSP:TRANSPARENT
+DESCRIPTION:NYSE & Nasdaq · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: US-Börsen geschlossen: Karfreitag
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:f02328bbe75e85faef8f@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Xetra geschlossen: Karfreitag
+DTSTART;VALUE=DATE:20270326
+DTEND;VALUE=DATE:20270327
+TRANSP:TRANSPARENT
+DESCRIPTION:deutsche Börsen · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Xetra geschlossen: Karfreitag
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:3c1e9bda42e396f1cebf@kursfalke
+DTSTAMP:20261223T083028Z
+SUMMARY:Xetra geschlossen: Ostermontag
+DTSTART;VALUE=DATE:20270329
+DTEND;VALUE=DATE:20270330
+TRANSP:TRANSPARENT
+DESCRIPTION:deutsche Börsen · Quelle: Regel
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Morgen: Xetra geschlossen: Ostermontag
+TRIGGER:-PT900M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
