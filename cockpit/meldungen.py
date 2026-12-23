@@ -59,9 +59,38 @@ def entity_namen():
 _NEWS = {}
 
 
-def schlagzeilen(sym, n=4, stunden=40):
-    """Neueste Schlagzeilen zu einem Wert (Yahoo Finance), 20 Minuten zwischengespeichert."""
-    t, v = _NEWS.get(sym, (0, None))
+def google_news(name, n=4, tage=3):
+    """Schlagzeilen per Google-News-Suche nach dem Firmennamen (RSS, kostenlos). Nur Titel mit dem Namen darin."""
+    import xml.etree.ElementTree as ET
+    wort = (name or "").split()[0] if name else ""
+    if len(wort) < 4:
+        return []
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": f'"{wort}" when:{tage}d', "hl": "en-US", "gl": "US", "ceid": "US:en"})
+    out = []
+    try:
+        for it in ET.fromstring(holen(url)).iter("item"):
+            titel = (it.findtext("title") or "").strip()
+            quelle = it.find("source")
+            q = quelle.text if quelle is not None and quelle.text else ""
+            if q and titel.endswith(" - " + q):
+                titel = titel[: -len(q) - 3].strip()
+            if wort.lower() not in titel.lower():
+                continue
+            try:
+                dt = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(timezone.utc)
+            except Exception:
+                continue
+            out.append({"t": titel, "q": q or "Google News", "u": it.findtext("link") or "", "z": dt.isoformat(timespec="minutes")})
+    except Exception as e:
+        log(f"::warning::Google News {wort}: {str(e)[:120]}")
+    out.sort(key=lambda x: x["z"], reverse=True)
+    return out[:n]
+
+
+def schlagzeilen(sym, n=4, stunden=40, name=None):
+    """Neueste Schlagzeilen zu einem Wert (Yahoo Finance), 20 Minuten zwischengespeichert.
+    Mit name: findet Yahoo nichts, wird zusätzlich per Google News nach dem Firmennamen gesucht (Auslöser oft schon 2–3 Tage alt)."""
+    t, v = _NEWS.get((sym, bool(name)), (0, None))
     if v is not None and time.time() - t < 1200:
         return v
     out, grenze = [], datetime.now(timezone.utc) - timedelta(hours=stunden)
@@ -79,8 +108,10 @@ def schlagzeilen(sym, n=4, stunden=40):
             out.append({"t": c.get("title", "").strip(), "q": (c.get("provider") or {}).get("displayName", ""), "u": url, "z": dt.isoformat(timespec="minutes")})
     except Exception as e:
         log(f"::warning::Schlagzeilen {sym}: {str(e)[:120]}")
+    if name and not out:
+        out = google_news(name, n)
     out.sort(key=lambda x: x["z"], reverse=True)
-    _NEWS[sym] = (time.time(), out[:n])
+    _NEWS[(sym, bool(name))] = (time.time(), out[:n])
     return out[:n]
 
 
@@ -124,6 +155,34 @@ def scanner(region, jetzt):
                 r["h"] = news[0]
     return {"datum": str(heute), "stand": jetzt.astimezone(timezone.utc).isoformat(timespec="seconds"),
             "hoch": [r for r in alle if r["p"] > 0][:10], "tief": [r for r in reversed(alle) if r["p"] < 0][:10]}
+
+
+FRUEH_AB = 5.0          # Frühsignal: Anstieg ab +5 % (vorher erst bei 7–20 % je nach Größe gemeldet)
+FRUEH_PRO_TAG = 6       # höchstens so viele Frühsignale am Tag (damit es nicht zumüllt)
+FRUEH_KI_EXTRA = 8      # eigene KI-Aufrufe für Frühsignale, damit sie auch nachmittags eine Einschätzung bekommen
+FRUEH_PUSH_EXTRA = 4    # Frühsignale dürfen über das normale Push-Tageslimit hinaus melden
+
+
+def frueh(r, region):
+    """Früh dran: deutlicher Anstieg, aber (noch) unter der Schwelle von wichtig(). Nur aufwärts – es geht ums Einsteigen."""
+    return r["p"] >= FRUEH_AB and (r["m"] or 0) >= 1 and not wichtig(r, region)
+
+
+def serie(sym):
+    """Wie viele Tage in Folge die Aktie gestiegen ist und wie viel in 5 Handelstagen (Tageskurse von Yahoo)."""
+    try:
+        c = yf.download(sym, period="1mo", interval="1d", progress=False, auto_adjust=False)["Close"].dropna()
+        c = c.iloc[:, 0] if hasattr(c, "columns") else c
+        v = [float(x) for x in c.tolist()]
+        n = 0
+        for i in range(len(v) - 1, 0, -1):
+            if v[i] > v[i - 1]:
+                n += 1
+            else:
+                break
+        return {"anstieg_tage_in_folge": n, "veraenderung_5_tage_prozent": round((v[-1] / v[-6] - 1) * 100, 1) if len(v) >= 6 else None}
+    except Exception:
+        return {}
 
 
 def wichtig(r, region):
@@ -220,6 +279,13 @@ Regeln:
   Diese Deals wurden heute schon gemeldet und sind NICHT relevant: {json.dumps(heute_gemeldet, ensure_ascii=False)}
   Nenne für "firma" das börsennotierte Unternehmen, dessen Aktie am stärksten betroffen ist (meist das Übernahmeziel), und "ticker" als Yahoo-Ticker, wenn du ihn sicher kennst, sonst null.
 - Bei typ "bewegung" ist das Ereignis immer relevant; erkläre den Grund nur aus den Schlagzeilen (keine Schlagzeilen = "Grund noch unklar").
+- Bei typ "fruehsignal" (immer relevant): Die Aktie steigt gerade deutlich, die Bewegung kann erst am Anfang stehen. Sei hier bewusst spekulativ –
+  Simon und Max wollen früh einsteigen. Der Auslöser kann schon 1–3 Tage alt sein (Datum steht hinter jeder Schlagzeile).
+  Ist ein handfester, positiver Auslöser erkennbar (Produktion läuft, Auftrag, Zulassung, Zahlen/Prognose besser, Rohstoffpreis steigt, Aufnahme in Index)
+  und läuft der Anstieg erst 1–3 Tage ("anstieg_tage_in_folge"), dann richtung "long" und im tipp ein klarer spekulativer Kauf: Einstiegsidee
+  (z. B. "jetzt mit halber Position, Rest nach Rücksetzer"), Stopp (z. B. unter dem Tagestief oder rund 8 % unter dem Kurs) und eine Kursziel-Idee in Prozent;
+  dazu das größte Risiko (Gewinnmitnahmen nach mehreren Tagen Anstieg). Ohne erkennbaren Auslöser höchstens ein kleiner Momentum-Trade mit engem Stopp,
+  bei mehr als 4 Tagen in Folge oder über 40 % in 5 Tagen eher "abwarten" (zu spät). Der titel beginnt mit "Frühsignal: ".
 - titel: höchstens 70 Zeichen, Firmenname + Kern (z. B. "Modexus +23 %: Samsung übernimmt für 14,5 Mrd. $").
 - was: 1–2 Sätze, was passiert ist und warum. Kurs, Prozent und Börsenwert NICHT wiederholen (stehen schon in der Karte).
 - markt: 1–2 Sätze, was das für die Aktie, Konkurrenten, die Branche oder den Markt heißen kann (z. B. welche Werte mitziehen könnten).
@@ -353,7 +419,7 @@ def zyklus(jetzt, live, state, quotes):
     """Ein Durchgang. live = öffentliche live.json (wird ergänzt), state = interner Zustand (Zweig live, teils verschlüsselt)."""
     heute = jetzt.astimezone(BERLIN).strftime("%Y-%m-%d")
     if state.get("datum") != heute:
-        state.update(datum=heute, ki=0, pushes=0, gemeldet={}, deals=[], briefing=False)
+        state.update(datum=heute, ki=0, pushes=0, gemeldet={}, deals=[], briefing=False, frueh_n=0, ki_frueh=0, pushes_frueh=0)
     gesehen = state.setdefault("gesehen", {})
     for k in [k for k, v in gesehen.items() if v < (jetzt - timedelta(days=2)).isoformat()]:
         gesehen.pop(k)
@@ -392,6 +458,8 @@ def zyklus(jetzt, live, state, quotes):
             alt = state["gemeldet"].get(r["s"])
             if wichtig(r, region) and (alt is None or abs(r["p"]) - abs(alt) >= 10):
                 kandidaten.append(dict(r, region=region))
+            elif alt is None and frueh(r, region) and state.get("frueh_n", 0) < FRUEH_PRO_TAG and not any(k["s"] == r["s"] for k in kandidaten):
+                kandidaten.append(dict(r, region=region, frueh=True))
     # 2) unsere Werte (Live-Kurse der App)
     namen = entity_namen()
     for t, q in (quotes or {}).items():
@@ -400,6 +468,8 @@ def zyklus(jetzt, live, state, quotes):
         alt = state["gemeldet"].get(t)
         if abs(q[1]) >= 6 and (alt is None or abs(q[1]) - abs(alt) >= 10) and not any(k["s"] == t for k in kandidaten):
             kandidaten.append({"s": t, "n": namen[t], "p": round(q[1], 2), "k": round(q[0], 2), "w": "", "m": None, "unser": True})
+        elif alt is None and FRUEH_AB <= q[1] < 6 and state.get("frueh_n", 0) < FRUEH_PRO_TAG and not any(k["s"] == t for k in kandidaten):
+            kandidaten.append({"s": t, "n": namen[t], "p": round(q[1], 2), "k": round(q[0], 2), "w": "", "m": None, "unser": True, "frueh": True})
     # 3) Übernahme-Radar (06–23 Uhr, höchstens alle 10 Minuten)
     deals = []
     if 6 <= jetzt.astimezone(BERLIN).hour < 23 and time.time() - state.get("deal_zeit", 0) >= 590:
@@ -408,18 +478,26 @@ def zyklus(jetzt, live, state, quotes):
 
     neue = []
     if kandidaten or deals:
-        kandidaten.sort(key=lambda r: -abs(r["p"]) * (3 if r.get("unser") else 1 + math.log10(max(r["m"] or 1, 1))))
+        kandidaten.sort(key=lambda r: -abs(r["p"]) * (3 if r.get("unser") else 1 + math.log10(max(r["m"] or 1, 1))) * (1 if r.get("frueh") else 2))
         kandidaten = kandidaten[:6]
         items = []
         for r in kandidaten:
-            items.append({"id": r["s"], "typ": "bewegung", "name": r["n"], "ticker": r["s"], "veraenderung_heute_prozent": r["p"],
-                          "kurs": r["k"], "waehrung": r["w"], "boersenwert_mrd": r["m"], "in_unserer_app": bool(r.get("unser")),
-                          "schlagzeilen": [f"{x['t']} ({x['q']})" for x in schlagzeilen(r["s"])]})
+            it = {"id": r["s"], "typ": "fruehsignal" if r.get("frueh") else "bewegung", "name": r["n"], "ticker": r["s"], "veraenderung_heute_prozent": r["p"],
+                  "kurs": r["k"], "waehrung": r["w"], "boersenwert_mrd": r["m"], "in_unserer_app": bool(r.get("unser")),
+                  "schlagzeilen": [f"{x['t']} ({x['q']}, {x['z'][:10]})" for x in schlagzeilen(r["s"], name=r["n"])]}
+            if r.get("frueh"):
+                it.update(serie(r["s"]))
+                r["serie"] = {k: it.get(k) for k in ("anstieg_tage_in_folge", "veraenderung_5_tage_prozent")}
+            items.append(it)
         for i, d in enumerate(deals):
             items.append({"id": f"deal{i}", "typ": "deal_kandidat", "schlagzeilen": [f"{d['t']} ({d['q']}, {d['z'][11:16]} UTC)"]})
         texte = {}
-        if (os.getenv("CLAUDE_CODE_OAUTH_TOKEN") or os.getenv("COCKPIT_KI_LOKAL")) and state["ki"] < KI_PRO_TAG:
-            state["ki"] += 1
+        mit_frueh = any(r.get("frueh") for r in kandidaten)
+        if (os.getenv("CLAUDE_CODE_OAUTH_TOKEN") or os.getenv("COCKPIT_KI_LOKAL")) and (state["ki"] < KI_PRO_TAG or (mit_frueh and state.get("ki_frueh", 0) < FRUEH_KI_EXTRA)):
+            if state["ki"] < KI_PRO_TAG:
+                state["ki"] += 1
+            else:
+                state["ki_frueh"] = state.get("ki_frueh", 0) + 1
             try:
                 texte = {m.get("id"): m for m in ki_schreiben(items, state["deals"])}
             except Exception as e:
@@ -430,17 +508,23 @@ def zyklus(jetzt, live, state, quotes):
         zeit = jetzt.astimezone(timezone.utc).isoformat(timespec="minutes")
         for r, it in zip(kandidaten, items):
             t = texte.get(r["s"]) or {}
-            news = schlagzeilen(r["s"])
+            news = schlagzeilen(r["s"], name=r["n"])
             wort = r["n"].split()[0].lower()
             news = sorted(news, key=lambda x: wort not in x["t"].lower())
             quellen = [news[i] for i in t.get("quellen", []) if isinstance(i, int) and 0 <= i < len(news)] or news[:2]
-            m = {"id": f"{heute}-{r['s']}-{int(abs(r['p']) // 10)}", "z": zeit, "typ": "unser" if r.get("unser") else "bewegung",
+            vz = "+" if r["p"] > 0 else "−"
+            m = {"id": f"{heute}-{r['s']}-{'f' if r.get('frueh') else int(abs(r['p']) // 10)}", "z": zeit, "typ": "frueh" if r.get("frueh") else "unser" if r.get("unser") else "bewegung",
                  "s": r["s"], "n": r["n"], "p": r["p"], "k": r["k"], "w": r["w"],
-                 "titel": ki.text(t.get("titel"), 90, 14) or f"{r['n']} {'+' if r['p'] > 0 else '−'}{abs(r['p']):.1f} %".replace(".", ","),
+                 "titel": ki.text(t.get("titel"), 90, 14) or (("Frühsignal: " if r.get("frueh") else "") + f"{r['n']} {vz}{abs(r['p']):.1f} %").replace(".", ","),
                  "was": ki.text(t.get("was"), 400, 50) or (f"Neueste Schlagzeile: „{news[0]['t']}“" if news else "Grund noch unklar – keine Schlagzeile gefunden."),
                  "markt": ki.text(t.get("markt"), 400, 50), "tipp": ki.text(t.get("tipp"), 400, 50),
                  "richtung": t.get("richtung") if t.get("richtung") in ("long", "short", "abwarten") else "", "ki": bool(t), "quellen": quellen[:3],
-                 "impact": radar.impact_aus(t, quotes), "basis": {"k": r["k"], "spx": spx, "z": zeit} if r.get("k") else None}
+                 "impact": radar.impact_aus(t, quotes), "basis": {"k": r["k"], "spx": spx, "z": zeit} if r.get("k") else None,
+                 **({"serie": r["serie"]} if r.get("serie") else {})}
+            if r.get("frueh") and not m["titel"].startswith("Frühsignal"):
+                m["titel"] = ("Frühsignal: " + m["titel"])[:90]
+            if r.get("frueh"):
+                state["frueh_n"] = state.get("frueh_n", 0) + 1
             state["gemeldet"][r["s"]] = r["p"]
             neue.append(m)
         for i, d in enumerate(deals):
@@ -472,12 +556,18 @@ def zyklus(jetzt, live, state, quotes):
     ruhe = std >= 23 or std < 7
     if push and state.get("_subs") and not ruhe:
         payload = None
-        if neue and state["pushes"] < MAX_PUSH_PRO_TAG:
-            if len(neue) == 1:
-                m = neue[0]
+        frueh_neu = [m for m in neue if m["typ"] == "frueh"]
+        frueh_push = bool(frueh_neu) and state["pushes"] >= MAX_PUSH_PRO_TAG and state.get("pushes_frueh", 0) < FRUEH_PUSH_EXTRA
+        if frueh_push:
+            neue_push, state["pushes_frueh"] = frueh_neu, state.get("pushes_frueh", 0) + 1
+        else:
+            neue_push = neue
+        if neue and (state["pushes"] < MAX_PUSH_PRO_TAG or frueh_push):
+            if len(neue_push) == 1:
+                m = neue_push[0]
                 payload = {"title": m["titel"], "body": (m["was"] + (" 💡 " + m["tipp"] if m["tipp"] else ""))[:230], "url": f"{APP_URL}#m={m['id']}"}
             else:
-                payload = {"title": f"{len(neue)} neue Meldungen", "body": " · ".join(m["titel"] for m in neue)[:230], "url": f"{APP_URL}#meldungen"}
+                payload = {"title": f"{len(neue_push)} neue Meldungen", "body": " · ".join(m["titel"] for m in neue_push)[:230], "url": f"{APP_URL}#meldungen"}
         elif not state.get("briefing") and jetzt.astimezone(BERLIN).weekday() < 5 and std >= 7 and std < 10:
             b = briefing_heute(heute)
             if b:

@@ -283,3 +283,13 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - **Sofort-Orders:** Der Live-Dienst schaut zwischen den 5-Minuten-Durchgängen alle 15 Sekunden in den Eingang (gleiche Verarbeitung wie bisher, `meldungen.eingang_schnell`), holt für bestellte Werte einen frischen Kurs (`spiel.sofort`, Yahoo wie bisher) und veröffentlicht sofort. Die App fragt nach dem Senden alle 10 Sekunden nach (höchstens 3 Minuten) und meldet „Kauf ausgeführt: … zu … €“ bzw. „wartet“/„abgelehnt“.
 - Unverändert: Regeln (10.000 € Start, 1 € Gebühr, 0,1 % Spread, kein Kredit, Short bis Depotwert), Handelszeiten (Xetra 9–17:30, USA 15:30–22 Uhr, Krypto immer), Ausführung nur zum Kurs des Live-Dienstes.
 - Tests: tests/test_spiel_alarme.py (+5 Sofort), tests/test_eingang_schnell.py (neu), ausbau_test (Depot, Position, Order-Fenster, Duell-Ansicht).
+
+## Frühsignal ab +5 % und aufgeräumte Signale (23.12.2026)
+- **Frühsignal** (Wunsch Simon nach Almonty): Steigt eine Aktie ab 1 Mrd. Börsenwert (USA/Deutschland, Markt-Scanner) oder einer unserer Werte um **5 %**, kommt sofort eine Meldung „Frühsignal: …“ mit Auslöser und bewusst spekulativem Tipp (Einstieg, Stopp, Kursziel-Idee, Risiko). Vorher kam eine Meldung erst bei 7–20 % je nach Größe. Nur aufwärts; fallende Werte wie bisher (unsere Werte ab −6 %).
+- Dazu: wie viele Tage in Folge gestiegen, Veränderung in 5 Handelstagen (Yahoo-Tageskurse).
+- **Auslöser finden:** Hat Yahoo in 40 Stunden keine Schlagzeile, sucht der Dienst per Google News (RSS, kostenlos) nach dem Firmennamen in den letzten 3 Tagen – der Auslöser ist oft 1–3 Tage alt (Almonty: Sangdong-Meldung vom Montag).
+- **Grenzen gegen Zumüllen:** höchstens 6 Frühsignale am Tag, jeder Wert einmal; eigenes KI-Kontingent (8 Aufrufe) und eigenes Push-Kontingent (4) über die bisherigen Tageslimits hinaus. Größere Sprünge desselben Werts später wie bisher als Kurssprung.
+- In der App: Etikett „Frühsignal“, Serie unter dem Kurs, Tipp gleich aufgeklappt, Filter „Kurssprünge“ enthält Frühsignale.
+- **Signale aufgeräumt:** Die App zeigt nur die letzten 36 Stunden und je Aktie und Art nur die neueste Meldung; ein Hinweis nennt die Zahl der ausgeblendeten. Gilt für Signale, Radar und die Ideen-Übersicht. Gespeichert bleibt alles (Live-Dienst, Bilanz). Tipps: geschlossene Tipps waren schon aus der Liste raus („Raus heute“, nur der laufende Tag).
+- Fehler behoben: aufgeklappter Meldungstext („Was passiert ist & mein Tipp“) war im hellen Modus fast unsichtbar (feste Dunkelmodus-Farbe).
+- Tests: tests/test_fruehsignal.py (11), tests/app/frueh_test.js (6).

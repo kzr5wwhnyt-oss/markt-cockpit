@@ -423,11 +423,13 @@ details.more > *:not(summary) { margin-top: 8px; }
 .mhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 500 .66rem var(--mono); color: var(--muted); text-transform: uppercase; }
 .mtyp { font: 700 .6rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line2); }
 .mtyp.deal { background: var(--accent); color: #000; border-color: var(--accent); } .mtyp.unser { color: var(--accent); border-color: var(--accent-line); }
+.mtyp.frueh { color: var(--accent); border-color: var(--accent); font-weight: 800; }
+.mserie { font-size: .8rem; margin-top: 2px; }
 .mtitel { font-weight: 700; font-size: 1.08rem; line-height: 1.28; letter-spacing: -.02em; }
 .mkurs { font: 500 .78rem var(--mono); color: var(--muted); }
 .mkurs b { color: var(--fg); margin-right: 6px; }
 .mkurs .pos, .mkurs .neg { font-weight: 700; }
-.mcard p { font-size: .91rem; line-height: 1.5; color: #d8d6cf; }
+.mcard p { font-size: .91rem; line-height: 1.5; color: var(--text1); }
 .mbox { background: var(--panel2); border-radius: 4px; padding: 10px 12px; }
 .mbox b { display: flex; align-items: center; gap: 8px; font: 700 .62rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
 .mbox.tipp { background: var(--accent-bg); border: 1px solid var(--accent-line); }
@@ -536,7 +538,7 @@ details.more > *:not(summary) { margin-top: 8px; }
 .pava.big { width: 96px; height: 96px; font-size: 1.6rem; }
 .pava.sm { width: 26px; height: 26px; font-size: .6rem; border-width: 1px; }
 .pcard { display: flex; gap: 14px; align-items: center; }
-.pcard .cap { font-size: .95rem; color: #d8d6cf; margin-top: 4px; font-style: italic; }
+.pcard .cap { font-size: .95rem; color: var(--text2); margin-top: 4px; font-style: italic; }
 .pcard .nm3 { font-weight: 700; font-size: 1.1rem; }
 .pedit { display: flex; flex-direction: column; gap: 10px; }
 .pedit .prow { display: flex; gap: 14px; align-items: center; }
@@ -2478,7 +2480,7 @@ function tipRow2(t, i, geheim) {
 }
 
 /* ---------- MELDUNGEN ---------- */
-const MTYP = { deal: ["Übernahme", "deal"], bewegung: ["Kurssprung", ""], unser: ["Unser Wert", "unser"], sec: ["SEC-Meldung", "sec"], pr: ["Pressemitteilung", "pr"], buzz: ["Reddit", "buzz"], insider: ["Insider-Kauf", "insider"], fonds: ["Investor", "fonds"] };
+const MTYP = { deal: ["Übernahme", "deal"], bewegung: ["Kurssprung", ""], unser: ["Unser Wert", "unser"], frueh: ["Frühsignal", "frueh"], sec: ["SEC-Meldung", "sec"], pr: ["Pressemitteilung", "pr"], buzz: ["Reddit", "buzz"], insider: ["Insider-Kauf", "insider"], fonds: ["Investor", "fonds"] };
 function scanRow(r) {
   return h("div", { class: "row tap", onclick: () => openScan(r) },
     h("div", { class: "grow" }, h("div", { class: "t1" }, r.n), h("div", { class: "t2" }, `${r.s} · ${r.m >= 1000 ? f(r.m / 1000, 1) + " Bio." : f(r.m, r.m < 10 ? 1 : 0) + " Mrd."} ${r.w === "EUR" ? "€" : "$"} Börsenwert`)),
@@ -3168,8 +3170,10 @@ function meldCard(m) {
     h("div", { class: "mtitel" }, m.titel),
     m.s ? h("div", { class: "mkurs num" }, h("b", { class: "mono" }, tkShort(m.s)), m.n || "", isNum(m.k) ? ` · ${pxd(m.k)} ${m.w || ""}` : "",
       isNum(m.p) ? h("span", { class: cl(m.p) }, "  " + pc(m.p, 1) + " heute") : null) : null,
+    m.serie && (m.serie.anstieg_tage_in_folge || isNum(m.serie.veraenderung_5_tage_prozent)) ? h("div", { class: "mserie t2" },
+      [m.serie.anstieg_tage_in_folge ? `${m.serie.anstieg_tage_in_folge}. Tag in Folge im Plus` : null, isNum(m.serie.veraenderung_5_tage_prozent) ? `${pc(m.serie.veraenderung_5_tage_prozent, 1)} in 5 Handelstagen` : null].filter(Boolean).join(" · ")) : null,
     impactBox(m) || (m.markt ? h("p", { class: "mmarkt" }, m.markt) : null),
-    m.was || m.tipp ? h("details", { class: "mdet" }, h("summary", {}, "Was passiert ist & mein Tipp", m.richtung ? h("span", { class: "dir " + (m.richtung === "abwarten" ? "wait" : m.richtung) }, R[m.richtung]) : null),
+    m.was || m.tipp ? h("details", { class: "mdet", ...(m.typ === "frueh" ? { open: "" } : {}) }, h("summary", {}, "Was passiert ist & mein Tipp", m.richtung ? h("span", { class: "dir " + (m.richtung === "abwarten" ? "wait" : m.richtung) }, R[m.richtung]) : null),
       m.was ? h("p", {}, m.was) : null,
       m.markt && (m.impact || m.jetzt) ? h("div", { class: "mbox" }, h("b", {}, "Was das für den Markt heißen kann"), h("p", {}, m.markt)) : null,
       m.tipp ? h("div", { class: "mbox tipp" }, h("b", {}, ic("bulb", "l"), "Mein Tipp"), h("p", {}, m.tipp)) : null) : null,
@@ -3215,7 +3219,7 @@ function tipMini(t, i) {
     mcLine(t));
 }
 function renderStart() {
-  const el = $("#start"), M = (LV && LV.meldungen) || [], tips = DK ? [...dkTipps(), ...dkGeheim()] : [];
+  const el = $("#start"), M = aktuelleMeldungen(), tips = DK ? [...dkTipps(), ...dkGeheim()] : [];
   const top = M.slice().sort((a, b) => wichtig(b) - wichtig(a)).slice(0, 3);
   el.replaceChildren(...[
     h("div", { class: "hello2", id: "greet" }),
@@ -3915,7 +3919,7 @@ function openDatenstatus() {
 function ideen() {
   const out = [], L = LV || {};
   allTips().forEach((t) => out.push({ q: t.geheim ? "Geheimtipp" : "Tipp", s: t.ticker, r: t.richtung, t: t.titel, w: 100 + (t.conviction || 3) * 5, fn: () => openTip(t) }));
-  ((L.meldungen) || []).filter((m) => m.s && (m.richtung === "long" || m.richtung === "short")).slice(0, 12).forEach((m) => out.push({ q: "Signal", s: m.s, r: m.richtung, t: m.titel, w: 80 + warnstufe(m) * 5, fn: () => { showTab("meldungen"); openMeldung(m.id); } }));
+  aktuelleMeldungen(L.meldungen).filter((m) => m.s && (m.richtung === "long" || m.richtung === "short")).slice(0, 12).forEach((m) => out.push({ q: "Signal", s: m.s, r: m.richtung, t: m.titel, w: 80 + warnstufe(m) * 5, fn: () => { showTab("meldungen"); openMeldung(m.id); } }));
   ((L.insider || {}).liste || []).slice(0, 8).forEach((x) => out.push({ q: "Insider", s: x.s, r: "long", t: `${x.wer} kauft für ${mio(x.wert)}`, w: 70 + (x.chef ? 6 : 0), fn: () => { state.mf = "insider"; showTab("meldungen"); renderMeldungen(); } }));
   ((L.buzz || {}).liste || []).slice(0, 6).forEach((x) => x && x.s && out.push({ q: "Reddit", s: x.s, r: null, t: `${x.n || x.s}: ${x.m || ""} Posts`, w: 60, fn: () => { state.mf = "buzz"; showTab("meldungen"); renderMeldungen(); } }));
   rows("signale").slice(0, 10).forEach((r) => out.push({ q: "Scanner", s: r.ticker, r: /short/i.test(r.signal || "") ? "short" : "long", t: `${r.name}: ${r.signal}`, w: 50, fn: () => { showTab("ideen"); goPane("ideen", "liste"); } }));
@@ -3945,9 +3949,16 @@ setTimeout(() => { try { const D = DEPOT.get(); if (!me() || !(D.pos.length || D
 
 /* ---------- SIGNALE ---------- */
 const MFILTER = [["", "Alle"], ["deal", "Übernahmen"], ["insider", "Insider"], ["fonds", "Investoren"], ["buzz", "Reddit"], ["sec", "SEC"], ["sprung", "Kurssprünge"]];
-const mPasst = (m, f) => !f || (f === "deal" ? (m.typ === "deal" || /Fusion|Übernahme/.test(m.art || "")) : f === "sprung" ? (m.typ === "bewegung" || m.typ === "unser") : f === "sec" ? (m.typ === "sec" || m.typ === "pr") : m.typ === f);
+const mPasst = (m, f) => !f || (f === "deal" ? (m.typ === "deal" || /Fusion|Übernahme/.test(m.art || "")) : f === "sprung" ? (m.typ === "bewegung" || m.typ === "unser" || m.typ === "frueh") : f === "sec" ? (m.typ === "sec" || m.typ === "pr") : m.typ === f);
+const MELD_STUNDEN = 36;
+function aktuelleMeldungen(alle) {  // Signale aufgeräumt: nur die letzten 36 Stunden und je Wert und Art nur die neueste Meldung – alles bleibt im Live-Dienst und in der Bilanz gespeichert
+  const M = alle || (LV && LV.meldungen) || [], cut = new Date(Date.now() - MELD_STUNDEN * 3600e3).toISOString(), neu = {};
+  const key = (m) => m.s ? `${m.s}|${m.typ === "unser" || m.typ === "frueh" ? "bewegung" : m.typ}` : m.id;
+  M.forEach((m) => { const k = key(m); if (!neu[k] || m.z > neu[k].z) neu[k] = m; });
+  return M.filter((m) => m.z >= cut && neu[key(m)] === m);
+}
 function renderMeldungen() {
-  const M = (LV && LV.meldungen) || [], S = (LV && LV.scan) || {}, reg = state.scanReg || "us", R = S[reg], mf = state.mf || "";
+  const M = aktuelleMeldungen(), versteckt = ((LV && LV.meldungen) || []).length - M.length, S = (LV && LV.scan) || {}, reg = state.scanReg || "us", R = S[reg], mf = state.mf || "";
   const L = M.filter((m) => mPasst(m, mf));
   $("#meld").replaceChildren(...[
     pushOn() ? null : pushCard(),
@@ -3962,7 +3973,8 @@ function renderMeldungen() {
     ...(mf === "fonds" ? [sech("Große Investoren", null), ...[fondsView()].flat()] : []),
     mf === "fonds" && L.length ? sech("Neue Depot-Meldungen", null) : null,
     ...(L.length ? L.map(meldCard) : mf === "insider" || mf === "fonds" ? [] : [h("div", { class: "card empty" }, LV ? (mf ? "Dazu gibt es gerade keine Meldung." : "Noch keine Meldungen in den letzten Tagen.") : "Meldungen werden geladen …")]),
-    h("p", { class: "note" }, "Radar: SEC-Pflichtmitteilungen und Pressemitteilungen jede Minute, Reddit alle 10 Minuten, der ganze Markt auf Kurssprünge alle 5 Minuten. Pushes nur bei spürbarer erwarteter Reaktion."),
+    versteckt > 0 ? h("p", { class: "note" }, `${versteckt} ältere oder überholte Meldung${versteckt === 1 ? "" : "en"} ausgeblendet – Signale zeigen die letzten ${MELD_STUNDEN} Stunden, je Aktie nur die neueste.`) : null,
+    h("p", { class: "note" }, "Radar: SEC-Pflichtmitteilungen und Pressemitteilungen jede Minute, Reddit alle 10 Minuten, der ganze Markt auf Kurssprünge alle 5 Minuten. Pushes nur bei spürbarer erwarteter Reaktion. Frühsignal: steigt eine Aktie ab 1 Mrd. Börsenwert um 5 %, kommt sofort eine Meldung mit Auslöser und spekulativem Tipp (höchstens 6 am Tag)."),
     pushOn() ? h("div", { class: "pushon" }, ic("bell", "l"), "Push ist an", h("button", { onclick: pushAus }, "ausschalten")) : null,
     h("details", { class: "card scanbox", id: "scan" }, h("summary", {}, "Markt-Scanner: Gewinner & Verlierer"),
       h("div", { class: "seg", role: "group" }, ...[["us", "USA"], ["de", "Deutschland"]].map(([k, l]) => h("button", { "aria-pressed": String(k === reg), onclick: () => { state.scanReg = k; renderMeldungen(); $("#scan").open = true; } }, l))),
