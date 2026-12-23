@@ -189,6 +189,17 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
     w2.localStorage.removeItem("ck.chatcode");
     feld.value = "  " + code.slice(0, 40) + "\n" + code.slice(40) + " \n"; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(300);
     await check("Umzug: Code mit Leerzeichen/Zeilenumbruch klappt trotzdem", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "ja");
+    w2.localStorage.removeItem("ck.chatcode");
+    feld.value = code.slice(code.indexOf(":") + 1); [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(300);
+    await check("Umzug: Code ohne Anfang „KURSFALKE-UMZUG-1:“ klappt trotzdem", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "ja");
+    w2.localStorage.removeItem("ck.chatcode");
+    feld.value = "Kursfalke-Umzug-1：" + code.slice(code.indexOf(":") + 1); [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(300);
+    await check("Umzug: veränderter Anfang (Groß/klein, Doppelpunkt) klappt trotzdem", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "ja");
+    w2.localStorage.removeItem("ck.chatcode");
+    feld.value = code + code; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(300);
+    await check("Umzug: doppelt eingefügter Code klappt trotzdem", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "ja");
+    feld.value = "Hallo Max, wie geht's?"; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(200);
+    await check("Umzug: normaler Text wird abgelehnt", () => /kein Umzugs-Code/.test(d2.querySelector("#sheet .stale").textContent) && "abgelehnt");
     w2.close();
   }
   // --- Übersichtlichkeit: keine Nachricht doppelt, Tipps in 4 Bereichen, Werkzeuge ---

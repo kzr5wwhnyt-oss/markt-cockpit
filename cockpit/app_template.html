@@ -1906,12 +1906,16 @@ function umzugCode() {
   return UMZUG_PRAEFIX + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function umzugEinlesen(text) {
-  const roh = String(text || ""), s = roh.replace(/\s+/g, ""), i = s.indexOf(UMZUG_PRAEFIX);
-  if (i < 0) throw new Error(!s ? "Zwischenablage leer – in der alten App „Umzugs-Code kopieren“ tippen, dann hier ins Feld tippen und „Einfügen“."
-    : /^https?:/i.test(s) ? "In der Zwischenablage ist ein Link, nicht der Code – bitte in der alten App neu kopieren."
-    : "Das ist kein Umzugs-Code – bitte in der alten App neu kopieren und danach nichts anderes kopieren.");
-  let d; try { d = JSON.parse(new TextDecoder().decode(b64u(s.slice(i + UMZUG_PRAEFIX.length).replace(/[^A-Za-z0-9_-]/g, "")))); }
-  catch (e) { throw new Error("Der Code ist unvollständig – bitte in der alten App neu kopieren."); }
+  const s = String(text || "").replace(/\s+/g, "");
+  if (!s) throw new Error("Zwischenablage leer – in der alten App „Umzugs-Code kopieren“ tippen, dann hier ins Feld tippen und „Einfügen“.");
+  if (/^https?:/i.test(s)) throw new Error("In der Zwischenablage ist ein Link, nicht der Code – bitte in der alten App neu kopieren.");
+  // Anfang „KURSFALKE-UMZUG-1:“ ist nur eine Markierung: fehlt oder verändert er sich beim Einfügen, zählt der Inhalt
+  const m = /UMZUG-?1[:：]/i.test(s), teile = s.split(/[A-Za-z-]*UMZUG-?1[:：]/i).filter(Boolean);  // doppelt eingefügt? jeden Teil probieren
+  let d = null;
+  for (const teil of teile) { try { const x = JSON.parse(new TextDecoder().decode(b64u(teil.replace(/[^A-Za-z0-9_+/=-]/g, "").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""))));
+    if (x && typeof x === "object") { d = x; break; } } catch (e) {} }
+  if (!d) throw new Error(m ? "Der Code ist unvollständig – bitte in der alten App neu kopieren." : "Das ist kein Umzugs-Code – bitte in der alten App neu kopieren und danach nichts anderes kopieren.");
+  if (!d || typeof d !== "object") throw new Error("Das ist kein Umzugs-Code – bitte in der alten App neu kopieren.");
   const keys = Object.keys(d).filter((k) => k.startsWith("ck.") && !UMZUG_NICHT.test(k) && typeof d[k] === "string");
   if (!keys.length) throw new Error("Der Code ist leer.");
   keys.forEach((k) => localStorage.setItem(k, d[k]));
@@ -1919,7 +1923,8 @@ function umzugEinlesen(text) {
 }
 function openUmzug() {
   const hinweis = h("p", { class: "stale", hidden: "" });
-  const feld = h("textarea", { class: "inp", rows: "3", placeholder: "Hier tippen, lange drücken → „Einfügen“", autocomplete: "off", spellcheck: "false", style: "font:500 .72rem var(--mono);resize:none" });
+  const feld = h("textarea", { class: "inp", rows: "3", placeholder: "Hier tippen, lange drücken → „Einfügen“", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false",
+    style: "font:500 .72rem var(--mono);resize:none;width:100%;max-width:100%;box-sizing:border-box;word-break:break-all;overflow-wrap:anywhere" });
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Umzug auf das neue Symbol"),
     h("p", { class: "note" }, "Jedes Symbol auf dem Home-Bildschirm hat einen eigenen Speicher. So nimmst du alles mit: Chat-Code, Profilbilder, Depot, Watchlist, Alarme, Bewertungen und Einstellungen. Alles bleibt auf deinem Handy – es wird nichts gesendet."),
     h("div", { class: "eyebrow" }, "1 · In der alten App"),
