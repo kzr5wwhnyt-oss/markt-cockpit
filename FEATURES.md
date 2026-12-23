@@ -270,5 +270,6 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - Unverändert: Verschlüsselung, Schlüssel, Live-Dienst, Lesen des Chats, Push-Versand über Apple.
 - Schutz: nur Anfragen von der Kursfalke-Seite, nur verschlüsselte Felder (Klartext, Zusatzfelder, fremde Ziele werden abgewiesen), feste Ziele, Größengrenze. Der Briefkasten kann nichts entschlüsseln.
 - Ändern/neu hochladen: `cd briefkasten && npx wrangler deploy` (Cloudflare-Login nötig). Test: `node briefkasten/test.mjs`.
+- Die Adresse steht zusätzlich in der Sicherheitsregel der Seite (Content-Security-Policy, connect-src) – sonst verwirft Safari die Anfrage mit „Load failed“. Geprüft in echtem WebKit, nicht nur jsdom.
 - Rückweg: in app_template.html `BRIEFKASTEN = ""` setzen → App schickt wieder direkt an ntfy.sh.
 - Push-Fehlermeldung nennt jetzt Schritt und Grund (z. B. „Senden an den Live-Dienst – TypeError: Load failed“) und bleibt in der Push-Karte sichtbar.
