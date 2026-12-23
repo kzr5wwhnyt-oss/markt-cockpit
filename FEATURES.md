@@ -301,3 +301,8 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - Order-Fenster warnt, wenn ein frei getippter Name kein bekannter Ticker ist (Anlass: Order „AMAZON“ statt AMZN blieb mit „kein Kurs“ hängen).
 - Tests: tests/app/vorschlag_test.js (10), briefkasten/test.mjs (+4).
 - Wartende Spielgeld-Orders lassen sich unter Mein Depot → Offene Orders **zurückziehen** (Order `art: "storno"` mit `ziel` = Order-ID; nur die eigene, nur solange sie wartet; kostet nichts; im Protokoll „zurückgezogen“). Antwortet der Live-Dienst nicht (z. B. alte Version), wird der Knopf nach 15 Minuten wieder angeboten.
+
+## Fehlerbehebungen 23.12.2026 (abends)
+- Filterleisten (Signale, Kalender, Ideen-Zentrale) sprangen beim Antippen eines Filters an den Anfang zurück: `chipsHalten()` (in `fill` und `renderMeldungen`) behält die seitliche Scrollposition. In WebKit geprüft: vorher 325 → 0, jetzt 325 → 325.
+- Etiketten „Reddit“ und „Investoren“ im hellen Modus kaum lesbar (Kontrast 2,0) → eigene dunklere Farben `--buzz`/`--fonds` im hellen Modus.
+- Trade-Republic-Filter geprüft und verworfen: Name-Suche bei Lang & Schwarz erkennt IBM, JPMorgan, ExxonMobil u. a. nicht → würde echte Meldungen wegfiltern; Meldungen bleiben vollständig.

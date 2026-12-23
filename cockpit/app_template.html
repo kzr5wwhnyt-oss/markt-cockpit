@@ -801,7 +801,7 @@ main { padding: 4px 16px 0; }
 .mhead .mz { margin-left: auto; font-size: .74rem; color: var(--muted); }
 .mart { font-size: .72rem; color: var(--muted); }
 .mtyp { font: 700 .66rem var(--sans); letter-spacing: .02em; text-transform: none; border-radius: 6px; }
-.mtyp.sec { background: rgba(120,160,255,.14); color: var(--sec); } .mtyp.pr { background: rgba(255,255,255,.08); color: var(--fg); } .mtyp.buzz { background: rgba(255,69,0,.16); color: #ff7a45; }
+.mtyp.sec { background: rgba(120,160,255,.14); color: var(--sec); } .mtyp.pr { background: rgba(255,255,255,.08); color: var(--fg); } .mtyp.buzz { background: rgba(255,69,0,.16); color: var(--buzz, #ff7a45); }
 .mtitel { font-size: 1.05rem; line-height: 1.3; }
 .mmarkt { font-size: .9rem; color: var(--text2); }
 .impact { display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,.035); border-radius: 14px; padding: 11px 12px; }
@@ -888,7 +888,7 @@ main { padding: 4px 16px 0; }
 .agk-bar i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--bg); transform: translate(-50%, -50%); }
 .ag-chart { border: 1px solid var(--edge); border-radius: 14px; padding: 8px; }
 .ag-chart svg { display: block; }
-.mtyp.insider { background: var(--long-bg); color: var(--long); } .mtyp.fonds { background: rgba(160,120,255,.16); color: #c3a8ff; }
+.mtyp.insider { background: var(--long-bg); color: var(--long); } .mtyp.fonds { background: rgba(160,120,255,.16); color: var(--fonds, #c3a8ff); }
 .ins .brow { color: var(--fg); text-decoration: none; }
 .ins .it1 { font-size: .88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ins .brow .right { width: auto; min-width: 74px; }
@@ -928,7 +928,7 @@ main { padding: 4px 16px 0; }
   --fg: #0f1c31; --muted: #4c5c74; --dim: #77859b;
   --ink: #23457f; --ink-strong: #12305f; --ink-soft: #5b75a3; --warm: #cf530b; --accent: #e25a0e; --accent-bg: rgba(226,90,14,.10); --accent-line: rgba(226,90,14,.45);
   --long: #0d8048; --short: #c3263a; --long-bg: rgba(13,128,72,.10); --short-bg: rgba(195,38,58,.10);
-  --topbg: #e8edf3; --text1: #0f1c31; --text2: #2c3b52; --wait: #4c5c74; --sec: #23457f;
+  --topbg: #e8edf3; --text1: #0f1c31; --text2: #2c3b52; --wait: #4c5c74; --sec: #23457f; --buzz: #a93a08; --fonds: #5b35b0;
   color-scheme: light;
 } }
 :root[data-theme="light"] {
@@ -936,7 +936,7 @@ main { padding: 4px 16px 0; }
   --fg: #0f1c31; --muted: #4c5c74; --dim: #77859b;
   --ink: #23457f; --ink-strong: #12305f; --ink-soft: #5b75a3; --warm: #cf530b; --accent: #e25a0e; --accent-bg: rgba(226,90,14,.10); --accent-line: rgba(226,90,14,.45);
   --long: #0d8048; --short: #c3263a; --long-bg: rgba(13,128,72,.10); --short-bg: rgba(195,38,58,.10);
-  --topbg: #e8edf3; --text1: #0f1c31; --text2: #2c3b52; --wait: #4c5c74; --sec: #23457f;
+  --topbg: #e8edf3; --text1: #0f1c31; --text2: #2c3b52; --wait: #4c5c74; --sec: #23457f; --buzz: #a93a08; --fonds: #5b35b0;
   color-scheme: light;
 }
 html, body { background: var(--bg); }
@@ -3368,7 +3368,12 @@ function vorjahrSPX() {
   return { datum: alt.datum, wert: alt.spx, pct: (jetzt / alt.spx - 1) * 100 };
 }
 
-const fill = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false));
+function chipsHalten(el, fn) {  // Filterleisten (.chips) werden neu gebaut – ihre seitliche Scrollposition bleibt erhalten, sonst springt die Leiste an den Anfang
+  const alt = el ? [...el.querySelectorAll(".chips")].map((c) => c.scrollLeft) : [];
+  fn();
+  if (el && alt.some((x) => x)) el.querySelectorAll(".chips").forEach((c, i) => { if (alt[i]) c.scrollLeft = alt[i]; });
+}
+const fill = (el, ...k) => chipsHalten(el, () => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)));
 /* =================== AUSBAU: Depot & Watchlist, Alarme, Spielgeld-Duell, Risiko-Rechner, Bilanz, Kalender, Suche, Datenstatus, Ideen-Zentrale =================== */
 const TKRX = /^[A-Z0-9^][A-Z0-9.\-=^]{0,14}$/;
 const zahl = (v) => { const x = parseFloat(String(v == null ? "" : v).replace(/\./g, (m, i, s) => (/,/.test(s) ? "" : ".")).replace(",", ".")); return isFinite(x) ? x : null; };
@@ -4032,7 +4037,7 @@ function aktuelleMeldungen(alle) {  // Signale aufgeräumt: nur die letzten 36 S
 function renderMeldungen() {
   const M = aktuelleMeldungen(), versteckt = ((LV && LV.meldungen) || []).length - M.length, S = (LV && LV.scan) || {}, reg = state.scanReg || "us", R = S[reg], mf = state.mf || "";
   const L = M.filter((m) => mPasst(m, mf));
-  $("#meld").replaceChildren(...[
+  chipsHalten($("#meld"), () => $("#meld").replaceChildren(...[
     pushOn() ? null : pushCard(),
     h("div", { class: "chips", role: "group", "aria-label": "Filter" }, ...MFILTER.map(([k, l]) => h("button", { class: "fchip", "aria-pressed": String(k === mf), onclick: () => { haptic(); state.mf = k; renderMeldungen(); } }, l,
       (() => { const n = k === "insider" ? ((LV && LV.insider && LV.insider.liste) || []).length : k === "fonds" ? 0 : k ? M.filter((m) => mPasst(m, k)).length : 0; return n ? h("small", {}, String(n)) : null; })()))),
@@ -4054,7 +4059,7 @@ function renderMeldungen() {
         h("div", { class: "scanh", style: "margin-top:12px" }, "Verlierer"), h("div", { class: "list" }, ...(R.tief.length ? R.tief.map(scanRow) : [h("div", { class: "empty" }, "keine")])),
         h("div", { class: "src" }, `Alle Aktien ab 1 Mrd. Börsenwert · ${tagLang(R.datum)} · Stand ${bZeit(R.stand)} · Yahoo Finance`))
         : h("div", { class: "empty" }, LV ? "Der Scanner läuft, sobald die Börse offen ist." : "Lädt …")),
-  ].filter(Boolean));
+  ].filter(Boolean)));
   renderBadge();
 }
 
