@@ -1,6 +1,6 @@
 """Spielgeld-Duell Simon gegen Max (Master-Prompt 3.4) – läuft im Live-Dienst.
 
-Regeln (für beide gleich): Start 500.000 € (bis 23.12.2026: 10.000 €), je Order 1 € Gebühr + 0,1 % Spread, Long und Short, kein Kredit.
+Regeln (für beide gleich): Start 10.000 €, je Order 1 € Gebühr + 0,1 % Spread, Long und Short, kein Kredit.
 Der Ausführungskurs kommt immer vom Live-Dienst (live.json → q), nie vom Handy. Ist die Börse zu oder der Kurs nicht von heute,
 wartet die Order und wird zum ersten Kurs nach Öffnung ausgeführt. Kurse sind die Abrufkurse des Live-Dienstes (Yahoo, ggf. verzögert).
 Orders kommen verschlüsselt über ntfy (meldungen.anmeldungen_lesen → state["_orders"]).
@@ -9,8 +9,7 @@ Orders kommen verschlüsselt über ntfy (meldungen.anmeldungen_lesen → state["
 import re
 from datetime import datetime, timedelta
 
-START, GEBUEHR, SPREAD = 500000.0, 1.0, 0.001
-START_ALT = 10000.0  # unberührte Konten mit altem Start werden einmalig angehoben
+START, GEBUEHR, SPREAD = 10000.0, 1.0, 0.001
 PERSONEN = ("simon", "max")
 TICKER = re.compile(r"^[A-Z0-9^][A-Z0-9.\-=^]{0,14}$")
 
@@ -107,10 +106,7 @@ def zyklus(jetzt, live, state):
     heute = jetzt.strftime("%Y-%m-%d")
     S = state.setdefault("spiel", {"konten": {}, "warte": [], "log": [], "verlauf": {}})
     for p in PERSONEN:
-        k = _konto(S, p, heute)
-        if k["cash"] == START_ALT and not k["pos"] and not k.get("real") and not any(e.get("p") == p for e in S.get("log", [])):
-            k["cash"] = START  # noch nie gehandelt → einfach mit neuem Startgeld weiter
-            S.setdefault("verlauf", {}).pop(p, None)
+        _konto(S, p, heute)
     neu = []
     for o in state.pop("_orders", []):
         s = str(o.get("s", "")).upper()[:16]

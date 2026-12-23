@@ -263,9 +263,3 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 | Änderung | Details | Test |
 |---|---|---|
 | Umzugs-Code | Profil-Menü → „Umzug auf neues Symbol“. Die alte App kopiert einen Code mit Chat-Code, Profilbildern, Depot, Watchlist, Alarmen, Bewertungen und Einstellungen, die neue App fügt ihn ein. Alles bleibt auf dem Handy, nichts wird gesendet. Push-Anmeldung, Geräte-Kennung und offene Spielgeld-Orders ziehen nicht mit (Push wird in der neuen App einmal eingeschaltet). Ein neues Symbol bietet den Umzug beim ersten Start an. Ein falscher Code überschreibt nichts. | ausbau_test (7 Prüfungen) |
-
-## Spielgeld-Duell: Startgeld 500.000 € (23.12.2026)
-- Startgeld je Person 500.000 € statt 10.000 € (Wunsch Simon). Gebühr und Spread unverändert.
-- Einmalige Anhebung nur für Konten, die noch nie gehandelt haben (Kasse genau 10.000 €, keine Positionen, kein Protokolleintrag); gehandelte Konten bleiben unangetastet.
-- Backup: Spielstand vor der Umstellung = Branch live, Commit 652e434 (state.json/live.json). Rückweg: in cockpit/spiel.py START wieder auf 10000.0 setzen und state.json aus Commit 652e434 auf den live-Branch zurückspielen.
-- Zu finden: Tipps → Werkzeuge → Duell, oder Profilbild → Werkzeuge → Spielgeld-Duell.
