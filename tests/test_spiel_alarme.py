@@ -18,9 +18,9 @@ st = {"_orders": [{"p": "simon", "s": "NVDA", "art": "kauf", "eur": 1000, "id": 
 live = {"q": dict(q)}
 spiel.zyklus(di, live, st)
 k = live["spiel"]["konten"]["simon"]
-ok(len(k["pos"]) == 1 and abs(k["cash"] - (10000 - 1000 - 1)) < 0.01, f"Kauf für 1000 € + 1 € Gebühr (Kasse {k['cash']})")
+ok(len(k["pos"]) == 1 and abs(k["cash"] - (spiel.START - 1000 - 1)) < 0.01, f"Kauf für 1000 € + 1 € Gebühr (Kasse {k['cash']})")
 ok(abs(k["pos"][0]["ek"] - 100 / 1.25 * 1.001) < 1e-6, "Einstand in EUR inkl. 0,1 % Spread, Kurs vom Live-Dienst")
-ok(live["spiel"]["konten"]["max"]["wert"] == 10000, "Max unverändert 10.000 €")
+ok(live["spiel"]["konten"]["max"]["wert"] == spiel.START, "Max unverändert beim Startgeld")
 st["_orders"] = [{"p": "max", "s": "SAP.DE", "art": "kauf", "n": 5}]
 abend = datetime(2026, 12, 22, 18, 0, tzinfo=B)
 spiel.zyklus(abend, live, st)
@@ -34,7 +34,7 @@ st["_orders"] = [{"p": "max", "s": "NVDA", "art": "verkauf", "n": 3}]
 live["q"]["NVDA"] = [100.0, 0, "2026-12-22", 100.0]
 spiel.zyklus(di, live, st)
 ok(live["spiel"]["log"][-1]["status"] == "keine passende Position", "Verkauf ohne Bestand wird abgelehnt")
-st["_orders"] = [{"p": "simon", "s": "BTC-USD", "art": "kauf", "eur": 100000}]
+st["_orders"] = [{"p": "simon", "s": "BTC-USD", "art": "kauf", "eur": 900000}]
 spiel.zyklus(di, live, st)
 ok(live["spiel"]["log"][-1]["status"] == "nicht genug Spielgeld", "kein Kredit")
 st["_orders"] = [{"p": "simon", "s": "NVDA", "art": "verkauf", "n": 1000}]
@@ -46,6 +46,11 @@ st["_orders"] = [{"p": "simon", "s": "NVDA", "art": "short", "eur": 500}, {"p": 
 spiel.zyklus(di, live, st)
 k = live["spiel"]["konten"]["simon"]
 ok(k["pos"][0]["n"] < 0 and len(live["spiel"]["konten"]) == 2, "Short erlaubt; fremde Person und kaputter Ticker ignoriert")
+alt = {"spiel": {"konten": {"simon": {"cash": 10000.0, "pos": {}, "start": "2026-12-23", "real": []},
+                                "max": {"cash": 9500.0, "pos": {"NVDA": {"n": 4.0, "ek": 100.0}}, "start": "2026-12-23", "real": []}}, "warte": [], "log": [], "verlauf": {"simon": [["2026-12-23", 10000.0]]}}}
+lv0 = {"q": dict(q)}; spiel.zyklus(di, lv0, alt)
+ok(alt["spiel"]["konten"]["simon"]["cash"] == 500000 and lv0["spiel"]["konten"]["simon"]["rendite"] == 0, "unberührtes 10.000-€-Konto → 500.000 €, Rendite 0 %")
+ok(alt["spiel"]["konten"]["max"]["cash"] == 9500.0, "Konto mit Positionen bleibt unangetastet")
 ok(sorted(spiel.ticker(st)) == ["NVDA", "SAP.DE"], "Ticker-Liste für den Live-Dienst")
 
 gesendet = []
