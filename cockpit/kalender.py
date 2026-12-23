@@ -13,7 +13,7 @@ Quellen (alle kostenlos, nichts geschätzt):
 Termine ohne bestätigte Uhrzeit stehen ohne Uhrzeit da. Yahoo nennt bei Quartalszahlen oft nur „vor Börsenbeginn“ oder
 „nach Börsenschluss“ – genau so steht es dann auch in der App, nie eine erfundene Uhrzeit.
 """
-import html, json, os, re
+import html, json, os, re, sys
 
 import requests
 from datetime import date, datetime, timedelta, timezone
@@ -218,6 +218,76 @@ def firmen(ticker, namen, heute, bis):
     return out
 
 
+
+# ---------- Abo-Kalender für Apple/Google Kalender (öffentlich: nur allgemeine Termine, nie Depots) ----------
+ICS_ARTEN = {"zinsen", "inflation", "arbeit", "konjunktur", "zahlen", "feiertag", "verfall"}
+
+
+def _ics_text(s):
+    return str(s).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _ics_falten(zeile):  # RFC 5545: Zeilen höchstens 75 Bytes
+    b, out = zeile.encode("utf-8"), []
+    while len(b) > 75:
+        n = 75 if not out else 74
+        while (b[n] & 0xC0) == 0x80:  # nicht mitten in einem UTF-8-Zeichen trennen
+            n -= 1
+        out.append(b[:n].decode("utf-8")); b = b[n:]
+    out.append(b.decode("utf-8"))
+    return "\r\n ".join(out)
+
+
+def ics_text(termine, stand):
+    from zoneinfo import ZoneInfo
+    import hashlib
+    berlin = ZoneInfo("Europe/Berlin")
+    jetzt = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kursfalke//Termine//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+         "X-WR-CALNAME:Kursfalke Börsentermine", "X-WR-TIMEZONE:Europe/Berlin",
+         "X-WR-CALDESC:Zinsentscheide\\, US-Daten\\, Quartalszahlen\\, Börsenfeiertage und großer Verfall. Erinnerung am Vortag um 9 Uhr.",
+         "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]
+    n = 0
+    for t in termine:
+        if t.get("art") not in ICS_ARTEN or (t["art"] == "verfall" and "Großer" not in t.get("titel", "")):
+            continue
+        d = datetime.strptime(t["datum"], "%Y-%m-%d").date()
+        titel = t["titel"]
+        info = t.get("info") or ""
+        if t["art"] == "zahlen":
+            zp = info.split(" · ")[0] if info.split(" · ")[0] in ("vor Börsenbeginn", "nach Börsenschluss", "während der Börse") else ""
+            titel = f"{titel} ({t['s']})" + (f" – {zp}" if zp else "")
+        uid = hashlib.sha1(f"{t['art']}|{t.get('s') or titel}|{t['datum']}".encode()).hexdigest()[:20] + "@kursfalke"
+        beschr = " · ".join(x for x in [info, "Quelle: " + t.get("quelle", "")] if x.strip(" ·"))
+        z += ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{jetzt}", _ics_falten("SUMMARY:" + _ics_text(titel))]
+        zeit = (t.get("zeit") or "").strip()
+        if len(zeit) == 5 and zeit[2] == ":":
+            start = datetime(d.year, d.month, d.day, int(zeit[:2]), int(zeit[3:]), tzinfo=berlin)
+            ende = start + timedelta(minutes=30)
+            fmt = lambda x: x.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            z += [f"DTSTART:{fmt(start)}", f"DTEND:{fmt(ende)}"]
+            vortag9 = datetime(d.year, d.month, d.day, 9, 0, tzinfo=berlin) - timedelta(days=1)
+            vor_min = int((start - vortag9).total_seconds() // 60)
+        else:
+            z += [f"DTSTART;VALUE=DATE:{d:%Y%m%d}", f"DTEND;VALUE=DATE:{d + timedelta(days=1):%Y%m%d}", "TRANSP:TRANSPARENT"]
+            vor_min = 15 * 60  # Tagesbeginn 0 Uhr minus 15 Std. = Vortag 9 Uhr
+        if beschr:
+            z.append(_ics_falten("DESCRIPTION:" + _ics_text(beschr)))
+        z += ["BEGIN:VALARM", "ACTION:DISPLAY", _ics_falten("DESCRIPTION:" + _ics_text("Morgen: " + titel)),
+              f"TRIGGER:-PT{vor_min}M", "END:VALARM", "END:VEVENT"]
+        n += 1
+    z.append("END:VCALENDAR")
+    return "\r\n".join(_ics_falten(x) if "\r\n" not in x else x for x in z) + "\r\n", n
+
+
+def ics_schreiben(res):
+    txt, n = ics_text(res["termine"], res["stand"])
+    if n:  # leerer Kalender würde Abos leeren – dann alte Datei behalten
+        with open(os.path.join(OUT, "kalender.ics"), "w", encoding="utf-8", newline="") as f:
+            f.write(txt)
+    print("Abo-Kalender:", n, "Termine")
+
+
 def main():
     heute = datetime.now(timezone.utc).date()
     bis = heute + timedelta(days=120)
@@ -270,9 +340,15 @@ def main():
         with open(os.path.join(OUT, "kalender_alle.json"), "w", encoding="utf-8") as f:
             json.dump({"stand": res["stand"], "felder": ["s", "name", "datum", "zeitpunkt", "boersenwert_mrd_usd", "eps_schaetzung"], "zeilen": alle},
                       f, ensure_ascii=False, separators=(",", ":"))
+    try:
+        ics_schreiben(res)
+    except Exception as e:
+        print("::warning::Abo-Kalender:", str(e)[:200])
     from collections import Counter
     print("Kalender:", dict(Counter(t["art"] for t in termine)), "| alle US-Quartalszahlen:", len(alle), "| fehlt:", res["fehlt"])
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--nur-ics" in sys.argv:
+    ics_schreiben(json.load(open(os.path.join(OUT, "kalender.json"), encoding="utf-8")))
+elif __name__ == "__main__":
     main()

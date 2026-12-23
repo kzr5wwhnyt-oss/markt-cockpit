@@ -97,6 +97,35 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Kalender: Börse (Feiertage, Verfall)", () => /Xetra geschlossen|US-Börsen geschlossen/.test(T("#kalender")) && /Verfall/.test(T("#kalender")) && $$("#kalender .row .t1").map((e) => e.textContent).slice(0, 3).join(" | "));
   setv($("#kalender .ar-such"), "sap"); await wait(900);
   await check("Kalender: Suche über alle US-Aktien (SAP)", () => /SAP/.test(T("#kalender")) && /Quartalszahlen/.test(T("#kalender")) && T("#kalender .row .t1") + " · " + T("#kalender .ar-tag"));
+  // --- Kalender wie Apple: Monatsraster, Tag antippen, Abo, eigener Termin ---
+  { const sq = $("#kalender .ar-such"); sq.value = ""; sq.dispatchEvent(new w.Event("input")); await wait(500); }
+  [...$$("#kalender .fchip")].find((b) => b.textContent === "Für mich").click(); await wait(200);
+  await check("Kalender: Monatsraster mit Wochentagen", () => $$("#kalender .kmon-w").length === 7 && $$("#kalender .kmon-d").length >= 28 && T("#kalender .kmon-h b"));
+  await check("Kalender: heute markiert, Tage mit Terminen haben Punkt", () => $("#kalender .kmon-d.heute") && $$("#kalender .kmon-d i").length > 0 && `${$$("#kalender .kmon-d i").length} Tage mit Terminen`);
+  { const tagMit = $$("#kalender .kmon-d").find((b) => b.querySelector("i") && !b.classList.contains("heute"));
+    const lab = tagMit.getAttribute("aria-label"); tagMit.click(); await wait(200);
+    await check("Kalender: Tag antippen → Liste beginnt dort", () => $("#kalender .kmon-d.sel") && T("#kalender .ar-tag") && lab.startsWith(T("#kalender .ar-tag").split(",")[0].trim().slice(0, 6)) && T("#kalender .ar-tag")); }
+  $("#kalender .kmon-h button:last-child").click(); await wait(150);
+  await check("Kalender: nächster Monat", () => T("#kalender .kmon-h b"));
+  $("#kalender .kabo").click(); await wait(150);
+  await check("Kalender-Abo: webcal-Link auf kalender.ics", () => { const a = $("#sheet a.abo-btn"); return a && /^webcal:\/\/.+\/kalender\.ics$/.test(a.getAttribute("href")) && a.getAttribute("href"); });
+  await check("Kalender-Abo: Hinweis zu Erinnerungen", () => /Vortag um 9 Uhr/.test(T("#sheet")) && /Hinweise entfernen/.test(T("#sheet")) && "ja");
+  await close();
+  { // eigener Wert, der nicht im Abo steht → „+ Kalender“ (wird nur auf dem Handy erzeugt, nichts gesendet)
+    const fs = require("fs"), path = require("path"), dir = path.dirname(process.argv[2]);
+    const KA = JSON.parse(fs.readFileSync(path.join(dir, "kalender_alle.json"), "utf8")), KJ = new Set(w.eval("DATA.kalender").termine.filter((x) => x.art === "zahlen").map((x) => x.s));
+    const heuteIso = new Date().toISOString().slice(0, 10), kand = KA.zeilen.find((r) => r[2] >= heuteIso && !KJ.has(r[0]) && /^[A-Z]{2,5}$/.test(r[0]) && (r[4] || 0) < 50);
+    const D = JSON.parse(w.localStorage.getItem("ck.depot.simon")); D.wl.push(kand[0]); w.localStorage.setItem("ck.depot.simon", JSON.stringify(D));
+    const vorher = posts.length;
+    [...$$("#kalender .fchip")].find((b) => b.textContent === "Alle").click(); await wait(100);
+    [...$$("#kalender .fchip")].find((b) => b.textContent === "Für mich").click(); await wait(300);
+    w.eval("state.kalTag = null; state.kalMon = null");
+    [...$$("#kalender .fchip")].find((b) => b.textContent === "Für mich").click(); await wait(300);
+    const plus = $$("#kalender a.kal-plus");
+    await check("Kalender: „+ Kalender“ für eigenen Wert außerhalb des Abos", () => plus.length && /BEGIN%3AVCALENDAR/.test(plus[0].href) && /TRIGGER%3A-PT900M/.test(plus[0].href) && `${kand[0]} (${kand[2]})`);
+    await check("Kalender: „+ Kalender“ nur bei eigenen Werten, nichts gesendet", () => plus.every((a) => [kand[0], "NVDA", "TSLA", ...w.eval("allTips().map((t) => t.ticker)")].some((x) => a.download.startsWith(x + "-"))) && posts.length === vorher && `${plus.length} Knopf, 0 gesendet`);
+    D.wl = D.wl.filter((x) => x !== kand[0]); w.localStorage.setItem("ck.depot.simon", JSON.stringify(D));
+  }
   setv($("#kalender .ar-such"), ""); await wait(400);
   // Suche
   $("#suchbtn").click(); await wait(400); setv($("#sheet .inp"), "nvid"); await wait(300);

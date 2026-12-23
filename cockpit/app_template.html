@@ -1059,6 +1059,26 @@ button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; c
 .bt-r span:not(:first-child) { text-align: right; }
 .bt-k { font-size: .68rem; color: var(--muted); }
 .kal-z { flex: none; width: 44px; font-size: .78rem; color: var(--muted); }
+.kmon { padding: 12px 10px 8px; }
+.kmon-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
+.kmon-h b { font: 800 1.15rem var(--sans); font-stretch: 92%; }
+.kmon-h button { border: 0; background: none; color: var(--accent); font: 600 1.4rem/1 var(--sans); width: 40px; height: 34px; cursor: pointer; }
+.kmon-h button:disabled { color: var(--line2); cursor: default; }
+.kmon-g { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+.kmon-w { font: 600 .66rem var(--sans); color: var(--muted); text-transform: uppercase; padding-bottom: 4px; }
+.kmon-d { position: relative; border: 0; background: none; color: var(--fg); font: 500 .98rem var(--sans); height: 42px; cursor: pointer; padding: 0; }
+.kmon-d span { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; }
+.kmon-d.alt { color: var(--dim); }
+.kmon-d.heute span { color: var(--accent); font-weight: 800; }
+.kmon-d.sel span { background: var(--fg); color: var(--bg); font-weight: 700; }
+.kmon-d.heute.sel span { background: var(--accent); color: #fff; }
+.kmon-d i { position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--dim); }
+.kmon-d i.mein { background: var(--accent); }
+.kabo { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 12px 14px; cursor: pointer; }
+.kabo .chev { margin-left: auto; color: var(--accent); font-size: 1.2rem; }
+.kabo .t1 { font-weight: 600; } .kabo .t2 { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.kal-plus { flex: none; border: 1px solid var(--line2); background: none; color: var(--fg); border-radius: 8px; font: 600 .72rem var(--sans); padding: 6px 8px; cursor: pointer; text-decoration: none; }
+.abo-btn { display: block; text-align: center; text-decoration: none; }
 .ds-st { flex: none; width: 76px; font: 700 .68rem var(--sans); text-transform: uppercase; letter-spacing: .03em; }
 .ds-aktuell { color: var(--ink); } .ds-verzögert { color: var(--warm); } .ds-veraltet, .ds-fehlt { color: var(--accent); }
 .zr { align-items: center; gap: 8px; }
@@ -1310,6 +1330,7 @@ const ICO = {
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 };
 function ic(n, cls = "") {
   const sp = document.createElement("span"); sp.className = "ic" + (cls ? " " + cls : ""); sp.setAttribute("aria-hidden", "true");
@@ -3554,6 +3575,55 @@ function kalAlle() {  // Quartalszahlen aller US-Aktien – erst bei Bedarf lade
 }
 const kalZeile = (r) => ({ datum: r[2], zeit: "", art: "zahlen", s: r[0], titel: r[1] + ": Quartalszahlen",
   info: [r[3], r[4] ? "Börsenwert " + nf(0).format(r[4]) + " Mrd. $" : "", r[5] != null ? "Erwartung " + nf(2).format(r[5]) + " $ je Aktie" : ""].filter(Boolean).join(" · "), quelle: "Yahoo Finance" });
+const ABO_URL = () => location.host + location.pathname.replace(/[^/]*$/, "") + "kalender.ics";
+function openKalAbo() {
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Termine im iPhone-Kalender"),
+    h("p", { class: "note" }, "Einmal abonnieren – danach stehen Zinsentscheide, US-Daten (Inflation, Arbeitsmarkt), Quartalszahlen der großen Firmen und App-Werte, Börsenfeiertage und der große Verfall in deinem Apple Kalender. Er aktualisiert sich jeden Morgen von selbst. Zu jedem Termin kommt am Vortag um 9 Uhr eine Erinnerung."),
+    h("a", { class: "btn abo-btn", href: "webcal://" + ABO_URL(), onclick: () => haptic("success") }, "Im Kalender abonnieren"),
+    h("div", { class: "card", style: "display:flex;flex-direction:column;gap:6px;font-size:.88rem" },
+      h("div", {}, "1. Oben auf „Im Kalender abonnieren“ tippen → „Abonnieren“."),
+      h("div", {}, "2. Im nächsten Fenster „Hinweise entfernen“ ausgeschaltet lassen – sonst kommen keine Erinnerungen."),
+      h("div", {}, "3. „Hinzufügen“ tippen. Fertig.")),
+    h("p", { class: "dp-note" }, "Der Abo-Kalender ist für beide gleich und enthält nur allgemeine Börsentermine – nie euer Depot. Termine eurer eigenen Werte, die nicht darin stehen, könnt ihr in der Liste einzeln mit „+ Kalender“ eintragen. Ausblenden: Kalender-App → Kalender → Häkchen bei „Kursfalke Börsentermine“ entfernen."),
+    h("button", { class: "btn ghost", onclick: () => { try { navigator.clipboard.writeText("https://" + ABO_URL()); toast("Link kopiert – z. B. für Google Kalender"); } catch (e) {} } }, "Link kopieren (Google, Mac, Outlook)")]);
+}
+const ICS_IM_ABO = new Set(["zinsen", "inflation", "arbeit", "konjunktur", "feiertag"]);
+function imAbo(t) {  // steht dieser Termin schon im öffentlichen Abo-Kalender?
+  if (ICS_IM_ABO.has(t.art)) return true;
+  if (t.art === "verfall") return /Großer/.test(t.titel);
+  return t.art === "zahlen" && (DATA.kalender.termine || []).some((x) => x.art === "zahlen" && x.s === t.s && x.datum === t.datum);
+}
+function icsEinzeln(t) {  // ein Termin als Kalenderdatei, nur auf diesem Handy erzeugt
+  const d = t.datum.replace(/-/g, ""), n = new Date(Date.UTC(+t.datum.slice(0, 4), +t.datum.slice(5, 7) - 1, +t.datum.slice(8, 10) + 1)).toISOString().slice(0, 10).replace(/-/g, "");
+  const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/[;,]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
+  const zp = (t.info || "").split(" · ")[0];
+  const titel = t.art === "zahlen" ? `${t.titel} (${t.s})${/Börse/.test(zp) ? " – " + zp : ""}` : t.titel;
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kursfalke//Termin//DE", "BEGIN:VEVENT", `UID:${d}-${(t.s || "x").replace(/[^A-Za-z0-9.]/g, "")}@kursfalke-privat`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${n}`, "TRANSP:TRANSPARENT",
+    `SUMMARY:${esc(titel)}`, `DESCRIPTION:${esc((t.info || "") + " · Quelle: " + (t.quelle || ""))}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc("Morgen: " + titel)}`, "TRIGGER:-PT900M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
+function kalMonat(L, mein, heute) {
+  const K = DATA.kalender, sel = state.kalTag || heute;
+  const ersterMon = heute.slice(0, 7), letzterMon = (K.bis || heute).slice(0, 7);
+  const mon = state.kalMon && state.kalMon >= ersterMon && state.kalMon <= letzterMon ? state.kalMon : sel.slice(0, 7);
+  const [y, m] = mon.split("-").map(Number), erster = new Date(Date.UTC(y, m - 1, 1)), tageImMonat = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const vorne = (erster.getUTCDay() + 6) % 7, zaehl = {};
+  L.forEach((x) => { const z = zaehl[x.datum] || (zaehl[x.datum] = { n: 0, mein: false }); z.n++; if (x.s && mein.has(x.s)) z.mein = true; });
+  const iso = (dd) => `${y}-${String(m).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+  const wechsel = (delta) => { const dt = new Date(Date.UTC(y, m - 1 + delta, 1)); state.kalMon = dt.toISOString().slice(0, 7); renderKalender(); };
+  const zellen = [];
+  for (let i = 0; i < vorne; i++) zellen.push(h("span"));
+  for (let dd = 1; dd <= tageImMonat; dd++) { const d = iso(dd), z = zaehl[d];
+    zellen.push(h("button", { class: "kmon-d" + (d < heute ? " alt" : "") + (d === heute ? " heute" : "") + (d === sel ? " sel" : ""), "aria-label": dL(d) + (z ? `, ${z.n} Termin${z.n > 1 ? "e" : ""}` : ""),
+      onclick: () => { haptic(); state.kalTag = d; state.kalMon = mon; renderKalender(); const a = $("#kal-liste"); if (a) try { a.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} } },
+      h("span", {}, String(dd)), z && d >= heute ? h("i", { class: z.mein ? "mein" : "" }) : null)); }
+  return h("div", { class: "card kmon" },
+    h("div", { class: "kmon-h" }, h("button", { "aria-label": "Voriger Monat", disabled: mon <= ersterMon ? "" : null, onclick: () => wechsel(-1) }, "‹"),
+      h("b", {}, erster.toLocaleDateString("de-DE", { month: "long", year: "numeric", timeZone: "UTC" })),
+      h("button", { "aria-label": "Nächster Monat", disabled: mon >= letzterMon ? "" : null, onclick: () => wechsel(1) }, "›")),
+    h("div", { class: "kmon-g" }, ...["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((w) => h("span", { class: "kmon-w" }, w)), ...zellen));
+}
 function renderKalender() {
   const el = $("#kalender"); if (!el) return;
   const K = DATA.kalender, f0 = state.kalF ?? "mich", q = (state.kalQ || "").trim().toLowerCase();
@@ -3572,6 +3642,9 @@ function renderKalender() {
   else if (f0 === "mich") L = L.filter((t) => mein.has(t.s) || KGRUPPE.daten.includes(t.art) || t.art === "feiertag" || (t.art === "verfall" && /Großer/.test(t.titel)));
   else if (f0) L = L.filter((t) => KGRUPPE[f0].includes(t.art));
   L.sort((a, b) => a.datum.localeCompare(b.datum) || (a.zeit || "99").localeCompare(b.zeit || "99") || a.titel.localeCompare(b.titel));
+  const monat = q ? null : kalMonat(L, mein, heute), ab = q ? heute : (state.kalTag || heute);
+  const leerAm = !q && state.kalTag && !L.some((t) => t.datum === ab);
+  L = L.filter((t) => t.datum >= ab);
   const tage = new Map(); L.forEach((t) => { if (!tage.has(t.datum)) tage.set(t.datum, []); tage.get(t.datum).push(t); });
   const such = h("input", { class: "inp ar-such", type: "search", value: state.kalQ || "", autocomplete: "off",
     placeholder: `Aktie suchen – ${KALLE.daten ? nf(0).format(KALLE.daten.zeilen.length) + " Termine" : "alle US-Aktien"}` });
@@ -3580,9 +3653,15 @@ function renderKalender() {
     such,
     q ? null : h("div", { class: "chips" }, ...[["mich", "Für mich"], ["", "Alle"], ["daten", "Zinsen & Daten"], ["zahlen", "Quartalszahlen"], ["dividende", "Dividenden"], ["boerse", "Börse"]].map(([k, l]) =>
       h("button", { class: "fchip", "aria-pressed": String(k === f0), onclick: () => { state.kalF = k; renderKalender(); } }, l))),
+    monat,
+    q ? null : h("button", { class: "kabo", onclick: () => { haptic(); openKalAbo(); } }, ic("calendar", "l"), h("div", {}, h("div", { class: "t1" }, "Im iPhone-Kalender abonnieren"), h("div", { class: "t2" }, "mit Erinnerung am Vortag um 9 Uhr")), h("span", { class: "chev" }, "›")),
+    h("div", { id: "kal-liste" }),
+    leerAm ? h("p", { class: "note" }, `Am ${dL(state.kalTag)} steht nichts an – die nächsten Termine:`) : null,
     ...(L.length ? [...tage].slice(0, 40).map(([d, xs]) => h("div", {}, h("div", { class: "eyebrow ar-tag" }, dL(d)), h("div", { class: "card list" }, ...xs.slice(0, 60).map((t) =>
       h("div", { class: "row" + (t.s && ENT[t.s] ? " tap" : ""), onclick: t.s && ENT[t.s] ? () => openEntity(ENT[t.s]) : null },
-        t.zeit ? h("span", { class: "kal-z num" }, t.zeit) : null, h("div", { class: "grow" }, h("div", { class: "t1" }, t.titel), t.info ? h("div", { class: "t2" }, t.info) : null)))),
+        t.zeit ? h("span", { class: "kal-z num" }, t.zeit) : null, h("div", { class: "grow" }, h("div", { class: "t1" }, t.titel), t.info ? h("div", { class: "t2" }, t.info) : null),
+        t.s && mein.has(t.s) && !imAbo(t) ? h("a", { class: "kal-plus", href: "data:text/calendar;charset=utf-8," + encodeURIComponent(icsEinzeln(t)), download: `${t.s}-${t.datum}.ics`,
+          onclick: (ev) => { ev.stopPropagation(); haptic(); } }, "+ Kalender") : null))),
       xs.length > 60 ? h("p", { class: "note" }, `+ ${xs.length - 60} weitere – über die Suche finden`) : null))
       : [h("div", { class: "card empty" }, q ? (KALLE.daten ? "Kein Termin in den nächsten 90 Tagen gefunden." : KALLE.fehlt ? "Die Suche über alle US-Aktien kommt mit dem nächsten Morgen-Update." : "Lädt …") : "Keine Termine für diese Auswahl.")]),
     (K.fehlt || []).length ? h("p", { class: "note" }, "Nicht verfügbar: " + K.fehlt.join(" · ")) : null,
@@ -4010,7 +4089,7 @@ const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wich
   ["flame", "Tipps", "Vier Bereiche: Heute = die Trade-Ideen des Tages (im Chart Kaufzone, Einstieg, Stop als Notbremse, Ziel; die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch). Ideen = alle weiteren Ideen, der Regel-Scanner und die Top 50. Verlauf = Archiv und Bilanz aller Tipps. Werkzeuge = Risiko- und Hebel-Rechner und das Spielgeld-Duell. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
   ["gem", "Insider & Investoren", "Unter Signale: Käufe von Vorständen und Aufsichtsräten mit eigenem Geld (SEC Form 4, meist 1–2 Tage nach dem Kauf) und die Quartalsdepots von Berkshire, Ackman, Druckenmiller, Tepper, ARK & Co. (SEC 13F) mit allen Käufen und Verkäufen."],
   ["chart", "Profil-Menü", "Oben rechts dein Bild: Depot & Watchlist, Alarme, Rechner, Spielgeld-Duell, Widget fürs Handy, diese Hilfe und der Datenstatus."],
-  ["globe", "Märkte", "Heute: Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich – bei jeder Aktie gibt es „Alarm setzen“, „Risiko berechnen“ und „Im Duell handeln“. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: die wichtigen Themen des Tages zuerst, dann Krisen und Konflikte. Jede Nachricht steht nur einmal in der App."],
+  ["globe", "Märkte", "Heute: Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich – bei jeder Aktie gibt es „Alarm setzen“, „Risiko berechnen“ und „Im Duell handeln“. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: die wichtigen Themen des Tages zuerst, dann Krisen und Konflikte. Kalender: Monatsansicht wie im iPhone-Kalender – Tag antippen zeigt die Termine; per Abo landen alle Börsentermine mit Erinnerung am Vortag direkt in deinem Apple Kalender. Jede Nachricht steht nur einmal in der App."],
   ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
   ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],
   ["refresh", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst. Antippen der Zeile „Kurse: …“ oben holt sie sofort."],

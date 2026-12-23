@@ -248,3 +248,12 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 | Designregeln | Farbige Kartenstreifen entfernt. Rot/Grün nur noch für Kurse: Insider-Chefkauf, Scanner und „verschärft sich“ in Tintenblau oder Orange. | Sichtprüfung |
 | Vorjahr immer sichtbar | Nicht mehr eingeklappt (Themen). | ausbau_test |
 | Sonstiges | Risiko-Rechner mit Feldbeschriftungen, Bilanz-Tabellen in Pp., Duell-Feldtext gekürzt, Push-Karte bei „an“ einzeilig (Schalter unverändert), Briefing-Schlagzeile ab dem nächsten Morgen-Update auf Deutsch (`gen_desk.py`). | – |
+
+### Kalender wie im iPhone (23.12.2026)
+
+| Änderung | Details | Test |
+|---|---|---|
+| Monatsansicht | Raster Mo–So wie im Apple Kalender, heute in Orange, Punkt unter Tagen mit Terminen (orange = eigener Wert), Monat blättern, Tag antippen → Liste beginnt an diesem Tag. Filter und Suche wie bisher. | ausbau_test (4 Prüfungen) |
+| Abo-Kalender | `kalender.py` schreibt jeden Morgen `kalender.ics` (RFC 5545, mit Erinnerung am Vortag um 9 Uhr). Enthält Zinsentscheide, US-Daten, Quartalszahlen der Firmen aus der App, Börsenfeiertage und großen Verfall, aber keine Dividenden, Splits oder Depots (der Kalender ist öffentlich). Abonnieren per `webcal://…/kalender.ics`. Eine leere Datei überschreibt nie eine alte. `python kalender.py --nur-ics` baut die Datei aus der vorhandenen `kalender.json` neu. | icalendar-Parser: 78 Termine gültig, Zeilen ≤ 75 Bytes |
+| „+ Kalender“ | Für Termine eigener Werte (Depot, Watchlist, Tipps), die nicht im Abo stehen: eine Kalenderdatei, die nur auf dem Handy erzeugt wird. Es wird nichts gesendet. | ausbau_test (2 Prüfungen) |
+| Offen | Abo und „+ Kalender“ auf dem echten iPhone testen (Home-Bildschirm-App öffnet webcal-/Kalender-Links über iOS). | – |

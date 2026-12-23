@@ -41,6 +41,9 @@ tick.update(x["ticker"] for x in data["signale"] + data["picks"])
 if os.path.exists(os.path.join(HERE, "out", "kalender_alle.json")):  # Quartalszahlen aller US-Aktien – lädt die App erst bei Bedarf
     import shutil
     shutil.copyfile(os.path.join(HERE, "out", "kalender_alle.json"), os.path.join(SITE, "kalender_alle.json"))
+if os.path.exists(os.path.join(HERE, "out", "kalender.ics")):  # Abo-Kalender fürs iPhone (nur allgemeine Termine)
+    import shutil
+    shutil.copyfile(os.path.join(HERE, "out", "kalender.ics"), os.path.join(SITE, "kalender.ics"))
 with open(os.path.join(SITE, "tickers.json"), "w", encoding="utf-8") as f:
     json.dump(sorted(tick), f)
 with open(os.path.join(SITE, "version.json"), "w", encoding="utf-8") as f:
