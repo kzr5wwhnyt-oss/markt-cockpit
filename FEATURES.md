@@ -306,3 +306,4 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - Filterleisten (Signale, Kalender, Ideen-Zentrale) sprangen beim Antippen eines Filters an den Anfang zurück: `chipsHalten()` (in `fill` und `renderMeldungen`) behält die seitliche Scrollposition. In WebKit geprüft: vorher 325 → 0, jetzt 325 → 325.
 - Etiketten „Reddit“ und „Investoren“ im hellen Modus kaum lesbar (Kontrast 2,0) → eigene dunklere Farben `--buzz`/`--fonds` im hellen Modus.
 - Trade-Republic-Filter geprüft und verworfen: Name-Suche bei Lang & Schwarz erkennt IBM, JPMorgan, ExxonMobil u. a. nicht → würde echte Meldungen wegfiltern; Meldungen bleiben vollständig.
+- Meldungsnamen: Wird ein Name durch das Kürzen zu einem einzigen kurzen Wort (≤ 6 Zeichen, z. B. „City“ aus City Therapeutics, „Hub“ aus Hub Group), bleibt der Name ohne Rechtsform stehen – sonst ist die Aktie in einer Broker-App nicht auffindbar.

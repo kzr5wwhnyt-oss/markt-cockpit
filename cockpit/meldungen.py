@@ -36,9 +36,18 @@ def log(*a):
 # ---------- Hilfen ----------
 def kurzname(n):
     n = re.sub(r"\s{2,}.*$", "", (n or "").strip())  # Xetra-Namen: "TUI AG          N"
+    roh = n
     n = re.sub(r",?\s+(Inc\.?|Corp\.?|Corporation|Holdings?|Ltd\.?|plc|PLC|N\.V\.|S\.A\.|SA|SE|AG|Co\.|Company|Group|Technologies|Solutions|Platforms|Therapeutics|& Co\.? KGaA|KGaA)\b\.?", "", n)
     n = re.sub(r"^The\s+", "", n)
-    return re.sub(r"[\s,]+$", "", n).strip() or n
+    kurz = re.sub(r"[\s,]+$", "", n).strip() or n
+    if len(kurz.split()) == 1 and len(kurz) <= 6 and kurz != voll_ohne_rechtsform(roh):
+        return voll_ohne_rechtsform(roh)  # „City“, „Hub“ findet niemand – dann den Namen nur ohne Rechtsform („City Therapeutics“, „Hub Group“)
+    return kurz
+
+
+def voll_ohne_rechtsform(n):
+    n = re.sub(r",?\s+(Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|plc|PLC|N\.V\.|S\.A\.|SA|SE|AG|Co\.|Company|& Co\.? KGaA|KGaA)\b\.?", "", n)
+    return re.sub(r"[\s,]+$", "", re.sub(r"^The\s+", "", n)).strip() or n
 
 
 def holen(url, timeout=15):
