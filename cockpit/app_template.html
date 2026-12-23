@@ -1906,16 +1906,20 @@ function umzugCode() {
   return UMZUG_PRAEFIX + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function umzugEinlesen(text) {
-  const s = String(text || "").trim();
-  if (!s.startsWith(UMZUG_PRAEFIX)) throw new Error("Das ist kein Umzugs-Code.");
-  const d = JSON.parse(new TextDecoder().decode(b64u(s.slice(UMZUG_PRAEFIX.length))));
+  const roh = String(text || ""), s = roh.replace(/\s+/g, ""), i = s.indexOf(UMZUG_PRAEFIX);
+  if (i < 0) throw new Error(!s ? "Zwischenablage leer – in der alten App „Umzugs-Code kopieren“ tippen, dann hier ins Feld tippen und „Einfügen“."
+    : /^https?:/i.test(s) ? "In der Zwischenablage ist ein Link, nicht der Code – bitte in der alten App neu kopieren."
+    : "Das ist kein Umzugs-Code – bitte in der alten App neu kopieren und danach nichts anderes kopieren.");
+  let d; try { d = JSON.parse(new TextDecoder().decode(b64u(s.slice(i + UMZUG_PRAEFIX.length).replace(/[^A-Za-z0-9_-]/g, "")))); }
+  catch (e) { throw new Error("Der Code ist unvollständig – bitte in der alten App neu kopieren."); }
   const keys = Object.keys(d).filter((k) => k.startsWith("ck.") && !UMZUG_NICHT.test(k) && typeof d[k] === "string");
   if (!keys.length) throw new Error("Der Code ist leer.");
   keys.forEach((k) => localStorage.setItem(k, d[k]));
   return keys.length;
 }
 function openUmzug() {
-  const feld = h("textarea", { class: "inp", rows: "3", placeholder: "Umzugs-Code hier einfügen", autocomplete: "off", spellcheck: "false", style: "font:500 .72rem var(--mono);resize:none" });
+  const hinweis = h("p", { class: "stale", hidden: "" });
+  const feld = h("textarea", { class: "inp", rows: "3", placeholder: "Hier tippen, lange drücken → „Einfügen“", autocomplete: "off", spellcheck: "false", style: "font:500 .72rem var(--mono);resize:none" });
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Umzug auf das neue Symbol"),
     h("p", { class: "note" }, "Jedes Symbol auf dem Home-Bildschirm hat einen eigenen Speicher. So nimmst du alles mit: Chat-Code, Profilbilder, Depot, Watchlist, Alarme, Bewertungen und Einstellungen. Alles bleibt auf deinem Handy – es wird nichts gesendet."),
     h("div", { class: "eyebrow" }, "1 · In der alten App"),
@@ -1927,7 +1931,8 @@ function openUmzug() {
     h("button", { class: "btn ghost", onclick: async () => {
       if (!feld.value.trim()) { try { feld.value = await navigator.clipboard.readText(); } catch (e) {} }
       try { const n = umzugEinlesen(feld.value); haptic("success"); toast(`Übernommen (${n} Einträge) – die App startet neu`); setTimeout(() => location.reload(), 900); }
-      catch (e) { toast(e.message && e.message.length < 60 ? e.message : "Code nicht lesbar – bitte neu kopieren"); } } }, "Einfügen und übernehmen"),
+      catch (e) { hinweis.textContent = e.message || "Code nicht lesbar – bitte neu kopieren"; hinweis.hidden = false; haptic("error"); } } }, "Einfügen und übernehmen"),
+    hinweis,
     h("p", { class: "dp-note" }, "Danach in der neuen App unter Signale Push einschalten. In der alten App Push ausschalten und dann das alte Symbol löschen.")]);
 }
 function openWho(first) {

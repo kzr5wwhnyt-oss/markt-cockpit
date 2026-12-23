@@ -183,7 +183,12 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
     await check("Neue App: Push-Anmeldung und Geräte-Kennung NICHT übernommen", () => g("ck.gid") !== '"ALTE-GERAETE-ID"' && g("ck.push") === null && "eigene Kennung, Push neu einschalten");
     await check("Umzug: nichts gesendet", () => posts.length === vorher && "0 gesendet");
     feld.value = "Quatsch"; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(200);
-    await check("Umzug: falscher Code wird abgelehnt", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "abgelehnt, nichts überschrieben");
+    await check("Umzug: falscher Code wird abgelehnt", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && d2.querySelector("#sheet .stale").textContent);
+    feld.value = "https://kzr5wwhnyt-oss.github.io/markt-cockpit/?p=simon"; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(200);
+    await check("Umzug: Link statt Code → klare Meldung", () => /Link/.test(d2.querySelector("#sheet .stale").textContent) && d2.querySelector("#sheet .stale").textContent);
+    w2.localStorage.removeItem("ck.chatcode");
+    feld.value = "  " + code.slice(0, 40) + "\n" + code.slice(40) + " \n"; [...d2.querySelectorAll("#sheet button")].find((b) => /Einfügen und übernehmen/.test(b.textContent)).click(); await wait(300);
+    await check("Umzug: Code mit Leerzeichen/Zeilenumbruch klappt trotzdem", () => JSON.parse(g("ck.chatcode")) === "test-code-123" && "ja");
     w2.close();
   }
   // --- Übersichtlichkeit: keine Nachricht doppelt, Tipps in 4 Bereichen, Werkzeuge ---
