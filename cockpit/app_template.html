@@ -2791,7 +2791,8 @@ function pushCard() {
     denied: ["Mitteilungen sind blockiert", "Erlauben in den iPhone-Einstellungen → Mitteilungen → Kursfalke."],
     install: ["Push geht nur in der Home-Bildschirm-App", "Öffne Kursfalke über das Symbol auf deinem Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“) und schalte es dort ein."],
     nope: ["Push wird hier nicht unterstützt", "Auf dem iPhone: Kursfalke vom Home-Bildschirm öffnen (iOS 16.4 oder neuer)."] }[st];
-  return h("div", { class: "card pushcard" }, h("div", { class: "grow" }, h("div", { class: "t1" }, ic(st === "on" ? "bell" : "bellOff", "l"), txt[0]), st === "on" ? null : h("p", { class: "note", style: "margin-top:3px" }, txt[1])),
+  return h("div", { class: "card pushcard" }, h("div", { class: "grow" }, h("div", { class: "t1" }, ic(st === "on" ? "bell" : "bellOff", "l"), txt[0]), st === "on" ? null : h("p", { class: "note", style: "margin-top:3px" }, txt[1]),
+      st !== "on" && store.get("pushfehler", null) ? h("p", { class: "dp-note", style: "margin-top:4px" }, `Letzter Versuch: Schritt „${store.get("pushfehler").schritt}“ – ${store.get("pushfehler").grund}`) : null),
     st === "on" || st === "off" ? h("button", { class: "switch", role: "switch", "aria-checked": String(st === "on"), "aria-label": "Push-Meldungen", disabled: pushBusy ? "" : null,
       onclick: () => (st === "on" ? pushAus() : pushAn()) }) : null);
 }
@@ -2900,15 +2901,18 @@ function openSwipe() {
 }
 async function pushAn() {
   pushBusy = true; renderMeldungen();
+  let schritt = "Erlaubnis";  // nur für eine verständliche Fehlermeldung – der Ablauf der Anmeldung ist unverändert
   try {
     const perm = await Notification.requestPermission();
     if (perm !== "granted") { toast("Mitteilungen nicht erlaubt – änderbar in den iPhone-Einstellungen."); return; }
-    const reg = await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
-    await pushMelden(sub.toJSON());
-    store.set("push", { on: 1, t: Date.now() });
+    schritt = "Hintergrunddienst"; const reg = await navigator.serviceWorker.ready;
+    schritt = "Anmeldung beim iPhone"; const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+    schritt = "Senden an den Live-Dienst"; await pushMelden(sub.toJSON());
+    store.set("push", { on: 1, t: Date.now() }); store.set("pushfehler", null);
     toast("✓ Push ist an – in ein paar Minuten kommt eine Bestätigung");
-  } catch (e) { console.error(e); toast("Hat nicht geklappt – bitte gleich nochmal versuchen."); }
+  } catch (e) { console.error(e); const grund = String((e && (e.name && e.name !== "Error" ? e.name + ": " : "") + (e.message || "")) || e).slice(0, 90);
+    store.set("pushfehler", { schritt, grund, z: new Date().toISOString() });
+    toast(`Hat nicht geklappt – Schritt „${schritt}“: ${grund}`); }
   finally { pushBusy = false; renderMeldungen(); renderStart(); }
 }
 async function pushAus() {
