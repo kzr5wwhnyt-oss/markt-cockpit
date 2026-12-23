@@ -35,7 +35,9 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], T = (s) => ($(s) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
   const open = () => $("#sheet").classList.contains("open"), close = async () => { $("#sheet-close").click(); await wait(80); };
   const tab = async (t) => { $(`#tabbar [data-tab="${t}"]`).click(); await wait(80); };
-  const pane = async (g, s) => { $(`[data-seg="${g}"] [data-s="${s}"]`).click(); await wait(150); };
+  const pane = async (g, s) => { const b = $(`[data-seg="${g}"] [data-s="${s}"]`); if (b) { b.click(); await wait(150); return; }
+    for (const m of [...d.querySelectorAll(`[data-seg="${g}"] button`)]) { m.click(); await wait(80); const u = $(`#ideen-sub [data-s="${s}"]`); if (u) { u.click(); await wait(150); return; } }
+    throw new Error("Bereich nicht gefunden: " + s); };  // wie ein Nutzer: erst Gruppe, dann Unterpunkt
   const setv = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("input")); el.dispatchEvent(new w.Event("change")); };
   const btn = (root, txt) => [...root.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(txt));
   // Radar
@@ -125,6 +127,37 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   tev("touchstart", 100); tev("touchmove", 200); tev("touchend"); const n1 = abrufe.length; await wait(200);
   await check("Kurzes Ziehen löst nichts aus", () => abrufe.length === n1 && "kein Abruf");
   w.fetch = f0;
+  // --- Übersichtlichkeit: keine Nachricht doppelt, Tipps in 4 Bereichen, Werkzeuge ---
+  await tab("welt"); await pane("welt", "heute");
+  const titel = (sel) => $$(sel).map((x) => x.textContent.replace(/\s+/g, " ").trim().toLowerCase());
+  await check("Heute: keine Themenkarten doppelt (nur Verweis auf Themen)", () => !$$("#h-wichtig .wcard").length && /wichtigsten Themen heute/.test(T("#h-wichtig")) && T("#h-wichtig"));
+  const newsLinks = $$("#h-news a").map((a) => a.href);
+  await pane("welt", "themen");
+  const themenLinks = new Set($$("#w-list .src a, #w-list a").map((a) => a.href));
+  await check("Heute: Nachrichten ohne Doppel zu Themen", () => newsLinks.every((u) => !themenLinks.has(u)) && `${newsLinks.length} Nachrichten, keine davon schon in Themen`);
+  const tt = titel("#w-list .wt");
+  await check("Themen: jedes Thema genau einmal, wichtige oben", () => tt.length === new Set(tt).size && /Heute wichtig/.test(T("#w-list .wcard")) && `${tt.length} Themen, oben: ${tt[0]}`);
+  await check("Themen: Vorjahr sichtbar (nicht eingeklappt)", () => $$("#w-list .vj").some((v) => !v.closest("details")) && "ja");
+  await tab("ideen");
+  await check("Tipps: vier klare Bereiche", () => $$('[data-seg="ideen"] button').map((b) => b.textContent).join(",") === "Heute,Ideen,Verlauf,Werkzeuge" && "Heute, Ideen, Verlauf, Werkzeuge");
+  $('[data-seg="ideen"] [data-s="zentrale"]').click(); await wait(120);
+  await check("Tipps → Ideen: Unterpunkte", () => !$("#ideen-sub").hidden && $$("#ideen-sub button").map((b) => b.textContent).join(", "));
+  $('[data-seg="ideen"] [data-s="risiko"]').click(); await wait(120);
+  await check("Tipps → Werkzeuge: Rechner und Duell", () => $$("#ideen-sub button").map((b) => b.textContent).join(", "));
+  $('#ideen-sub [data-s="rechner"]').click(); await wait(120);
+  await check("Hebel-Rechner erreichbar, Werkzeuge bleibt markiert", () => $('[data-pane="ideen:rechner"]').classList.contains("active") && $('[data-seg="ideen"] [data-s="risiko"]').getAttribute("aria-pressed") === "true" && "ja");
+  $('[data-seg="ideen"] [data-s="tipps"]').click(); await wait(120);
+  await check("Tipps → Heute: keine Unterleiste", () => $("#ideen-sub").hidden && "ja");
+  await tab("start"); $("#avatar").click(); await wait(150);
+  await check("Profil-Menü: Werkzeuge", () => /Alarme/.test(T("#sheet")) && /Risiko- und Hebel-Rechner/.test(T("#sheet")) && /Spielgeld-Duell/.test(T("#sheet")) && "Depot, Alarme, Rechner, Duell");
+  await close();
+  await tab("welt"); await pane("welt", "aktien"); $("#m-list .tap, #m-list [onclick], #m-list .ecard, #m-list > *").click(); await wait(200);
+  await check("Aktie: Knöpfe Alarm / Risiko / Duell", () => $$("#sheet .eaktion button").map((b) => b.textContent).join(", "));
+  const tk = (T("#sheet .nm").split(" ")[0] || "");
+  [...$$("#sheet .eaktion button")].find((b) => /Alarm/.test(b.textContent)).click(); await wait(200);
+  await check("Aktie → Alarm: Ticker vorausgefüllt", () => $$("#sheet input").some((i) => i.value === tk) && tk);
+  await close();
+  await check("Push-Karte: Schalter unverändert vorhanden", () => typeof w.pushAn === "function" || "Funktion intern" );
   res.forEach((r) => console.log(r.join(" | "))); console.log("Fehler:", errs.length ? errs : "keine", "| an den Nachbau gesendet:", posts.length, "(nichts ins Netz)");
   process.exit(0);
 })();

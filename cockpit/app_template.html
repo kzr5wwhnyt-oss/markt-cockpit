@@ -1008,9 +1008,16 @@ body { background-image: none; color: var(--fg); font-family: var(--sans); }
 .dp-note { margin: 0; font-size: .72rem; color: var(--muted); line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .agcard:active { transform: none; } }
 /* Ausbau: Formulare, Tabellen, Duell, Kalender, Datenstatus, Zentrale */
-.seg[data-seg="ideen"] { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
-.seg[data-seg="ideen"]::-webkit-scrollbar { display: none; }
-.seg[data-seg="ideen"] button { flex: none; padding-left: 13px; padding-right: 13px; }
+.seg[data-seg="ideen"] button { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; }
+.subseg { margin: -2px 0 2px; }
+#calc-back { display: none; }
+.pill.heute { color: var(--ink); background: var(--panel2); }
+.pill.warn { color: var(--warm); background: var(--accent-bg); } .pill.ruhig { color: var(--ink); background: var(--panel2); }
+.linkbtn { border: 0; background: none; padding: 0; font: 600 1.05rem/1.4 var(--sans); color: var(--accent); text-align: left; cursor: pointer; }
+.linkrow { width: 100%; text-align: left; font: inherit; color: var(--fg); border: 1px solid var(--edge); background: var(--panel); border-radius: var(--r); padding: 12px 14px; cursor: pointer; }
+.linkrow .chev { color: var(--accent); font-size: 1.2rem; }
+.eaktion { display: flex; gap: 6px; flex-wrap: wrap; }
+.eaktion button { flex: 1 1 auto; width: auto; margin: 0; padding: 9px 8px; font-size: .82rem; }
 .seg[data-seg="welt"] { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 .seg[data-seg="welt"]::-webkit-scrollbar { display: none; }
 .seg[data-seg="welt"] button { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: .74rem; }
@@ -1113,8 +1120,7 @@ button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; c
       <div class="src" id="h-lage-src"></div>
     </div>
     <div class="gone"><small id="h-vj"></small><div id="h-zahlen"></div></div>
-    <div class="h2">Das Wichtigste <small>antippen für mehr</small></div>
-    <div id="h-wichtig" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div id="h-wichtig"></div>
     <div class="h2">Börsen weltweit <small id="h-board-l"></small></div>
     <div id="h-board"></div>
     <div class="gone"><small id="h-moves-l"></small><div id="h-moves"></div></div>
@@ -1189,8 +1195,9 @@ button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; c
   <!-- IDEEN -->
   <section class="screen" data-screen="ideen">
     <div class="seg" data-seg="ideen" role="group" aria-label="Bereich">
-      <button data-s="tipps" aria-pressed="true">Tipps</button><button data-s="setups" aria-pressed="false">Scanner</button><button data-s="liste" aria-pressed="false">Top 50</button><button data-s="archiv" aria-pressed="false">Archiv</button><button data-s="bilanz" aria-pressed="false">Bilanz</button><button data-s="duell" aria-pressed="false">Duell</button><button data-s="risiko" aria-pressed="false">Risiko</button><button data-s="zentrale" aria-pressed="false">Ideen</button>
+      <button data-s="tipps" aria-pressed="true">Heute</button><button data-s="zentrale" aria-pressed="false">Ideen</button><button data-s="archiv" aria-pressed="false">Verlauf</button><button data-s="risiko" aria-pressed="false">Werkzeuge</button>
     </div>
+    <div class="filters subseg" id="ideen-sub" hidden></div>
     <div class="sub active" data-pane="ideen:tipps" id="desk"></div>
     <div class="sub" data-pane="ideen:archiv" id="archiv"></div>
     <div class="sub" data-pane="ideen:bilanz" id="bilanz"></div>
@@ -1198,26 +1205,26 @@ button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; c
     <div class="sub" data-pane="ideen:risiko" id="risiko"></div>
     <div class="sub" data-pane="ideen:zentrale" id="zentrale"></div>
     <div class="sub" data-pane="ideen:setups">
-      <p class="note">Automatischer Regel-Scanner (ohne KI) über die 50 größten US-Werte: Trend, Bewertung, SEC-Daten, Insider. Er nutzt eine eigene Stop-Regel – die Tipps im ersten Reiter sind die ausgewählten Ideen des Tages.</p>
+      <p class="note">Automatischer Regel-Scanner (ohne KI) über die 50 größten US-Werte: Trend, Bewertung, SEC-Daten, Insider. Er nutzt eine eigene Stop-Regel – die Tipps unter „Heute“ sind die ausgewählten Ideen des Tages.</p>
       <div class="card" id="t-regime"></div>
       <div class="reco" id="reco"></div>
       <div class="seg" id="side-seg" role="group"><button data-side="long" aria-pressed="true">Long</button><button data-side="short" aria-pressed="false">Short</button></div>
       <div id="picks" style="display:flex;flex-direction:column;gap:12px"></div>
       <div class="h2">Termine <small>Earnings in 30 Tagen</small></div>
       <div class="card list" id="termine"></div>
-      <p class="note">Score 1–10 aus Trend, Bewertung, SEC-Fundamentaldaten und Insidern; Abzug für nahe Earnings und hohe Schwankung. Regelbasiert.</p>
+      <p class="note">Bewertung 1–10 aus Trend, Kennzahlen, SEC-Daten und Insider-Käufen; Abzug, wenn Quartalszahlen kurz bevorstehen oder der Kurs stark schwankt. Feste Regeln, keine KI.</p>
     </div>
     <div class="sub" data-pane="ideen:liste">
       <div class="search">
         <div class="srow"><input id="q" type="search" placeholder="Suchen…" autocomplete="off" spellcheck="false">
-          <select id="sort" aria-label="Sortieren"><option value="perf_3m:-1">3M ↓</option><option value="perf_3m:1">3M ↑</option><option value="perf_1m:-1">1M ↓</option>
-            <option value="perf_1m:1">1M ↑</option><option value="vs_sma200:-1">vs. 200T ↓</option><option value="atr_pct:-1">Volatilität ↓</option><option value="ticker:1">A–Z</option></select></div>
+          <select id="sort" aria-label="Sortieren"><option value="perf_3m:-1">3 Monate ↓</option><option value="perf_3m:1">3 Monate ↑</option><option value="perf_1m:-1">1 Monat ↓</option>
+            <option value="perf_1m:1">1 Monat ↑</option><option value="vs_sma200:-1">200-Tage-Linie ↓</option><option value="atr_pct:-1">Schwankung ↓</option><option value="ticker:1">A–Z</option></select></div>
         <div class="filters" id="sig-filter">
           <button class="fchip" data-f="" aria-pressed="true">Alle</button><button class="fchip" data-f="Long" aria-pressed="false">Long</button>
           <button class="fchip" data-f="Short" aria-pressed="false">Short</button><button class="fchip" data-f="Neutral" aria-pressed="false">Neutral</button></div>
       </div>
       <div class="card list" id="siglist" style="padding-top:4px;padding-bottom:4px"></div>
-      <p class="note">Long: Kurs über 50- und 200-Tage-Linie, 3 Monate positiv. Short: unter beiden Linien, 1 und 3 Monate negativ. Quelle: Yahoo Finance.</p>
+      <p class="note">Trend = Abstand des Kurses zu seinem Durchschnitt der letzten 200 Tage (200-Tage-Linie). Long: Kurs über 50- und 200-Tage-Linie, 3 Monate positiv. Short: unter beiden Linien, 1 und 3 Monate negativ. Quelle: Yahoo Finance.</p>
     </div>
     <div class="sub" data-pane="ideen:rechner">
       <button class="backlink" id="calc-back">‹ Zurück zu den Tipps</button>
@@ -1366,9 +1373,16 @@ function showTab(t, push = true) {
   if (t === "ideen") clearNotes(["#ideen"]);
   if (t === "welt") requestAnimationFrame(drawCharts);
 }
+const TGRUPPE = { heute: [["tipps", "Tipps"]], ideen: [["zentrale", "Übersicht"], ["setups", "Scanner"], ["liste", "Top 50"]],
+  verlauf: [["archiv", "Archiv"], ["bilanz", "Bilanz"]], werkzeuge: [["risiko", "Risiko-Rechner"], ["rechner", "Hebel-Rechner"], ["duell", "Duell"]] };
+const tGruppe = (sub) => Object.keys(TGRUPPE).find((k) => TGRUPPE[k].some(([s]) => s === sub)) || "heute";
 function goPane(g, sub, scroll = true) {
   PANE[g] = sub;
-  $$(`[data-seg="${g}"] button`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === sub)));
+  if (g === "ideen") { const gr = tGruppe(sub), U = TGRUPPE[gr], box = $("#ideen-sub");
+    $$(`[data-seg="ideen"] button`).forEach((b) => b.setAttribute("aria-pressed", String(tGruppe(b.dataset.s) === gr)));
+    box.hidden = U.length < 2;
+    box.replaceChildren(...(U.length < 2 ? [] : U.map(([s, l]) => h("button", { class: "fchip", "data-s": s, "aria-pressed": String(s === sub), onclick: () => { haptic(); goPane("ideen", s); } }, l)))); }
+  else $$(`[data-seg="${g}"] button`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === sub)));
   $$(`[data-pane^="${g}:"]`).forEach((p) => p.classList.toggle("active", p.dataset.pane === `${g}:${sub}`));
   if (g === "maerkte") $$("#m-group button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === (sub === "vergleich" ? "vergleich" : state.group))));
   if (g === "welt" && sub === "wirtschaft") requestAnimationFrame(drawCharts);
@@ -1378,7 +1392,6 @@ function goPane(g, sub, scroll = true) {
   if (g === "ideen" && sub === "risiko" && !$("#risiko").childElementCount) safe(() => renderRisiko(), "risiko");
   if (g === "ideen" && sub === "zentrale") safe(renderZentrale, "zentrale");
   if (g === "welt" && sub === "kalender") safe(renderKalender, "kalender");
-  if (g === "ideen") { const b = document.querySelector(`[data-seg="ideen"] [data-s="${sub}"]`); if (b && b.scrollIntoView) try { b.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} }
   if (scroll) try { window.scrollTo({ top: 0 }); } catch {}
 }
 const toRechner = (t) => { state.pick = t; closeSheet(); showTab("ideen"); goPane("ideen", "rechner"); renderCalc(); };
@@ -1673,6 +1686,10 @@ function openEntity(e, tab = "ueberblick") {
       h("div", { class: "nm" }, `${e.ticker} · ${e.gruppe === "underdog" ? "Geheimtipp" : "Big Player"}${e.sektor ? " · " + e.sektor : ""}`))),
     h("div", { class: "card", style: "background:var(--accent-bg);border-color:transparent" }, h("div", { class: "eyebrow", style: "color:var(--accent)" }, "Auf einen Blick"),
       h("ul", { class: "facts", style: "margin-top:8px" }, ...facts(e).map((x) => h("li", {}, x)))),
+    e.art !== "thema" && e.ticker ? h("div", { class: "eaktion" },
+      h("button", { class: "btn ghost sm", onclick: () => { haptic(); closeSheet(); openAlarme(e.ticker); } }, "Alarm setzen"),
+      h("button", { class: "btn ghost sm", onclick: () => { haptic(); toRisiko({ ticker: e.ticker, kurs: isNum(e.kurs) ? +e.kurs : undefined }); } }, "Risiko berechnen"),
+      h("button", { class: "btn ghost sm", onclick: () => { haptic(); state.duellVor = e.ticker; closeSheet(); showTab("ideen"); goPane("ideen", "duell"); } }, "Im Duell handeln")) : null,
     bar, body]);
   show(tab);
 }
@@ -1681,18 +1698,18 @@ function openEntity(e, tab = "ueberblick") {
 const CAT_ICON = { Konjunktur: "chart", Zinsen: "bank", Inflation: "cart", Handel: "ship", Energie: "bolt", Krise: "alert", Konflikt: "shield" };
 function worldCard(w) {
   const b = w.betroffen || {};
-  const tr = { besser: ["pos", "↗ entspannt sich"], schlechter: ["neg", "↘ verschärft sich"], "unverändert": ["n", "→ unverändert"] }[w.trend];
+  const tr = { besser: ["ruhig", "↗ entspannt sich"], schlechter: ["warn", "↘ verschärft sich"], "unverändert": ["n", "→ unverändert"] }[w.trend];
   return h("div", { class: "card wcard" },
-    h("div", { class: "emeta" }, h("span", { class: "pill A" }, CAT_ICON[w.kategorie] ? ic(CAT_ICON[w.kategorie], "l") : null, w.kategorie), tr ? h("span", { class: "pill " + tr[0] }, tr[1]) : null),
+    h("div", { class: "emeta" }, h("span", { class: "pill A" }, CAT_ICON[w.kategorie] ? ic(CAT_ICON[w.kategorie], "l") : null, w.kategorie), w.heute ? h("span", { class: "pill heute" }, "Heute wichtig") : null, tr ? h("span", { class: "pill " + tr[0] }, tr[1]) : null),
     h("div", { class: "wt" }, w.titel), h("p", { class: "wk" }, w.kurz),
-    h("details", {}, h("summary", {}, "Mehr erfahren"),
-      h("div", { class: "wsec" }, h("b", {}, "Was bedeutet das?"), h("p", {}, w.bedeutung)),
+    w.vorjahr ? h("div", { class: "vj" }, h("div", { class: "eyebrow" }, "Vergleich zum Vorjahr"), h("p", { class: "wk" }, w.vorjahr)) : null,
+    w.bedeutung || w.details || (b.branchen || []).length || b.verbraucher ? h("details", {}, h("summary", {}, "Mehr erfahren"),
+      w.bedeutung ? h("div", { class: "wsec" }, h("b", {}, "Was bedeutet das?"), h("p", {}, w.bedeutung)) : null,
       (b.branchen || []).length ? h("div", { class: "wsec" }, h("b", {}, "Betroffene Branchen"), h("div", { class: "tags" }, ...b.branchen.map((x) => h("span", { class: "tag" }, x)))) : null,
       (b.unternehmen || []).filter((x) => ENT[x]).length ? h("div", { class: "wsec" }, h("b", {}, "Betroffene Unternehmen"),
         h("div", { class: "tags" }, ...b.unternehmen.filter((x) => ENT[x]).map((x) => h("button", { class: "tag link", onclick: () => openEntity(ENT[x], "welt") }, shortName(ENT[x].name))))) : null,
       b.verbraucher ? h("div", { class: "wsec" }, h("b", {}, "Für Verbraucher"), h("p", {}, b.verbraucher)) : null,
-      w.vorjahr ? h("div", { class: "wsec" }, h("b", {}, "Vor einem Jahr"), h("p", {}, w.vorjahr)) : null,
-      w.details ? h("div", { class: "wsec" }, h("b", {}, "Hintergrund"), h("p", {}, w.details)) : null),
+      w.details ? h("div", { class: "wsec" }, h("b", {}, "Hintergrund"), h("p", {}, w.details)) : null) : null,
     srcLinks(w.quellen), h("div", { class: "src" }, h("span", { class: "ai" }, "KI"), "Zusammenfassung, Stand " + (TX.stand || "")));
 }
 
@@ -1875,16 +1892,16 @@ function newsRow(r) {
 function renderHeute() {
   $("#h-date").textContent = dL(BERLIN().date);
   const emp = Object.fromEntries(rows("empfehlung").map((r) => [r.bereich, r]));
-  $("#h-lage").replaceChildren(...(TX.tageslage ? [h("span", { class: "ai" }, "KI"), TX.tageslage] : [emp.gesamt?.text || "Die Tagesübersicht wird jeden Morgen automatisch erstellt."]));
-  $("#h-lage-src").replaceChildren(...[TX.tageslage ? `Zusammenfassung aus Nachrichten und Marktdaten · Stand ${TX.stand}` : "Quelle: Marktdaten Yahoo Finance & FRED",
-    limitNote((TX.status || {}).welt, "Tageslage und Weltlage sind heute nicht neu zusammengefasst.")].filter(Boolean));
+  const briefHeute = DK && DK.datum === BERLIN().date && (DK.briefing || []).length;
+  $("#h-lage").replaceChildren(...(briefHeute ? [h("button", { class: "linkbtn", onclick: () => { haptic(); openBriefing(); } }, "Die Zusammenfassung des Tages steht im Morning Briefing ›")]
+    : TX.tageslage ? [h("span", { class: "ai" }, "KI"), TX.tageslage] : [emp.gesamt?.text || "Die Tagesübersicht wird jeden Morgen automatisch erstellt."]));
+  $("#h-lage-src").replaceChildren(...(briefHeute ? [] : [TX.tageslage ? `Zusammenfassung aus Nachrichten und Marktdaten · Stand ${TX.stand}` : "Quelle: Marktdaten Yahoo Finance & FRED",
+    limitNote((TX.status || {}).welt, "Tageslage und Weltlage sind heute nicht neu zusammengefasst.")]).filter(Boolean));
   $("#h-vj").textContent = `Vorjahr = ${dS(VJ)}`;
   $("#h-zahlen").replaceChildren(...I.makro.filter((m) => !m.punkte).map(numCard));
-  const W = TX.wichtigstes || [];
-  $("#h-wichtig").replaceChildren(...(W.length ? W.map((w) => h("div", { class: "card wcard" },
-    h("div", { class: "wt" }, w.titel), h("p", { class: "wk" }, w.text),
-    w.vorjahr ? h("div", { class: "vj" }, h("div", { class: "eyebrow" }, "Vergleich zum Vorjahr"), h("p", { class: "wk" }, w.vorjahr)) : null,
-    srcLinks(w.quellen))) : [h("div", { class: "card empty" }, "Heute keine KI-Zusammenfassung verfügbar – siehe Nachrichten unten.")]));
+  const nW = themenListe().filter((w) => w.heute).length;
+  $("#h-wichtig").replaceChildren(nW ? h("button", { class: "card row tap linkrow", onclick: () => { haptic(); state.wcat = ""; goPane("welt", "themen"); renderWelt(); } },
+    h("div", { class: "grow" }, h("div", { class: "t1" }, `Die ${nW} wichtigsten Themen heute`), h("div", { class: "t2" }, "ausführlich unter Themen – jedes Thema steht nur einmal in der App")), h("span", { class: "chev" }, "›")) : "");
   const movers = I.entities.filter((e) => e.gruppe === "big" && e.art === "firma" && isNum(e.tag_pct)).sort((a, b) => Math.abs(b.tag_pct) - Math.abs(a.tag_pct)).slice(0, 5);
   $("#h-moves").replaceChildren(...movers.map((e) => h("div", { class: "row tap", onclick: () => openEntity(e) }, entBadge(e),
     h("div", { class: "grow" }, h("div", { class: "t1" }, shortName(e.name)), h("div", { class: "t2" }, `Vorjahr ${pc(e.vorjahr?.kurs_pct, 0)} · ${e.sektor || ""}`)),
@@ -1903,7 +1920,9 @@ function renderHeute() {
     h("div", { class: "hleg" }, "−3 %", h("i"), "+3 %"),
     h("p", { class: "note", style: "margin-top:8px" }, "Je kräftiger die Farbe, desto größer die Tagesbewegung. Ø = einfacher Durchschnitt der gezeigten Firmen. Antippen öffnet den Wert."),
     src("Yahoo Finance", `Stand ${I.stand}`));
-  $("#h-news").replaceChildren(...(I.marktnews || []).slice(0, 8).map(newsRow));
+  const inThemen = new Set(themenListe().flatMap((w) => (w.quellen || []).map((q) => q.url)).filter(Boolean));
+  const NEWS = (I.marktnews || []).filter((n) => !inThemen.has(n.link)).slice(0, 8);
+  $("#h-news").replaceChildren(...(NEWS.length ? NEWS.map(newsRow) : [h("div", { class: "empty" }, "Alle aktuellen Nachrichten stecken schon in den Themen.")]));
   const GR = { US: "USA", EU: "Europa", ASIA: "Asien", FX: "Währungen", RATES: "Zinsen", CMDTY: "Rohstoffe", CRYPTO: "Krypto" };
   $("#h-board-l").textContent = DK ? `Stand ${DK.stand}` : "";
   $("#h-board").replaceChildren(...(DK ? [h("div", { class: "board" }, ...Object.entries(GR).map(([g, l]) => { const r = (DK.board || []).filter((b) => b.gruppe === g);
@@ -1969,8 +1988,17 @@ function renderKurve() {
 }
 
 /* ---------- WELTLAGE ---------- */
+function themenListe() {
+  if (themenListe.c) return themenListe.c;
+  const W = (TX.weltlage || []).map((w) => ({ ...w })), urls = (w) => new Set((w.quellen || []).map((q) => q.url).filter(Boolean));
+  const oben = [];  // in der Reihenfolge der Wichtigkeit
+  (TX.wichtigstes || []).forEach((x) => { const u = urls(x);
+    const m = W.find((w) => !w.heute && [...urls(w)].some((k) => u.has(k)));
+    if (m) { m.heute = true; oben.push(m); } else oben.push({ id: x.id, kategorie: "Markt", titel: x.titel, kurz: x.text, vorjahr: x.vorjahr, quellen: x.quellen, heute: true }); });
+  return (themenListe.c = [...oben, ...W.filter((w) => !w.heute)]);
+}
 function renderWelt() {
-  const W = TX.weltlage || [];
+  const W = themenListe();
   $("#w-vj").textContent = `Vorjahr = gleicher Monat ${new Date(VJ).getFullYear()}`;
   $("#w-zahlen").replaceChildren(...I.makro.filter((m) => m.punkte || ["CL=F", "GC=F", "EURUSD=X", "^VIX"].includes(m.id)).map(numCard));
   safe(renderKurve, "renderKurve");
@@ -2094,7 +2122,7 @@ function renderVergleich() {
 /* ---------- TRADING (bestehende Funktionen) ---------- */
 function ring(score, side) {
   const c = side === "long" ? "var(--long)" : "var(--short)", R = 22, L = 2 * Math.PI * R;
-  const w = h("div", { class: "ring", "aria-label": `Score ${score} von 10`, role: "img" });
+  const w = h("div", { class: "ring", "aria-label": `Bewertung ${score} von 10`, role: "img" });
   w.innerHTML = `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="27" cy="27" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L * score / 10} ${L}"/></svg>`;
   w.append(h("b", {}, String(score))); return w;
 }
@@ -2107,7 +2135,7 @@ function renderTrading() {
     h("p", { style: "font-size:.93rem" }, g.text || ""), h("div", { class: "note", style: "margin-top:6px" }, `${nl} von ${sig.length} Regime-Signalen sprechen für Long`));
   const rc = (key, cls, label) => { const r = emp[key]; if (!r) return null; const p = r.ticker ? rows("picks").find((x) => x.ticker === r.ticker) : null;
     return h("div", { class: `card ${cls} ${p ? "tap" : ""}`, onclick: p ? () => openPick(p) : null },
-      h("div", { class: "tag2" }, h("span", {}, label), p ? h("span", {}, `${p.ticker} · Score ${p.score}/10 ›`) : h("span")), h("p", {}, r.text)); };
+      h("div", { class: "tag2" }, h("span", {}, label), p ? h("span", {}, `${p.ticker} · Bewertung ${p.score}/10 ›`) : h("span")), h("p", {}, String(r.text || "").replace(/\bScore\b/g, "Bewertung"))); };
   $("#reco").replaceChildren(...[rc("long", "c-long", "Long"), rc("short", "c-short", "Short"), rc("risiko", "c-warn", "Risiko & Hebel")].filter(Boolean));
   renderIdeen(); renderListe(); renderCalc();
   const t = rows("termine");
@@ -2125,7 +2153,7 @@ function renderIdeen() {
     h("div", { class: "pricebar num" }, h("span", {}, f(p.kurs) + " $"), h("span", { class: cl(p.perf_1m) }, "1M " + pc(p.perf_1m)), h("span", { class: cl(p.perf_3m) }, "3M " + pc(p.perf_3m)),
       p.earnings_warnung ? h("span", { class: "alert" }, "⚠ Earnings " + dS(p.naechste_earnings)) : null),
     h("p", { class: "thesis" }, p.these), h("div", { class: "contra" }, h("b", {}, "Dagegen: "), p.gegenargument),
-    h("div", { class: "minis" }, mini("Stop", f(p.stop_atr)), mini("Abstand", f(p.stop_abstand_pct, 1) + " %"), mini("ATR/Tag", f(p.atr_pct, 1) + " %"))))
+    h("div", { class: "minis" }, mini("Stop", f(p.stop_atr)), mini("Abstand", f(p.stop_abstand_pct, 1) + " %"), mini("Schwankung/Tag", f(p.atr_pct, 1) + " %"))))
     : [h("div", { class: "card empty" }, `Heute erfüllt kein Wert die ${state.side === "long" ? "Long" : "Short"}-Kriterien.`)]));
 }
 $$("#side-seg button").forEach((b) => b.addEventListener("click", () => { state.side = b.dataset.side; renderIdeen(); }));
@@ -2135,11 +2163,11 @@ function openPick(p) {
     h("div", { class: "pick-head", style: "padding-right:48px" }, h("div", { class: "grow" },
       h("span", { class: "pill " + (side === "long" ? "Long" : "Short") }, side === "long" ? "Long-Idee" : "Short-Idee"),
       h("div", { class: "tk", style: "margin-top:6px" }, p.ticker), h("div", { class: "nm" }, [shortName(p.name), (ENT[p.ticker] || {}).sektor || p.sektor].filter(Boolean).join(" · "))), ring(p.score, side)),
-    h("div", { class: "pricebar num" }, h("b", {}, f(p.kurs) + " $"), h("span", { class: cl(p.perf_1m) }, "1M " + pc(p.perf_1m)), h("span", { class: cl(p.perf_3m) }, "3M " + pc(p.perf_3m)), h("span", { class: cl(p.vs_sma200) }, "vs. 200T " + pc(p.vs_sma200))),
+    h("div", { class: "pricebar num" }, h("b", {}, f(p.kurs) + " $"), h("span", { class: cl(p.perf_1m) }, "1 Mon. " + pc(p.perf_1m)), h("span", { class: cl(p.perf_3m) }, "3 Mon. " + pc(p.perf_3m)), h("span", { class: cl(p.vs_sma200) }, "200-Tage-Linie " + pc(p.vs_sma200))),
     h("div", { class: "card" }, h("div", { class: "eyebrow" }, "These"), h("p", { style: "margin-top:6px" }, p.these)),
     h("div", { class: "contra" }, h("b", {}, "Stärkstes Gegenargument: "), p.gegenargument, p.weitere_risiken ? h("div", { class: "muted", style: "margin-top:4px;font-size:.8rem" }, p.weitere_risiken) : null),
     h("details", { class: "more" }, h("summary", {}, "Risiko & Stops"), h("div", { class: "stats" },
-      mini("Stop 2×ATR", `${f(p.stop_atr)} (${f(p.stop_abstand_pct, 1)} %)`), mini("Stop Struktur", f(p.stop_struktur)), mini("ATR pro Tag", f(p.atr_pct, 1) + " %"),
+      mini("Stop (2 × Tagesschwankung)", `${f(p.stop_atr)} (${f(p.stop_abstand_pct, 1)} %)`), mini("Stop am letzten Tief/Hoch", f(p.stop_struktur)), mini("Schwankung pro Tag", f(p.atr_pct, 1) + " %"),
       mini("Beta", f(p.beta, 2)), mini("RSI 14", f(p.rsi14, 0)), mini("Short-Quote", isNum(p.short_pct_float) ? f(p.short_pct_float * 100, 1) + " %" : "—"))),
     h("details", { class: "more" }, h("summary", {}, "Fundamental (SEC)"), h("div", { class: "stats" },
       mini("Quartalsumsatz ggü. Vj.-Quartal", pc(p.umsatz_yoy, 0), cl(p.umsatz_yoy)), mini("Gewinn 12M", f(p.gewinn_ttm_mrd, 1) + " Mrd $", cl(p.gewinn_ttm_mrd)),
@@ -2160,8 +2188,8 @@ function renderListe() {
     b.textContent = `${b.dataset.f || "Alle"} ${n}`; b.setAttribute("aria-pressed", String(b.dataset.f === state.filter)); });
   $("#siglist").replaceChildren(...(list.length ? list.map((r) => h("div", { class: "row tap", onclick: () => ENT[r.ticker] ? openEntity(ENT[r.ticker]) : null },
     h("div", { class: "badge " + r.signal }, r.ticker.slice(0, 5)),
-    h("div", { class: "grow" }, h("div", { class: "t1" }, shortName(r.name) || r.ticker), h("div", { class: "t2 num" }, `${f(r.price)} $ · 200T ${pc(r.vs_sma200, 0)} · ATR ${f(r.atr_pct, 1)} %`)),
-    h("div", { class: "right num" }, h("div", { class: cl(r.perf_3m), style: "font-weight:600" }, pc(r.perf_3m)), h("div", { class: "t2 " + cl(r.perf_1m) }, "1M " + pc(r.perf_1m)))))
+    h("div", { class: "grow" }, h("div", { class: "t1" }, shortName(r.name) || r.ticker), h("div", { class: "t2 num" }, `${f(r.price)} $ · Trend ${pc(r.vs_sma200, 0)}`)),
+    h("div", { class: "right num" }, h("div", { class: cl(r.perf_3m), style: "font-weight:600" }, pc(r.perf_3m)), h("div", { class: "t2 " + cl(r.perf_1m) }, "1 Mon. " + pc(r.perf_1m)))))
     : [h("div", { class: "empty" }, "Kein Treffer.")]));
 }
 $("#q").addEventListener("input", (e) => { state.tq = e.target.value; renderListe(); });
@@ -2187,7 +2215,7 @@ function renderCalc() {
   $("#calc-out").replaceChildren(h("div", { class: "eyebrow" }, `${p.ticker} · ${L}x Hebel · Position ${f(K * L, 0)} €`),
     h("div", { class: "bigout num neg" }, `−${f(K * lossStop / 100, 0)} €`),
     h("div", { class: "note", style: "margin-bottom:14px" }, `Verlust, wenn der Stop bei ${f(stop, 1)} % Abstand greift (${f(lossStop, 0)} % deines Kapitals)`),
-    h("div", { class: "bars" }, bar("Gegenlauf 5 %", 5 * L), bar("Gegenlauf 10 %", 10 * L), bar(`Ein normaler Tag (ATR ${f(atr, 1)} %)`, atr * L), bar(`Bis zum Stop (${f(stop, 1)} %)`, stop * L)),
+    h("div", { class: "bars" }, bar("Gegenlauf 5 %", 5 * L), bar("Gegenlauf 10 %", 10 * L), bar(`Ein normaler Tag (± ${f(atr, 1)} %)`, atr * L), bar(`Bis zum Stop (${f(stop, 1)} %)`, stop * L)),
     h("div", { class: "contra", style: "margin-top:14px" }, h("b", {}, "1 %-Regel: "), `Position höchstens ${f(pos, 0)} € (≈ ${f(pos / Math.max(K, 1), 2)}x Hebel). Kurslücken über Nacht können den Stop überspringen.`));
 }
 $("#cap").addEventListener("input", (e) => { state.cap = +e.target.value || 0; store.set("cap", state.cap); renderCalc(); });
@@ -2508,7 +2536,11 @@ async function profilAuffrischen() {  // eigenes Profil erneut schicken, falls e
   const da = [...CH.msgs.values()].some((m) => m.p === k && m.b && m.b.pf && m.b.pf.v === mine.v);
   if (!da) { store.set("pfsent", Date.now()); profilSenden(mine.bild, mine.cap).catch(() => {}); }
 }
-const appMenue = () => [h("div", { class: "eyebrow", style: "margin-top:10px" }, "App"),
+const werkzeug = (s) => () => { closeSheet(); showTab("ideen"); goPane("ideen", s); };
+const appMenue = () => [h("div", { class: "eyebrow", style: "margin-top:10px" }, "Werkzeuge"),
+  h("div", { class: "card list" }, ...[["Depot & Watchlist", openDepot], ["Alarme", openAlarme], ["Risiko- und Hebel-Rechner", werkzeug("risiko")], ["Spielgeld-Duell", werkzeug("duell")]].map(([l, fn]) =>
+    h("button", { class: "row", onclick: () => { haptic(); fn(); } }, h("div", { class: "grow t1" }, l), h("span", { class: "chev" }, "›")))),
+  h("div", { class: "eyebrow", style: "margin-top:10px" }, "App"),
   h("div", { class: "card list" }, ...[["Widget fürs Handy", openWidget], ["So funktioniert die App", openHelp], ["Datenstatus", openDatenstatus]].map(([l, fn]) =>
     h("button", { class: "row tap", onclick: fn }, h("div", { class: "grow t1" }, l), h("span", { class: "chev" }, "›"))))];
 function openProfile() {
@@ -2692,7 +2724,7 @@ function pushCard() {
     denied: ["Mitteilungen sind blockiert", "Erlauben in den iPhone-Einstellungen → Mitteilungen → Kursfalke."],
     install: ["Push geht nur in der Home-Bildschirm-App", "Öffne Kursfalke über das Symbol auf deinem Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“) und schalte es dort ein."],
     nope: ["Push wird hier nicht unterstützt", "Auf dem iPhone: Kursfalke vom Home-Bildschirm öffnen (iOS 16.4 oder neuer)."] }[st];
-  return h("div", { class: "card pushcard" }, h("div", { class: "grow" }, h("div", { class: "t1" }, ic(st === "on" ? "bell" : "bellOff", "l"), txt[0]), h("p", { class: "note", style: "margin-top:3px" }, txt[1])),
+  return h("div", { class: "card pushcard" }, h("div", { class: "grow" }, h("div", { class: "t1" }, ic(st === "on" ? "bell" : "bellOff", "l"), txt[0]), st === "on" ? null : h("p", { class: "note", style: "margin-top:3px" }, txt[1])),
     st === "on" || st === "off" ? h("button", { class: "switch", role: "switch", "aria-checked": String(st === "on"), "aria-label": "Push-Meldungen", disabled: pushBusy ? "" : null,
       onclick: () => (st === "on" ? pushAus() : pushAn()) }) : null);
 }
@@ -3343,9 +3375,10 @@ function openDepotGeteilt(ref) {
 }
 
 /* ---------- Eigene Alarme ---------- */
-function openAlarme() {
+function openAlarme(vor) {
   const A = ALARME.get(), aus = new Set((LV && LV.alarme_aus) || []);
-  const s = tickerFeld(), w = h("input", { class: "inp", inputmode: "decimal", placeholder: "Wert" });
+  const s = tickerFeld(); if (typeof vor === "string") s.value = vor;
+  const w = h("input", { class: "inp", inputmode: "decimal", placeholder: "Wert" });
   let typ = "ueber";
   const seg = h("div", { class: "seg" }, ...[["ueber", "Kurs über"], ["unter", "Kurs unter"], ["tag", "Tag ± %"]].map(([k, l]) =>
     h("button", { "aria-pressed": String(k === typ), onclick: (ev) => { typ = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); } }, l)));
@@ -3373,6 +3406,7 @@ function spielOrder(o) {
     .catch(() => { toast("Order nicht gesendet – keine Verbindung"); store.set("spiel.offen", store.get("spiel.offen", []).filter((x) => x.id !== id)); });
 }
 function orderForm(vorS, vorArt) {
+  vorS = vorS || state.duellVor; state.duellVor = null;
   const s = tickerFeld(); if (vorS) s.value = vorS;
   const betrag = h("input", { class: "inp", inputmode: "decimal", placeholder: "Betrag in €" }), stk = h("input", { class: "inp", inputmode: "decimal", placeholder: "Stück" });
   let art = vorArt || "kauf";
@@ -3382,7 +3416,7 @@ function orderForm(vorS, vorArt) {
     h("button", { class: "btn", onclick: () => { const t = s.value.trim().toUpperCase(), e = zahl(betrag.value), n = zahl(stk.value);
       if (!TKRX.test(t) || !((e && e > 0) || (n && n > 0))) { toast("Bitte Ticker und Betrag oder Stück angeben"); return; }
       spielOrder({ s: t, art, ...(n ? { n } : { eur: e }) }); } }, "Order senden"),
-    h("p", { class: "dp-note" }, "Ausführung zum Kurs des Live-Dienstes (nicht vom Handy). Börse zu → die Order wartet bis zur Öffnung. Je Order 1 € Gebühr + 0,1 % Spread. Kein Kredit, Short höchstens bis zum Depotwert."));
+    h("p", { class: "dp-note" }, "Eindecken = eine Short-Wette schließen. Ausführung zum Kurs des Live-Dienstes (nicht vom Handy). Börse zu → die Order wartet bis zur Öffnung. Je Order 1 € Gebühr + 0,1 % Spread. Kein Kredit, Short höchstens bis zum Depotwert."));
 }
 function duellChart(K) {
   const ser = Object.entries(K).map(([p, k]) => [p, (k.verlauf || []).map((x) => x[1])]).filter(([, v]) => v.length > 1);
@@ -3451,7 +3485,7 @@ function renderRisiko(vor) {
   [kap, rk, ein, st, zi].forEach((x) => x.addEventListener("input", rechne));
   fill(el, h("p", { class: "note" }, "Wie viel kaufen, damit ein Stop höchstens einen festen Teil deines Kapitals kostet?" + (v.ticker ? ` Vorbelegt mit dem Tipp ${tkShort(v.ticker)}.` : "")),
     h("div", { class: "card form" }, h("div", { class: "frow" }, L("Kapital in €", kap), L("Risiko je Trade in %", rk)), seg, h("div", { class: "frow" }, L("Einstieg", ein), L("Stop", st)), L("Ziel (optional)", zi)), out,
-    h("button", { class: "btn ghost", onclick: () => goPane("ideen", "rechner") }, "Hebel-Rechner ›"));
+    null);
   rechne();
 }
 const toRisiko = (t) => { closeSheet(); showTab("ideen"); goPane("ideen", "risiko"); renderRisiko(t); };
@@ -3973,10 +4007,10 @@ function openAngstGier() {
 /* ---------- HILFE ---------- */
 const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wichtigsten Signale mit erwarteter Marktreaktion, der Markt auf einen Blick und eure Tipps des Tages."],
   ["bell", "Signale", "Eilmeldungen direkt aus den Quellen: Pflichtmitteilungen bei der US-Börsenaufsicht SEC (Übernahmen, Großaktionäre, Quartalszahlen, Chefwechsel), Pressemitteilungen und plötzliche Reddit-Anstürme – jede Minute geprüft, oft bevor die Medien berichten. Dazu große Kurssprünge. Jede Meldung zeigt, wie der Markt vermutlich reagiert und was bisher passiert ist."],
-  ["flame", "Tipps", "Die Trade-Ideen des Tages. Im Chart: Kaufzone, Einstieg, Stop (Notbremse), Ziel und wichtige Kursmarken. Die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch und sagt, was ich machen würde. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
+  ["flame", "Tipps", "Vier Bereiche: Heute = die Trade-Ideen des Tages (im Chart Kaufzone, Einstieg, Stop als Notbremse, Ziel; die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch). Ideen = alle weiteren Ideen, der Regel-Scanner und die Top 50. Verlauf = Archiv und Bilanz aller Tipps. Werkzeuge = Risiko- und Hebel-Rechner und das Spielgeld-Duell. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
   ["gem", "Insider & Investoren", "Unter Signale: Käufe von Vorständen und Aufsichtsräten mit eigenem Geld (SEC Form 4, meist 1–2 Tage nach dem Kauf) und die Quartalsdepots von Berkshire, Ackman, Druckenmiller, Tepper, ARK & Co. (SEC 13F) mit allen Käufen und Verkäufen."],
-  ["chart", "Widget", "Kurse und Signale auf dem Home- und Sperrbildschirm – im Profil-Menü oben rechts unter „Widget fürs Handy“."],
-  ["globe", "Märkte", "Heute: Lage, Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: Krisen und Konflikte."],
+  ["chart", "Profil-Menü", "Oben rechts dein Bild: Depot & Watchlist, Alarme, Rechner, Spielgeld-Duell, Widget fürs Handy, diese Hilfe und der Datenstatus."],
+  ["globe", "Märkte", "Heute: Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich – bei jeder Aktie gibt es „Alarm setzen“, „Risiko berechnen“ und „Im Duell handeln“. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: die wichtigen Themen des Tages zuerst, dann Krisen und Konflikte. Jede Nachricht steht nur einmal in der App."],
   ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
   ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],
   ["refresh", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst. Antippen der Zeile „Kurse: …“ oben holt sie sofort."],

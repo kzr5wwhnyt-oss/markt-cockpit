@@ -34,7 +34,9 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], T = (s) => ($(s) || { textContent: "" }).textContent.replace(/\s+/g, " ").trim();
   const open = () => $("#sheet").classList.contains("open"), close = async () => { $("#sheet-close").click(); await wait(80); };
   const tab = async (t) => { $('#tabbar [data-tab="' + t + '"]').click(); await wait(80); };
-  const pane = async (g, s) => { $('[data-seg="' + g + '"] [data-s="' + s + '"]').click(); await wait(80); };
+  const pane = async (g, s) => { const b = $('[data-seg="' + g + '"] [data-s="' + s + '"]'); if (b) { b.click(); await wait(80); return; }
+    for (const m of [...d.querySelectorAll('[data-seg="' + g + '"] button')]) { m.click(); await wait(60); const u = $('#ideen-sub [data-s="' + s + '"]'); if (u) { u.click(); await wait(80); return; } }
+    throw new Error("Bereich nicht gefunden: " + s); };
   await check("Reiter: 4 Stück", () => $$("#tabbar button").map((b) => b.textContent.trim()).join(","));
   await check("Kopf: Chat + Profil", () => !!$("#chatbtn") && !!$("#avatar"));
   await check("Kopf: Zeitstempel antippen lädt neu", async () => { $("#stamp").click(); await wait(400); return T("#toast") || "kein Toast"; });

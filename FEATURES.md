@@ -235,3 +235,16 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 | Private Listen abgesichert | Ein Lesefehler stört Push nie, die Liste des anderen wird nie überschrieben. | test_privat_schutz |
 
 **Offen:** Test auf dem echten iPhone (Runterziehen, Statusleiste, Depot, Spielgeld, Alarm).
+
+### Übersichtlichkeit und Feinschliff (23.12.2026, nach Prüfung im iPhone-Format)
+
+| Änderung | Details | Test |
+|---|---|---|
+| Keine Nachricht doppelt | „Das Wichtigste“ und „Themen“ zusammengeführt: gleiche Quelle = gleiches Thema. Die wichtigen Themen stehen oben in Themen mit der Marke „Heute wichtig“, unter Heute bleibt nur ein Verweis. Nachrichten, die schon in einem Thema stecken, fallen aus der Nachrichtenliste. Die Tageslage unter Heute verweist auf das Morning Briefing, statt es zu wiederholen. | ausbau_test (4 Prüfungen) |
+| Tipps in vier Bereichen | Heute · Ideen (Übersicht, Scanner, Top 50) · Verlauf (Archiv, Bilanz) · Werkzeuge (Risiko-Rechner, Hebel-Rechner, Duell). Vorher acht Reiter, die teils nicht sichtbar waren. Keine Funktion wurde entfernt. | ausbau_test (5 Prüfungen) |
+| Werkzeuge leichter zu finden | Im Profil-Menü: Depot & Watchlist, Alarme, Rechner, Duell. An jeder Aktie: „Alarm setzen“ (Ticker vorausgefüllt), „Risiko berechnen“, „Im Duell handeln“. | ausbau_test |
+| Klartext | Score → Bewertung, ATR → Schwankung pro Tag, 200T → Trend (Erklärung unter der Liste), 1M/3M → 1 Mon./3 Monate, „Eindecken“ erklärt. | Sichtprüfung |
+| Lesbarkeit hell | Feste helle Textfarben durch Variablen ersetzt. Aktive Filter: Schrift in Hintergrundfarbe. EIL, SEC-Meldung, Abwarten und Angst & Gier kräftiger. | Kontrastmessung aller 32 Ansichten, hell und dunkel |
+| Designregeln | Farbige Kartenstreifen entfernt. Rot/Grün nur noch für Kurse: Insider-Chefkauf, Scanner und „verschärft sich“ in Tintenblau oder Orange. | Sichtprüfung |
+| Vorjahr immer sichtbar | Nicht mehr eingeklappt (Themen). | ausbau_test |
+| Sonstiges | Risiko-Rechner mit Feldbeschriftungen, Bilanz-Tabellen in Pp., Duell-Feldtext gekürzt, Push-Karte bei „an“ einzeilig (Schalter unverändert), Briefing-Schlagzeile ab dem nächsten Morgen-Update auf Deutsch (`gen_desk.py`). | – |
