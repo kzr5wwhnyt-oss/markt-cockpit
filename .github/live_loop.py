@@ -39,6 +39,12 @@ def kurse(extra=()):
     with open("tickers.json", encoding="utf-8") as f:
         T = json.load(f)
     T = T + [t for t in extra if t not in T][:80]  # zusätzlich: Werte aus Depots/Watchlists/Alarmen und Spielgeld
+    q = kurse_fuer(T)
+    return {"stand": datetime.now(timezone.utc).isoformat(timespec="seconds"), "anzahl": len(q), "q": q}, len(T)
+
+
+def kurse_fuer(T):
+    """Tageskurse wie bisher: [letzter Kurs, % zum Vortag, Datum, Vortag]."""
     df = yf.download(T, period="5d", interval="1d", group_by="ticker", threads=True, progress=False, auto_adjust=False)
     q = {}
     for t in T:
@@ -50,7 +56,7 @@ def kurse(extra=()):
             continue
         last, prev = float(c.iloc[-1]), float(c.iloc[-2])
         q[t] = [round(last, 6), round((last / prev - 1) * 100, 4), c.index[-1].strftime("%Y-%m-%d"), round(prev, 6)]
-    return {"stand": datetime.now(timezone.utc).isoformat(timespec="seconds"), "anzahl": len(q), "q": q}, len(T)
+    return q
 
 
 def zustand_laden():
@@ -195,3 +201,12 @@ while time.time() - START < LAUFZEIT:
                 veroeffentlichen(alt_live, state, chat)  # sofort sichern – sonst doppelte Mitteilungen nach Neustart
         except Exception as e:
             print(f"::warning::Chat (zwischendurch): {str(e)[:160]}", flush=True)
+        try:  # Spielgeld-Orders sofort: alle 15 s in den Eingang schauen, Order mit frischem Kurs ausführen, gleich veröffentlichen
+            seit = state.get("ntfy_seit")
+            if meldungen.eingang_schnell(state) and alt_live.get("q"):
+                if spiel.sofort(datetime.now(BERLIN), alt_live, state, kurse_fuer):
+                    print(f"{datetime.now(BERLIN):%H:%M:%S} Spielgeld-Order sofort ausgeführt", flush=True)
+            if state.get("ntfy_seit") != seit and alt_live.get("q"):
+                veroeffentlichen(alt_live, state, chat)
+        except Exception as e:
+            print(f"::warning::Eingang (zwischendurch): {str(e)[:160]}", flush=True)

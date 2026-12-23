@@ -75,9 +75,26 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   await check("Bilanz: Kosten einstellbar", () => T("#bilanz .bk") !== vorher && /1,20 % je Tipp/.test(T("#bilanz details summary")) && T("#bilanz details summary"));
   await check("Bilanz: Annahmen offen", () => /Annahme/.test(T("#bilanz")));
   await pane("ideen", "duell");
-  await check("Duell: zwei Konten", () => $$("#duell .dk").length === 2 && T("#duell .duell-kopf"));
-  const p1 = posts.length; const fo = $("#duell .form"); setv(fo.querySelector(".inp"), "AAPL"); setv(fo.querySelectorAll(".frow .inp")[0], "500"); btn(fo, "Order senden").click(); await wait(900);
-  await check("Duell: Order verschlüsselt gesendet", () => posts.length === p1 + 1 && /unterwegs/.test(T("#duell")) && "1 Order");
+  await check("Spielgeld: Ansicht „Mein Depot“ zuerst", () => $('#duell [data-sicht="depot"]').getAttribute("aria-pressed") === "true" && /Spielgeld-Depot · Simon/.test(T("#duell")) && T("#duell .spd-wert"));
+  await check("Mein Depot: Wert, seit Start, Verfügbar, Investiert", () => /9\.997,00 €/.test(T("#duell .spd-wert")) && /−3,00 € \(−0,03 %\) seit Start/.test(T("#duell .spd-kopf")) && /Verfügbar7\.999 €/.test(T("#duell .spd-kasse")) && /Investiert1\.998 €/.test(T("#duell .spd-kasse")) && T("#duell .spd-kasse"));
+  await check("Mein Depot: nur eigene Positionen mit G/V in €", () => $$("#duell .spd-pos").length === 1 && /NVDA/.test(T("#duell .spd-pos")) && !/AAPL/.test(T("#duell .card.list")) && /−2,00 € · −0,1 %/.test(T("#duell .spd-pos")) && T("#duell .spd-pos"));
+  await check("Mein Depot: eigene wartende Order", () => /Offene Orders/.test(T("#duell")) && /Kauf SAP/.test(T("#duell")) && "ja");
+  $("#duell .spd-pos").click(); await wait(150);
+  await check("Position antippen: Detail mit Einstand, Kurs, Anteil, Nachkaufen/Verkaufen", () => open() && /Einstand je Stück127,14 €/.test(T("#sheet")) && /Anteil am Depot20,0 %/.test(T("#sheet")) && btn($("#sheet"), "Nachkaufen") && btn($("#sheet"), "Verkaufen") && "ja");
+  btn($("#sheet"), "Verkaufen").click(); await wait(150);
+  await check("Verkaufen: Order-Fenster mit Bestand", () => /Verkauf ·/.test(T("#sheet .tk")) && /Im Depot15,73 Stück/.test(T("#sheet")) && !btn($("#sheet"), "Ganze Position").hidden && "ja");
+  btn($("#sheet"), "Ganze Position").click(); await wait(50);
+  await check("Ganze Position: Stück eingetragen, Gutschrift berechnet", () => $("#sheet .spd-betrag").value === "15,730913" && /Gutschrift \(ca\.\)/.test(T("#sheet")) && $("#sheet .spd-betrag").value);
+  await close();
+  btn($("#duell .spd-knoepfe"), "Kaufen").click(); await wait(150);
+  const of = $("#sheet"); setv(of.querySelector("label .inp"), "AAPL"); setv(of.querySelector(".spd-betrag"), "500"); await wait(50);
+  await check("Kaufen: Kurs in € (aus $), Stück, Gebühr, Gesamt, Verfügbar", () => /Kurs inkl\. Spread320,76 € · 343,19 \$/.test(T("#sheet")) && /Stück \(ca\.\)1,5588/.test(T("#sheet")) && /Gesamt \(ca\.\)501,00 €/.test(T("#sheet")) && /Verfügbar7\.999,00 €/.test(T("#sheet")) && "ja");
+  const p1 = posts.length; btn(of, "Kauf bestätigen").click(); await wait(900);
+  await check("Kaufen: Order verschlüsselt gesendet, Fenster zu, „wird ausgeführt“", () => posts.length === p1 + 1 && !open() && /wird ausgeführt/.test(T("#duell")) && "1 Order");
+  w.eval("clearInterval(state.spielT)");  // Nachsehen-Takt nach dem Senden stoppen, damit spätere Abruf-Zählungen stimmen
+  $('#duell [data-sicht="duell"]').click(); await wait(120);
+  await check("Duell-Ansicht: beide Konten, Vorsprung, beide Depots", () => $$("#duell .dk").length === 2 && /Simon liegt 1 € vorn/.test(T("#duell")) && /Depot Max/.test(T("#duell")) && /AAPL/.test(T("#duell")) && T("#duell .duell-kopf"));
+  $('#duell [data-sicht="depot"]').click(); await wait(80);
   await pane("ideen", "risiko");
   const ri = $$("#risiko .inp"); setv(ri[0], "10000"); setv(ri[1], "1"); setv(ri[2], "100"); setv(ri[3], "95"); setv(ri[4], "115"); await wait(50);
   await check("Risiko-Rechner", () => /Stückzahl\s*20(?!\d)/.test(T("#risiko .rr-g")) && /Chance\/Risiko\s*3,0/.test(T("#risiko .rr-g")) && T("#risiko .rr-g"));
@@ -224,7 +241,7 @@ async function check(name, fn) { try { const r = await fn(); res.push([r ? "OK  
   $('[data-seg="ideen"] [data-s="tipps"]').click(); await wait(120);
   await check("Tipps → Heute: keine Unterleiste", () => $("#ideen-sub").hidden && "ja");
   await tab("start"); $("#avatar").click(); await wait(150);
-  await check("Profil-Menü: Werkzeuge", () => /Alarme/.test(T("#sheet")) && /Risiko- und Hebel-Rechner/.test(T("#sheet")) && /Spielgeld-Duell/.test(T("#sheet")) && "Depot, Alarme, Rechner, Duell");
+  await check("Profil-Menü: Werkzeuge", () => /Alarme/.test(T("#sheet")) && /Risiko- und Hebel-Rechner/.test(T("#sheet")) && /Spielgeld-Depot & Duell/.test(T("#sheet")) && "Depot, Alarme, Rechner, Spielgeld");
   await close();
   await tab("welt"); await pane("welt", "aktien"); $("#m-list .tap, #m-list [onclick], #m-list .ecard, #m-list > *").click(); await wait(200);
   await check("Aktie: Knöpfe Alarm / Risiko / Duell", () => $$("#sheet .eaktion button").map((b) => b.textContent).join(", "));

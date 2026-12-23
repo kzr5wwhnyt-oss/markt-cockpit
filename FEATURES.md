@@ -273,3 +273,13 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - Die Adresse steht zusätzlich in der Sicherheitsregel der Seite (Content-Security-Policy, connect-src) – sonst verwirft Safari die Anfrage mit „Load failed“. Geprüft in echtem WebKit, nicht nur jsdom.
 - Rückweg: in app_template.html `BRIEFKASTEN = ""` setzen → App schickt wieder direkt an ntfy.sh.
 - Push-Fehlermeldung nennt jetzt Schritt und Grund (z. B. „Senden an den Live-Dienst – TypeError: Load failed“) und bleibt in der Push-Karte sichtbar.
+
+## Spielgeld: Mein Depot wie in einer Broker-App + Duell + Sofort-Orders (23.12.2026)
+- Tipps → Werkzeuge → **Spielgeld** (vorher „Duell“), oben umschaltbar **Mein Depot | Duell**; die Wahl bleibt gespeichert.
+- **Mein Depot:** großer Depotwert, Gewinn/Verlust seit Start (€ und %), Veränderung heute, eigene Verlaufskurve mit Startgeld-Linie, Verfügbar / Investiert / Startgeld, Knöpfe Kaufen und Short, offene Orders, Positionen (Name, Stück, Wert, G/V in € und %), „Meine Orders“.
+- **Position antippen:** Wert, G/V seit Kauf, Stück, Einstand, aktueller Kurs (mit Datum, wenn nicht von heute), Anteil am Depot, Nachkaufen/Verkaufen (bei Short: Short erhöhen/Eindecken), Zur Aktie.
+- **Order-Fenster:** Kaufen/Verkaufen/Short/Eindecken, Betrag in € oder Stück, geschätzter Kurs in € inkl. Spread (bei $-Werten auch in $), Stück bzw. Volumen, Gebühr, Gesamt/Gutschrift, Verfügbar bzw. Bestand, „Ganze Position“. Aus Aktien-Fenster, Depot und Tipps direkt aufrufbar („Mit Spielgeld handeln“).
+- **Duell:** beide Konten, wer führt und mit welchem Abstand, gemeinsame Kurve, beide Depots, wartende Orders, letzte Orders beider.
+- **Sofort-Orders:** Der Live-Dienst schaut zwischen den 5-Minuten-Durchgängen alle 15 Sekunden in den Eingang (gleiche Verarbeitung wie bisher, `meldungen.eingang_schnell`), holt für bestellte Werte einen frischen Kurs (`spiel.sofort`, Yahoo wie bisher) und veröffentlicht sofort. Die App fragt nach dem Senden alle 10 Sekunden nach (höchstens 3 Minuten) und meldet „Kauf ausgeführt: … zu … €“ bzw. „wartet“/„abgelehnt“.
+- Unverändert: Regeln (10.000 € Start, 1 € Gebühr, 0,1 % Spread, kein Kredit, Short bis Depotwert), Handelszeiten (Xetra 9–17:30, USA 15:30–22 Uhr, Krypto immer), Ausführung nur zum Kurs des Live-Dienstes.
+- Tests: tests/test_spiel_alarme.py (+5 Sofort), tests/test_eingang_schnell.py (neu), ausbau_test (Depot, Position, Order-Fenster, Duell-Ansicht).

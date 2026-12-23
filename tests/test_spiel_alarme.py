@@ -46,6 +46,20 @@ st["_orders"] = [{"p": "simon", "s": "NVDA", "art": "short", "eur": 500}, {"p": 
 spiel.zyklus(di, live, st)
 k = live["spiel"]["konten"]["simon"]
 ok(k["pos"][0]["n"] < 0 and len(live["spiel"]["konten"]) == 2, "Short erlaubt; fremde Person und kaputter Ticker ignoriert")
+geholt = []
+def holen(T):
+    geholt.append(T); return {"AMD": [150.0, 2.0, "2026-12-22", 147.0], "EURUSD=X": [1.25, 0.1, "2026-12-22", 1.249]}
+st5 = {"_orders": [{"p": "max", "s": "amd", "art": "kauf", "eur": 300, "id": "s1"}]}
+lv5 = {"q": {"NVDA": [100.0, 1.0, "2026-12-22", 99.0]}}
+ok(spiel.sofort(di, lv5, st5, holen) and lv5["spiel"]["log"][-1]["status"] == "ausgeführt" and lv5["spiel"]["log"][-1]["id"] == "s1", "Order sofort: frischer Kurs geholt und ausgeführt")
+ok(geholt[0] == ["AMD", "EURUSD=X", "^GDAXI"] and "NVDA" in lv5["q"], "sofort: nur bestellte Werte + Euro-Kurs abgefragt, übrige Kurse bleiben")
+ok(abs(lv5["spiel"]["log"][-1]["kurs_eur"] - 150 / 1.25 * 1.001) < 1e-6, "sofort: Kurs vom Live-Dienst inkl. Spread")
+st6 = {"_orders": [{"p": "max", "s": "x; rm", "art": "kauf", "eur": 5}]}
+ok(not spiel.sofort(di, {"q": {}}, st6, holen) and "_orders" not in st6, "sofort: kaputter Ticker → nichts abgefragt")
+st7 = {"_orders": [{"p": "simon", "s": "SAP.DE", "art": "kauf", "n": 1, "id": "s7"}]}
+lv7 = {"q": {}}
+spiel.sofort(abend, lv7, st7, lambda T: {"SAP.DE": [200.0, 0, "2026-12-22", 200.0], "EURUSD=X": [1.25, 0, "2026-12-22", 1.25]})
+ok(lv7["spiel"]["warte"] and lv7["spiel"]["warte"][0]["id"] == "s7", "sofort: Börse zu → Order wartet wie bisher")
 ok(sorted(spiel.ticker(st)) == ["NVDA", "SAP.DE"], "Ticker-Liste für den Live-Dienst")
 
 gesendet = []

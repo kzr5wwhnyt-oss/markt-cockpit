@@ -88,6 +88,25 @@ def _ausfuehren(k, o, q, jetzt):
                                 "kurs_eur": round(eff, 4), "wert": round(wert, 2), "geb": GEBUEHR, "pnl": None if pnl is None else round(pnl, 2)}
 
 
+def sofort(jetzt, live, state, holen):
+    """Orders sofort ausführen (zwischen den 5-Minuten-Durchgängen): frische Kurse nur für die bestellten Werte
+    und den Euro-Kurs holen (holen(liste) -> {ticker: [kurs, pct, datum, vortag]}), dann wie gewohnt zyklus()."""
+    T = {str(o.get("s", "")).upper()[:16] for o in state.get("_orders", [])}
+    T = sorted(t for t in T if TICKER.match(t))[:10]
+    if not T:
+        state.pop("_orders", None)
+        return False
+    try:
+        frisch = holen(sorted(set(T) | {"EURUSD=X", "^GDAXI"}))  # mindestens zwei Werte, damit der Abruf einheitlich bleibt
+    except Exception:
+        frisch = {}
+    q = dict(live.get("q") or {})
+    q.update(frisch)
+    live["q"] = q
+    zyklus(jetzt, live, state)
+    return True
+
+
 def equity(k, q):
     return k["cash"] + sum(v["n"] * (kurs_eur(s, q) or v["ek"]) for s, v in k["pos"].items())
 

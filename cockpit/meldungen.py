@@ -504,6 +504,19 @@ def zyklus(jetzt, live, state, quotes):
     live["meldungen_an"] = len(state.get("_subs", {})) if push else None
 
 
+def eingang_schnell(state):
+    """Zwischen den Durchgängen (alle 15 s): neue Nachrichten vom Handy holen – vor allem Spielgeld-Orders, damit sie
+    sofort ausgeführt werden. Gleiche Verarbeitung wie im Durchgang (anmeldungen_lesen). Nur wenn der letzte Durchgang
+    die Anmeldungen schon geladen hat; sonst passiert nichts."""
+    priv = re.sub(r"\s", "", os.getenv("VAPID_PRIVATE", ""))
+    if not priv or "_subs" not in state:
+        return False
+    push = Push(priv)
+    anmeldungen_lesen(push, state)
+    state["subs"] = push.sichern(state.get("_subs", {}))
+    return bool(state.get("_orders"))
+
+
 def push_alle(state, payload, an=None, nachts=False):
     """Eine Benachrichtigung an alle angemeldeten Handys, mit an={"max"} nur an diese Personen.
     Nachts (23–7 Uhr) nur mit nachts=True (Chat-Nachrichten). Nutzt die in zyklus geladenen Anmeldungen."""

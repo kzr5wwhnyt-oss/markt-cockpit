@@ -1045,6 +1045,14 @@ button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; c
 .duell-kopf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dk { background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .dk b { font: 800 1.35rem var(--sans); font-stretch: 88%; }
+.spd-sicht { margin-bottom: 12px; }
+.spd-wert { font: 800 2.2rem/1.1 var(--sans); font-stretch: 88%; letter-spacing: -.01em; margin: 4px 0 2px; }
+.spd-zeile { font-size: .95rem; margin-top: 2px; }
+.spd-kasse { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.spd-kasse small { display: block; font-size: .78rem; } .spd-kasse b { font-size: 1rem; }
+.spd-knoepfe { display: flex; gap: 8px; margin-top: 12px; } .spd-knoepfe .btn { flex: 1; }
+.spd-pos { cursor: pointer; }
+.spd-betrag { font: 800 1.6rem var(--sans); }
 .dk.ink .eyebrow::before, .dk.warm .eyebrow::before { content: ""; display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--ink); }
 .dk.warm .eyebrow::before { background: var(--warm); }
 .dk .t2 { font-size: .7rem; line-height: 1.35; }
@@ -1395,7 +1403,7 @@ function showTab(t, push = true) {
   if (t === "welt") requestAnimationFrame(drawCharts);
 }
 const TGRUPPE = { heute: [["tipps", "Tipps"]], ideen: [["zentrale", "Übersicht"], ["setups", "Scanner"], ["liste", "Top 50"]],
-  verlauf: [["archiv", "Archiv"], ["bilanz", "Bilanz"]], werkzeuge: [["risiko", "Risiko-Rechner"], ["rechner", "Hebel-Rechner"], ["duell", "Duell"]] };
+  verlauf: [["archiv", "Archiv"], ["bilanz", "Bilanz"]], werkzeuge: [["risiko", "Risiko-Rechner"], ["rechner", "Hebel-Rechner"], ["duell", "Spielgeld"]] };
 const tGruppe = (sub) => Object.keys(TGRUPPE).find((k) => TGRUPPE[k].some(([s]) => s === sub)) || "heute";
 function goPane(g, sub, scroll = true) {
   PANE[g] = sub;
@@ -1710,7 +1718,7 @@ function openEntity(e, tab = "ueberblick") {
     e.art !== "thema" && e.ticker ? h("div", { class: "eaktion" },
       h("button", { class: "btn ghost sm", onclick: () => { haptic(); closeSheet(); openAlarme(e.ticker); } }, "Alarm setzen"),
       h("button", { class: "btn ghost sm", onclick: () => { haptic(); toRisiko({ ticker: e.ticker, kurs: isNum(e.kurs) ? +e.kurs : undefined }); } }, "Risiko berechnen"),
-      h("button", { class: "btn ghost sm", onclick: () => { haptic(); state.duellVor = e.ticker; closeSheet(); showTab("ideen"); goPane("ideen", "duell"); } }, "Im Duell handeln")) : null,
+      h("button", { class: "btn ghost sm", onclick: () => { haptic(); openOrder(e.ticker, "kauf"); } }, "Mit Spielgeld handeln")) : null,
     bar, body]);
   show(tab);
 }
@@ -2608,7 +2616,7 @@ async function profilAuffrischen() {  // eigenes Profil erneut schicken, falls e
 }
 const werkzeug = (s) => () => { closeSheet(); showTab("ideen"); goPane("ideen", s); };
 const appMenue = () => [h("div", { class: "eyebrow", style: "margin-top:10px" }, "Werkzeuge"),
-  h("div", { class: "card list" }, ...[["Depot & Watchlist", openDepot], ["Alarme", openAlarme], ["Risiko- und Hebel-Rechner", werkzeug("risiko")], ["Spielgeld-Duell", werkzeug("duell")]].map(([l, fn]) =>
+  h("div", { class: "card list" }, ...[["Depot & Watchlist", openDepot], ["Alarme", openAlarme], ["Risiko- und Hebel-Rechner", werkzeug("risiko")], ["Spielgeld-Depot & Duell", werkzeug("duell")]].map(([l, fn]) =>
     h("button", { class: "row", onclick: () => { haptic(); fn(); } }, h("div", { class: "grow t1" }, l), h("span", { class: "chev" }, "›")))),
   h("div", { class: "eyebrow", style: "margin-top:10px" }, "App"),
   h("div", { class: "card list" }, ...[["Widget fürs Handy", openWidget], ["Umzug auf neues Symbol", openUmzug], ["So funktioniert die App", openHelp], ["Datenstatus", openDatenstatus]].map(([l, fn]) =>
@@ -3472,63 +3480,178 @@ function openAlarme(vor) {
     h("div", { class: "src" }, "Gespeichert auf diesem Handy und verschlüsselt beim Live-Dienst – öffentlich ist nur eine zufällige Nummer ausgelöster Alarme.")]);
 }
 
-/* ---------- Spielgeld-Duell ---------- */
+/* ---------- Spielgeld: Mein Depot (wie in einer Broker-App) + Duell im Vergleich ---------- */
+const spielWaehrung = (s) => /\.(DE|F|PA|AS|MI|MC)$/.test(s) || s === "^GDAXI" || s === "^STOXX50E" ? "EUR" : "USD";  // wie spiel.py
+function spielKursEur(s) {
+  const k = kursVon(s); if (!k || !isNum(k.k)) return null;
+  if (spielWaehrung(s) === "EUR") return k.k;
+  const fx = LV && LV.q && LV.q["EURUSD=X"]; return fx && fx[0] ? k.k / fx[0] : null;
+}
+const eur = (v, d = 2) => isNum(v) ? f(v, d) + " €" : "—";
+const eurS = (v, d = 2) => { if (!isNum(v)) return "—"; const r = +(+v).toFixed(d); return (r === 0 ? "±" : r > 0 ? "+" : "−") + f(Math.abs(r), d) + " €"; };
+const stk = (n) => f(Math.abs(n), Math.abs(n) % 1 ? (Math.abs(n) < 10 ? 4 : 2) : 0);
+const ART = { kauf: "Kauf", verkauf: "Verkauf", short: "Short", eindecken: "Eindecken" };
+const vorname = (p) => (PEOPLE[p] || { vorname: p }).vorname;
+const kvRow = (k, v, cls = "") => h("div", { class: "row" }, h("div", { class: "grow t2" }, k), h("div", { class: "right num " + cls }, v));
+
 function spielOrder(o) {
-  if (!me()) { toast("Bitte zuerst oben rechts wählen, wer du bist"); return; }
+  if (!me()) { toast("Bitte zuerst oben rechts wählen, wer du bist"); return Promise.resolve(false); }
   const id = neuId(), W = store.get("spiel.offen", []); W.push({ ...o, id, p: pKey(), z: new Date().toISOString() }); store.set("spiel.offen", W.slice(-20));
-  melden({ o: { ...o, id } }).then(() => { haptic("success"); toast("Order gesendet – der Live-Dienst führt sie zum nächsten Kurs aus (bis 5 Min.)"); safe(renderDuell, "duell"); })
-    .catch(() => { toast("Order nicht gesendet – keine Verbindung"); store.set("spiel.offen", store.get("spiel.offen", []).filter((x) => x.id !== id)); });
+  return melden({ o: { ...o, id } }).then(() => { haptic("success"); toast("Order gesendet – wird gleich ausgeführt"); safe(renderDuell, "duell"); spielWarten(id); return true; })
+    .catch(() => { toast("Order nicht gesendet – keine Verbindung"); store.set("spiel.offen", store.get("spiel.offen", []).filter((x) => x.id !== id)); safe(renderDuell, "duell"); return false; });
 }
-function orderForm(vorS, vorArt) {
-  vorS = vorS || state.duellVor; state.duellVor = null;
-  const s = tickerFeld(); if (vorS) s.value = vorS;
-  const betrag = h("input", { class: "inp", inputmode: "decimal", placeholder: "Betrag in €" }), stk = h("input", { class: "inp", inputmode: "decimal", placeholder: "Stück" });
-  let art = vorArt || "kauf";
-  const seg = h("div", { class: "seg" }, ...[["kauf", "Kaufen"], ["verkauf", "Verkaufen"], ["short", "Short"], ["eindecken", "Eindecken"]].map(([k, l]) =>
-    h("button", { "aria-pressed": String(k === art), onclick: (ev) => { art = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); } }, l)));
-  return h("div", { class: "card form" }, s, seg, h("div", { class: "frow" }, betrag, stk),
-    h("button", { class: "btn", onclick: () => { const t = s.value.trim().toUpperCase(), e = zahl(betrag.value), n = zahl(stk.value);
-      if (!TKRX.test(t) || !((e && e > 0) || (n && n > 0))) { toast("Bitte Ticker und Betrag oder Stück angeben"); return; }
-      spielOrder({ s: t, art, ...(n ? { n } : { eur: e }) }); } }, "Order senden"),
-    h("p", { class: "dp-note" }, "Eindecken = eine Short-Wette schließen. Ausführung zum Kurs des Live-Dienstes (nicht vom Handy). Börse zu → die Order wartet bis zur Öffnung. Je Order 1 € Gebühr + 0,1 % Spread. Kein Kredit, Short höchstens bis zum Depotwert."));
+function spielWarten(id) {  // nach dem Senden alle 10 s nachsehen, bis der Live-Dienst die Order ausgeführt (oder geparkt) hat – höchstens 3 Minuten
+  let n = 0; clearInterval(state.spielT);
+  state.spielT = setInterval(async () => {
+    if (++n > 18) { clearInterval(state.spielT); return; }
+    const L = await fetchLive().catch(() => null); if (!L) return;
+    const S = L.spiel || {}, e = (S.log || []).find((l) => l.id === id), w = (S.warte || []).find((x) => x.id === id);
+    if (!e && !w) return;
+    clearInterval(state.spielT); LV = L;
+    if (e && e.status === "ausgeführt") { haptic("success"); toast(`${ART[e.art]} ausgeführt: ${stk(e.n)} × ${tkShort(e.s)} zu ${eur(e.kurs_eur)}`); }
+    else if (e) toast(`Order abgelehnt: ${e.status}`);
+    else toast(`Order wartet: ${w.grund}`);
+    safe(renderDuell, "duell");
+  }, 10000);
 }
-function duellChart(K) {
-  const ser = Object.entries(K).map(([p, k]) => [p, (k.verlauf || []).map((x) => x[1])]).filter(([, v]) => v.length > 1);
-  if (!ser.length) return h("p", { class: "dp-note" }, "Der Verlauf erscheint ab dem zweiten Tag.");
-  const all = ser.flatMap(([, v]) => v), mn = Math.min(...all), mx = Math.max(...all), n = Math.max(...ser.map(([, v]) => v.length));
+function spielOffen(S) {  // eigene Orders, die der Live-Dienst noch nicht gesehen hat
+  return store.get("spiel.offen", []).filter((o) => !(S && (S.log || []).some((l) => l.id === o.id)) && !(S && (S.warte || []).some((w) => w.id === o.id)));
+}
+function spielChart(ser, start) {  // ser: [[farbe, [[datum, wert], …]], …]; gestrichelt = Startgeld
+  ser = ser.filter(([, v]) => v && v.length > 1);
+  if (!ser.length) return h("p", { class: "dp-note" }, "Die Kurve erscheint ab dem zweiten Tag.");
+  const all = ser.flatMap(([, v]) => v.map((x) => x[1])).concat(isNum(start) ? [start] : []), mn = Math.min(...all), mx = Math.max(...all), n = Math.max(...ser.map(([, v]) => v.length));
   const X = (i) => i / Math.max(1, n - 1) * 340, Y = (v) => 96 - (v - mn) / Math.max(1e-9, mx - mn) * 88;
   const el = h("div", { class: "ag-chart" });
-  el.innerHTML = `<svg viewBox="0 0 340 100" width="100%">${ser.map(([p, v], j) => `<path d="${v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(x).toFixed(1)).join("")}" fill="none" stroke="${j ? "var(--warm)" : "var(--ink)"}" stroke-width="2"/>`).join("")}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 340 100" width="100%" aria-hidden="true">${isNum(start) ? `<line x1="0" x2="340" y1="${Y(start).toFixed(1)}" y2="${Y(start).toFixed(1)}" stroke="var(--line2)" stroke-dasharray="3 4"/>` : ""}${ser.map(([c, v]) => `<path d="${v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(x[1]).toFixed(1)).join("")}" fill="none" stroke="${c}" stroke-width="2"/>`).join("")}</svg>`;
   return el;
 }
+
+function openOrder(vorS, art = "kauf") {
+  if (!me()) { toast("Bitte zuerst oben rechts wählen, wer du bist"); return; }
+  const S = LV && LV.spiel, K = S && S.konten && S.konten[pKey()];
+  const tk = tickerFeld(); if (vorS) tk.value = vorS;
+  let modus = "eur";
+  const menge = h("input", { class: "inp spd-betrag", inputmode: "decimal", placeholder: "0 €", "aria-label": "Menge" });
+  const titel = h("div", { class: "tk", style: "padding-right:48px" }), info = h("div", { class: "card list" }), knopf = h("button", { class: "btn" }), hinweis = h("p", { class: "dp-note" }), alles = h("button", { class: "btn ghost sm" }, "Ganze Position");
+  const segA = h("div", { class: "seg" }, ...[["kauf", "Kaufen"], ["verkauf", "Verkaufen"], ["short", "Short"], ["eindecken", "Eindecken"]].map(([k, l]) =>
+    h("button", { "aria-pressed": String(k === art), onclick: (ev) => { art = k; segA.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); upd(); } }, l)));
+  const setModus = (m) => { modus = m; segM.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m))); menge.placeholder = m === "eur" ? "0 €" : "0 Stück"; };
+  const segM = h("div", { class: "seg" }, ...[["eur", "Betrag in €"], ["stk", "Stück"]].map(([k, l]) =>
+    h("button", { "data-m": k, "aria-pressed": String(k === modus), onclick: () => { setModus(k); upd(); } }, l)));
+  const pos = (s) => K && (K.pos || []).find((x) => x.s === s);
+  function upd() {
+    const s = tk.value.trim().toUpperCase(), ok = TKRX.test(s), px = ok ? spielKursEur(s) : null, kauf = art === "kauf" || art === "eindecken";
+    const eff = px ? px * (kauf ? 1.001 : 0.999) : null, v = zahl(menge.value), n = v && eff ? (modus === "stk" ? v : v / eff) : null, vol = n && eff ? n * eff : null, p = ok ? pos(s) : null;
+    const schliessen = art === "verkauf" || art === "eindecken", k = ok ? kursVon(s) : null;
+    titel.textContent = `${ART[art]}${ok ? " · " + nameVon(s) : ""}`;
+    knopf.textContent = `${ART[art]} bestätigen`;
+    fill(info,
+      kvRow("Kurs inkl. Spread", eff ? eur(eff) + (spielWaehrung(s) === "USD" && k ? ` · ${f(k.k, 2)} $` : "") : ok ? "wird beim Ausführen abgefragt" : "—"),
+      modus === "stk" ? kvRow("Ordervolumen (ca.)", vol ? eur(vol) : "—") : kvRow("Stück (ca.)", n ? stk(n) : "—"),
+      kvRow("Gebühr", "1,00 €"),
+      kvRow(kauf ? "Gesamt (ca.)" : "Gutschrift (ca.)", vol ? eur(kauf ? vol + 1 : vol - 1) : "—"),
+      K ? (schliessen ? kvRow("Im Depot", p ? `${stk(p.n)} Stück${p.n < 0 ? " Short" : ""}` : "keine Position") : kvRow("Verfügbar", eur(K.cash))) : null);
+    hinweis.hidden = !(k && k.d && k.d !== new Date().toLocaleDateString("sv-SE"));
+    hinweis.textContent = k && k.d ? `Kurs vom ${dS(k.d)} – Börse gerade zu? Dann wartet die Order bis zur Öffnung.` : "";
+    knopf.disabled = !(ok && v > 0);
+    alles.hidden = !(p && ((art === "verkauf" && p.n > 0) || (art === "eindecken" && p.n < 0)));
+  }
+  alles.onclick = () => { const p = pos(tk.value.trim().toUpperCase()); if (!p) return; setModus("stk"); menge.value = String(Math.abs(p.n)).replace(".", ","); upd(); };
+  knopf.onclick = async () => {
+    const s = tk.value.trim().toUpperCase(), v = zahl(menge.value);
+    if (!TKRX.test(s) || !(v > 0)) { toast("Bitte Wertpapier und Menge angeben"); return; }
+    knopf.disabled = true;
+    if (await spielOrder({ s, art, ...(modus === "stk" ? { n: v } : { eur: v }) })) closeSheet(); else knopf.disabled = false;
+  };
+  tk.addEventListener("input", upd); menge.addEventListener("input", upd);
+  openSheet([titel, segA, h("label", { class: "field" }, "Wertpapier", tk), segM, h("label", { class: "field" }, "Menge", menge), alles, info, hinweis, knopf,
+    h("p", { class: "dp-note" }, "Ausführung in wenigen Sekunden zum Kurs des Live-Dienstes (Yahoo Finance, ggf. leicht verzögert) – nicht vom Handy. Börse zu → die Order wartet bis zur Öffnung (Xetra 9–17:30 Uhr, USA 15:30–22 Uhr, Krypto immer). Je Order 1 € Gebühr + 0,1 % Spread. Eindecken = eine Short-Wette schließen. Kein Kredit, Short höchstens bis zum Depotwert.")]);
+  upd();
+}
+
+function openPosition(x) {
+  const S = LV && LV.spiel, K = S && S.konten && S.konten[pKey()], gv = (x.kurs_eur - x.ek) * x.n, heute = new Date().toLocaleDateString("sv-SE");
+  const long = x.n > 0;
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, nameVon(x.s)), h("div", { class: "t2 mono" }, tkShort(x.s) + (long ? "" : " · Short")),
+    h("div", { class: "spd-wert num" }, eur(Math.abs(x.wert))),
+    h("div", { class: "spd-zeile num " + cl(x.pct) }, `${eurS(gv)} (${pc(x.pct, 2)})`, h("span", { class: "t2" }, " seit Kauf")),
+    h("div", { class: "card list" }, kvRow("Stück", stk(x.n)), kvRow("Einstand je Stück", eur(x.ek)),
+      kvRow("Aktueller Kurs", eur(x.kurs_eur)), x.kurs_datum && x.kurs_datum !== heute ? kvRow("Kurs vom", dS(x.kurs_datum)) : null,
+      K && K.wert ? kvRow("Anteil am Depot", f(Math.abs(x.wert) / K.wert * 100, 1) + " %") : null),
+    h("div", { class: "spd-knoepfe" },
+      h("button", { class: "btn", onclick: () => openOrder(x.s, long ? "kauf" : "short") }, long ? "Nachkaufen" : "Short erhöhen"),
+      h("button", { class: "btn ghost", onclick: () => openOrder(x.s, long ? "verkauf" : "eindecken") }, long ? "Verkaufen" : "Eindecken")),
+    ENT[x.s] ? h("button", { class: "btn ghost sm", onclick: () => { closeSheet(); openEntity(ENT[x.s]); } }, "Zur Aktie") : null]);
+}
+
+function depotAnsicht(S, ich) {
+  const K = (S.konten || {})[ich];
+  if (!K) return [h("div", { class: "card empty" }, "Wähle oben rechts, wer du bist – dann siehst du hier dein Spielgeld-Depot.")];
+  const start = S.regeln.start, gv = K.wert - start, heuteD = new Date().toLocaleDateString("sv-SE");
+  const heute = (K.pos || []).reduce((a, x) => { const r = LV.q && LV.q[x.s]; return r && isNum(r[1]) && r[2] === heuteD ? a + x.wert - x.wert / (1 + r[1] / 100) : a; }, 0);
+  const investiert = (K.pos || []).reduce((a, x) => a + Math.abs(x.wert), 0);
+  const offen = spielOffen(S), warte = (S.warte || []).filter((o) => o.p === ich), log = (S.log || []).filter((l) => l.p === ich);
+  const pos = (K.pos || []).slice().sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert));
+  return [
+    h("div", { class: "card spd-kopf" },
+      h("div", { class: "eyebrow" }, `Spielgeld-Depot · ${vorname(ich)}`),
+      h("div", { class: "spd-wert num" }, eur(K.wert)),
+      h("div", { class: "spd-zeile" }, h("span", { class: "num " + cl(gv) }, `${eurS(gv)} (${pc(K.rendite, 2)})`), h("span", { class: "t2" }, " seit Start")),
+      pos.length ? h("div", { class: "spd-zeile" }, h("span", { class: "num " + cl(heute) }, eurS(heute)), h("span", { class: "t2" }, " heute")) : null,
+      spielChart([["var(--ink)", K.verlauf]], start),
+      h("div", { class: "spd-kasse" }, ...[["Verfügbar", eur(K.cash, 0)], ["Investiert", eur(investiert, 0)], ["Startgeld", eur(start, 0)]].map(([k, v]) => h("div", {}, h("small", { class: "t2" }, k), h("b", { class: "num" }, v)))),
+      h("div", { class: "spd-knoepfe" }, h("button", { class: "btn", onclick: () => openOrder(null, "kauf") }, "Kaufen"), h("button", { class: "btn ghost", onclick: () => openOrder(null, "short") }, "Short"))),
+    offen.length || warte.length ? h("div", { class: "card list" }, h("div", { class: "eyebrow" }, "Offene Orders"),
+      ...warte.map((o) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[o.art]} ${tkShort(o.s)}`), h("div", { class: "t2" }, o.grund)))),
+      ...offen.map((o) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[o.art]} ${tkShort(o.s)}`), h("div", { class: "t2" }, "wird ausgeführt …"))))) : null,
+    h("div", { class: "eyebrow" }, `Positionen (${pos.length})`),
+    h("div", { class: "card list" }, ...(pos.length ? pos.map((x) => {
+      const g = (x.kurs_eur - x.ek) * x.n;
+      return h("div", { class: "row spd-pos", role: "button", tabindex: "0", onclick: () => openPosition(x), onkeydown: (ev) => { if (ev.key === "Enter") openPosition(x); } },
+        h("div", { class: "grow" }, h("div", { class: "t1" }, nameVon(x.s), x.n < 0 ? h("span", { class: "t2" }, " · Short") : null), h("div", { class: "t2" }, h("span", { class: "mono" }, tkShort(x.s)), ` · ${stk(x.n)} Stück`)),
+        h("div", { class: "right" }, h("div", { class: "num" }, eur(Math.abs(x.wert))), h("div", { class: "num t2 " + cl(g) }, `${eurS(g)} · ${pc(x.pct, 1)}`)));
+    }) : [h("div", { class: "empty" }, "Noch keine Positionen – tipp auf „Kaufen“.")])),
+    log.length ? h("details", { class: "card" }, h("summary", {}, `Meine Orders (${log.length})`), h("div", { class: "list" }, ...log.slice().reverse().slice(0, 30).map((l) =>
+      h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${ART[l.art] || l.art} ${tkShort(l.s)}`),
+        h("div", { class: "t2" }, `${l.status}${l.kurs_eur ? ` · ${stk(l.n)} × ${eur(l.kurs_eur)}` : ""} · ${bZeit(l.z)}`)),
+        isNum(l.pnl) ? h("div", { class: "right num " + cl(l.pnl) }, eurS(l.pnl, 0)) : null)))) : null,
+    h("div", { class: "src" }, "Nur Spielgeld – kein echtes Geld. Gewinn/Verlust der Positionen ohne Gebühren; Depotwert und „seit Start“ mit Gebühren. Kurse: Live-Dienst (Yahoo Finance, ggf. verzögert), $ → € mit dem aktuellen Euro-Kurs.")];
+}
+
+function duellAnsicht(S, ich) {
+  const K = S.konten || {}, ps = Object.keys(K), fuehrt = ps.length === 2 && K[ps[0]].wert !== K[ps[1]].wert ? (K[ps[0]].wert > K[ps[1]].wert ? ps[0] : ps[1]) : null;
+  const abstand = ps.length === 2 ? Math.abs(K[ps[0]].wert - K[ps[1]].wert) : null;
+  return [
+    h("div", { class: "duell-kopf" }, ...ps.map((p, j) => h("div", { class: "dk " + (j ? "warm" : "ink") },
+      h("div", { class: "eyebrow" }, vorname(p) + (p === fuehrt ? " · führt" : "")),
+      h("b", { class: "num" }, eur(K[p].wert, 0)), h("span", { class: "num " + cl(K[p].rendite) }, pc(K[p].rendite, 2)),
+      h("div", { class: "t2" }, `Treffer ${isNum(K[p].treffer) ? K[p].treffer + " %" : "—"} · größter Rückgang ${pc(K[p].drawdown, 1)} · ${K[p].trades} Orders`)))),
+    fuehrt ? h("p", { class: "note" }, `${vorname(fuehrt)} liegt ${eur(abstand, 0)} vorn.`) : null,
+    spielChart(ps.map((p, j) => [j ? "var(--warm)" : "var(--ink)", K[p].verlauf]), S.regeln.start),
+    h("div", { class: "eyebrow" }, `Start ${eur(S.regeln.start, 0)} je Person · gleiche Regeln für beide`),
+    ...ps.map((p) => h("div", { class: "card list" }, h("div", { class: "eyebrow" }, `Depot ${vorname(p)} · Verfügbar ${eur(K[p].cash, 0)}`),
+      ...(K[p].pos.length ? K[p].pos.map((x) => h("div", { class: "row" + (p === ich ? " spd-pos" : ""), ...(p === ich ? { role: "button", tabindex: "0", onclick: () => openPosition(x) } : {}) },
+        h("div", { class: "grow" }, h("div", { class: "t1" }, h("b", { class: "mono" }, tkShort(x.s)), x.n < 0 ? " · Short" : ""),
+          h("div", { class: "t2" }, `${stk(x.n)} Stück · Einstand ${eur(x.ek)} · Kurs vom ${dS(x.kurs_datum)}`)),
+        h("div", { class: "right" }, h("div", { class: "num " + cl(x.pct) }, pc(x.pct, 1)), h("div", { class: "t2 num" }, eur(Math.abs(x.wert), 0)))))
+        : [h("div", { class: "empty" }, "Keine Positionen.")]))),
+    (S.warte || []).length ? h("div", { class: "card list" }, h("div", { class: "eyebrow" }, "Wartende Orders"),
+      ...(S.warte || []).map((o) => h("div", { class: "row" }, h("div", { class: "grow t2" }, `${vorname(o.p)}: ${ART[o.art] || o.art} ${tkShort(o.s)} · ${o.grund}`)))) : null,
+    (S.log || []).length ? h("details", { class: "card" }, h("summary", {}, `Letzte Orders beider (${S.log.length})`), h("div", { class: "list" }, ...S.log.slice().reverse().slice(0, 30).map((l) =>
+      h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${vorname(l.p)}: ${ART[l.art] || l.art} ${tkShort(l.s)}`),
+        h("div", { class: "t2" }, `${l.status}${l.kurs_eur ? ` · ${stk(l.n)} × ${eur(l.kurs_eur)}` : ""} · ${bZeit(l.z)}`)),
+        isNum(l.pnl) ? h("div", { class: "right num " + cl(l.pnl) }, eurS(l.pnl, 0)) : null)))) : null,
+    h("div", { class: "src" }, "Nur Spielgeld – kein echtes Geld. Beide sehen beide Depots. Kurse: Live-Dienst (Yahoo Finance, ggf. verzögert), $ → € mit dem aktuellen Euro-Kurs.")];
+}
+
 function renderDuell() {
   const el = $("#duell"); if (!el) return;
-  const S = LV && LV.spiel, ich = pKey();
-  const offen = store.get("spiel.offen", []).filter((o) => !(S && (S.log || []).some((l) => l.id === o.id)) && !(S && (S.warte || []).some((w) => w.id === o.id)));
-  if (!S) { fill(el, h("div", { class: "card empty" }, LV ? "Das Spielgeld-Duell startet, sobald der Live-Dienst die neue Version hat." : "Lädt …"), orderForm()); return; }
-  const K = S.konten || {}, ps = Object.keys(K), fuehrt = ps.length === 2 ? (K[ps[0]].wert >= K[ps[1]].wert ? ps[0] : ps[1]) : null;
-  fill(el, 
-    h("div", { class: "duell-kopf" }, ...ps.map((p, j) => h("div", { class: "dk " + (j ? "warm" : "ink") },
-      h("div", { class: "eyebrow" }, (PEOPLE[p] || { vorname: p }).vorname + (p === fuehrt && K[ps[0]].wert !== K[ps[1]].wert ? " · führt" : "")),
-      h("b", { class: "num" }, f(K[p].wert, 0) + " €"), h("span", { class: "num " + cl(K[p].rendite) }, pc(K[p].rendite, 2)),
-      h("div", { class: "t2" }, `Treffer ${isNum(K[p].treffer) ? K[p].treffer + " %" : "—"} · größter Rückgang ${pc(K[p].drawdown, 1)} · ${K[p].trades} Orders`)))),
-    duellChart(K),
-    h("div", { class: "eyebrow" }, `Spielgeld · Start ${f(S.regeln.start, 0)} € je Person · Kurse vom Live-Dienst`),
-    ...ps.map((p) => h("div", { class: "card list" }, h("div", { class: "eyebrow" }, `Depot ${(PEOPLE[p] || { vorname: p }).vorname} · Kasse ${f(K[p].cash, 0)} €`),
-      ...(K[p].pos.length ? K[p].pos.map((x) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, h("b", { class: "mono" }, tkShort(x.s)), x.n < 0 ? " · Short" : ""),
-        h("div", { class: "t2" }, `${f(Math.abs(x.n), Math.abs(x.n) % 1 ? 4 : 0)} Stück · Einstand ${f(x.ek, 2)} € · Kurs vom ${dS(x.kurs_datum)}`)),
-        h("div", { class: "right" }, h("div", { class: "num " + cl(x.pct) }, pc(x.pct, 1)), h("div", { class: "t2 num" }, f(x.wert, 0) + " €")),
-        p === ich ? h("button", { class: "x-btn", "aria-label": "Schließen", onclick: () => spielOrder({ s: x.s, art: x.n > 0 ? "verkauf" : "eindecken", n: Math.abs(x.n) }) }, "×") : null))
-        : [h("div", { class: "empty" }, "Keine Positionen.")]))),
-    offen.length || (S.warte || []).length ? h("div", { class: "card list" }, h("div", { class: "eyebrow" }, "Wartende Orders"),
-      ...(S.warte || []).map((o) => h("div", { class: "row" }, h("div", { class: "grow t2" }, `${(PEOPLE[o.p] || { vorname: o.p }).vorname}: ${o.art} ${tkShort(o.s)} · ${o.grund}`))),
-      ...offen.map((o) => h("div", { class: "row" }, h("div", { class: "grow t2" }, `Du: ${o.art} ${tkShort(o.s)} · unterwegs zum Live-Dienst`)))) : null,
-    h("div", { class: "eyebrow" }, "Neue Order"), orderForm(),
-    (S.log || []).length ? h("details", { class: "card" }, h("summary", {}, `Letzte Orders (${S.log.length})`), h("div", { class: "list" }, ...S.log.slice().reverse().slice(0, 30).map((l) =>
-      h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { class: "t1" }, `${(PEOPLE[l.p] || { vorname: l.p }).vorname}: ${l.art} ${tkShort(l.s)}`),
-        h("div", { class: "t2" }, `${l.status}${l.kurs_eur ? ` · ${f(l.n, l.n % 1 ? 4 : 0)} × ${f(l.kurs_eur, 2)} €` : ""} · ${bZeit(l.z)}`)),
-        isNum(l.pnl) ? h("div", { class: "right num " + cl(l.pnl) }, `${l.pnl >= 0 ? "+" : "−"}${f(Math.abs(l.pnl), 0)} €`) : null)))) : null,
-    h("div", { class: "src" }, "Nur Spielgeld – kein echtes Geld. Beide sehen beide Depots. Kurse: Live-Dienst (Yahoo Finance, ggf. verzögert), Umrechnung $→€ mit dem aktuellen Euro-Kurs."));
+  const S = LV && LV.spiel, ich = pKey(), sicht = store.get("spiel.sicht", "depot");
+  const seg = h("div", { class: "seg spd-sicht" }, ...[["depot", "Mein Depot"], ["duell", "Duell"]].map(([k, l]) =>
+    h("button", { "data-sicht": k, "aria-pressed": String(k === sicht), onclick: () => { haptic(); store.set("spiel.sicht", k); renderDuell(); } }, l)));
+  if (!S) { fill(el, seg, h("div", { class: "card empty" }, LV ? "Das Spielgeld startet, sobald der Live-Dienst die neue Version hat." : "Lädt …")); return; }
+  fill(el, seg, ...(sicht === "duell" ? duellAnsicht(S, ich) : depotAnsicht(S, ich)));
 }
 
 /* ---------- Risiko-Rechner ---------- */
@@ -3726,7 +3849,7 @@ function renderKalender() {
 function openSuche() {
   const inp = h("input", { class: "inp ar-such", type: "search", placeholder: "Aktie, Ticker, Thema, Funktion …", autocomplete: "off" });
   const box = h("div", { class: "such-erg" });
-  const FUNK = [["Depot & Watchlist", openDepot], ["Alarme", openAlarme], ["Spielgeld-Duell", () => { closeSheet(); showTab("ideen"); goPane("ideen", "duell"); }],
+  const FUNK = [["Depot & Watchlist", openDepot], ["Alarme", openAlarme], ["Spielgeld-Depot & Duell", () => { closeSheet(); showTab("ideen"); goPane("ideen", "duell"); }],
     ["Risiko-Rechner", () => { closeSheet(); showTab("ideen"); goPane("ideen", "risiko"); }], ["Langzeit-Bilanz", () => { closeSheet(); showTab("ideen"); goPane("ideen", "bilanz"); }],
     ["Tipp-Archiv", () => { closeSheet(); showTab("ideen"); goPane("ideen", "archiv"); }], ["Kalender", () => { closeSheet(); showTab("welt"); goPane("welt", "kalender"); }],
     ["Ideen-Zentrale", () => { closeSheet(); showTab("ideen"); goPane("ideen", "zentrale"); }], ["Datenstatus", openDatenstatus], ["Marktwetter", openWetter], ["Angst & Gier", openAngstGier],
@@ -3810,7 +3933,7 @@ function renderZentrale() {
           h("div", { class: "t2" }, x.q + (x.r ? ` · ${x.r === "long" ? "Long" : "Short"}` : "")), h("div", { class: "t1" }, h("b", { class: "mono" }, tkShort(x.s)), " ", x.t || "")),
         h("div", { class: "right num " + cl(k && k.p) }, k ? pc(k.p, 1) : ""),
         h("div", { class: "zr-a" }, h("button", { class: "mini-btn", title: "Auf die Watchlist", onclick: () => { const d = DEPOT.get(); if (!d.wl.includes(x.s)) { d.wl.push(x.s); DEPOT.set(d); toast(`${tkShort(x.s)} auf der Watchlist`); } } }, "+ Liste"),
-          h("button", { class: "mini-btn", title: "Mit Spielgeld handeln", onclick: () => { showTab("ideen"); goPane("ideen", "duell"); renderDuell(); const s = $("#duell .form .inp"); if (s) { s.value = x.s; s.scrollIntoView({ block: "center" }); } } }, "Spielgeld"))); })
+          h("button", { class: "mini-btn", title: "Mit Spielgeld handeln", onclick: () => openOrder(x.s, "kauf") }, "Spielgeld"))); })
       : [h("div", { class: "empty" }, "Gerade keine Ideen.")])),
     h("div", { class: "src" }, "Quellen wie in den jeweiligen Bereichen · Reihenfolge: Tipps vor Signalen vor Insidern vor Reddit, Scanner und Investoren"));
 }
@@ -3886,7 +4009,7 @@ function openTip(t, who) {
     (() => { const V = LV && LV.tipps && LV.tipps.verlauf && LV.tipps.verlauf[t.ticker]; if (!V || !(V.c || []).length || !isNum(t.kurs)) return h("p", { class: "dp-note" }, "Vorjahr: keine Daten");
       const vj = V.c[0]; return h("p", { class: "dp-note" }, `Vorjahr: Schluss am ${dS(V.d0)} bei ${pxd(vj)} → heute ${pc((t.kurs / vj - 1) * 100, 1)}`); })(),
     h("button", { class: "btn", onclick: () => toRisiko(t) }, "Positionsgröße berechnen (Risiko)"),
-    h("button", { class: "btn ghost", onclick: () => { closeSheet(); showTab("ideen"); goPane("ideen", "duell"); const s = $("#duell .form .inp"); if (s) s.value = t.ticker; const b = [...$$("#duell .form .seg button")].find((x) => x.textContent === (t.richtung === "long" ? "Kaufen" : "Short")); if (b) b.click(); } }, "Mit Spielgeld nachhandeln"),
+    h("button", { class: "btn ghost", onclick: () => openOrder(t.ticker, t.richtung === "long" ? "kauf" : "short") }, "Mit Spielgeld nachhandeln"),
     h("button", { class: "btn ghost", onclick: () => toRechner(t.ticker) }, "Mit Hebel durchrechnen"),
     h("button", { class: "btn ghost", onclick: () => openChat({ k: "tipp", id: t.id, ticker: t.ticker, l: `${t.richtung === "long" ? "▲" : "▼"} ${tkShort(t.ticker)} – ${t.titel}` }) }, ic("chat", "l"), sendLabel()),
     e ? h("button", { class: "btn ghost", onclick: () => openEntity(e) }, "Profil, Prognose & Experten ›") : null,
@@ -4139,9 +4262,9 @@ function openAngstGier() {
 /* ---------- HILFE ---------- */
 const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wichtigsten Signale mit erwarteter Marktreaktion, der Markt auf einen Blick und eure Tipps des Tages."],
   ["bell", "Signale", "Eilmeldungen direkt aus den Quellen: Pflichtmitteilungen bei der US-Börsenaufsicht SEC (Übernahmen, Großaktionäre, Quartalszahlen, Chefwechsel), Pressemitteilungen und plötzliche Reddit-Anstürme – jede Minute geprüft, oft bevor die Medien berichten. Dazu große Kurssprünge. Jede Meldung zeigt, wie der Markt vermutlich reagiert und was bisher passiert ist."],
-  ["flame", "Tipps", "Vier Bereiche: Heute = die Trade-Ideen des Tages (im Chart Kaufzone, Einstieg, Stop als Notbremse, Ziel; die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch). Ideen = alle weiteren Ideen, der Regel-Scanner und die Top 50. Verlauf = Archiv und Bilanz aller Tipps. Werkzeuge = Risiko- und Hebel-Rechner und das Spielgeld-Duell. Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
+  ["flame", "Tipps", "Vier Bereiche: Heute = die Trade-Ideen des Tages (im Chart Kaufzone, Einstieg, Stop als Notbremse, Ziel; die Szenario-Rechnung spielt 20.000 mögliche Kursverläufe durch). Ideen = alle weiteren Ideen, der Regel-Scanner und die Top 50. Verlauf = Archiv und Bilanz aller Tipps. Werkzeuge = Risiko- und Hebel-Rechner und Spielgeld (Mein Depot wie in einer Broker-App, dazu das Duell im Vergleich; Orders werden in Sekunden ausgeführt). Mit „Tipps bewerten“ wischt ihr: rechts Like, oben Super-Like, links raus."],
   ["gem", "Insider & Investoren", "Unter Signale: Käufe von Vorständen und Aufsichtsräten mit eigenem Geld (SEC Form 4, meist 1–2 Tage nach dem Kauf) und die Quartalsdepots von Berkshire, Ackman, Druckenmiller, Tepper, ARK & Co. (SEC 13F) mit allen Käufen und Verkäufen."],
-  ["chart", "Profil-Menü", "Oben rechts dein Bild: Depot & Watchlist, Alarme, Rechner, Spielgeld-Duell, Widget fürs Handy, diese Hilfe und der Datenstatus."],
+  ["chart", "Profil-Menü", "Oben rechts dein Bild: Depot & Watchlist, Alarme, Rechner, Spielgeld-Depot & Duell, Widget fürs Handy, diese Hilfe und der Datenstatus."],
   ["globe", "Märkte", "Heute: Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich – bei jeder Aktie gibt es „Alarm setzen“, „Risiko berechnen“ und „Im Duell handeln“. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: die wichtigen Themen des Tages zuerst, dann Krisen und Konflikte. Kalender: Monatsansicht wie im iPhone-Kalender – Tag antippen zeigt die Termine; per Abo landen alle Börsentermine mit Erinnerung am Vortag direkt in deinem Apple Kalender. Jede Nachricht steht nur einmal in der App."],
   ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
   ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],
@@ -4149,7 +4272,7 @@ const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wich
   ["user", "Dein Profil oben rechts", "Profilbild und Spruch festlegen, das Profil des anderen ansehen oder die Person wechseln."],
   ["chart", "Depot, Watchlist & Alarme", "Oben auf dem Radar: eigene Werte mit Stück und Einstand – bleiben nur auf deinem Handy. Alarme (Kurs über/unter, starke Tagesbewegung) kommen als Push nur an dich."],
   ["radar", "Marktwetter & Warnstufen", "Die Karte zeigt, wo heute Kursdruck nach oben (H) oder unten (T) herrscht. Signale tragen eine Stufe: Information, Beobachten, Warnung, Kritisch."],
-  ["flame", "Archiv, Bilanz, Duell, Risiko, Ideen", "Unter Tipps: alle Tipps unveränderlich mit Uhrzeit, die Langzeit-Bilanz mit Kosten, das Spielgeld-Duell Simon gegen Max mit echten Kursen, der Risiko-Rechner und alle Ideen an einem Ort."],
+  ["flame", "Archiv, Bilanz, Duell, Risiko, Ideen", "Unter Tipps: alle Tipps unveränderlich mit Uhrzeit, die Langzeit-Bilanz mit Kosten, Spielgeld: dein eigenes Depot und das Duell Simon gegen Max mit echten Kursen, der Risiko-Rechner und alle Ideen an einem Ort."],
   ["globe", "Kalender & Suche", "Unter Märkte → Kalender: Zinsentscheide, Inflation, Quartalszahlen, Dividenden. Die Lupe oben durchsucht alles."],
   ["refresh", "Datenstatus & Darstellung", "Im Profil-Menü oben rechts: wie aktuell jede Quelle ist. Hell oder Dunkel folgt automatisch deinem Handy."]];
 function openHelp() {
