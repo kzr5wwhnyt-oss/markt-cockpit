@@ -150,7 +150,7 @@ main { max-width: 760px; margin: 0 auto; padding: 2px 14px 0; }
 .gm { font-weight: 700; font-size: 1.85rem; color: var(--fg); line-height: 1.05; letter-spacing: -.045em; }
 .gm-name { font: 700 .68rem var(--mono); color: var(--accent); letter-spacing: .14em; text-transform: uppercase; }
 .gm-sub { color: var(--muted); font-size: .74rem; }
-.ctx { font-size: .92rem; color: #cfcdc6; }
+.ctx { font-size: .92rem; color: var(--text2); }
 .spruch { font: italic 500 .9rem var(--sans); color: var(--muted); border-left: 2px solid var(--accent); padding-left: 10px; margin: 2px 0 4px; }
 .clocks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .clk { background: var(--panel2); padding: 7px 4px; font: 400 .6rem/1.35 var(--mono); text-align: center; color: var(--muted); }
@@ -207,7 +207,7 @@ main { max-width: 760px; margin: 0 auto; padding: 2px 14px 0; }
 .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .filters::-webkit-scrollbar { display: none; }
 .fchip { flex: none; border: 1px solid var(--line2); background: transparent; border-radius: 5px; padding: 7px 12px; font: 600 .74rem var(--mono); cursor: pointer; color: var(--muted); }
-.fchip[aria-pressed="true"] { background: var(--fg); color: #000; border-color: var(--fg); }
+.fchip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .search { position: sticky; top: calc(var(--safe-t) + 126px); z-index: 10; background: var(--bg); padding: 6px 0 8px; display: flex; flex-direction: column; gap: 8px; }
 .search input, .inp { width: 100%; border: 1px solid var(--line2); background: var(--panel); border-radius: 6px; padding: 11px 13px; font-size: 16px; outline: none; }
 .search input::placeholder { color: var(--dim); }
@@ -227,7 +227,7 @@ main { max-width: 760px; margin: 0 auto; padding: 2px 14px 0; }
 .esub { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eright { text-align: right; flex: none; font-family: var(--mono); }
 .eright .p { font-weight: 700; }
-.why { font-size: .88rem; color: #cfcdc6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.why { font-size: .88rem; color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sbar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: var(--panel2); }
 .sbar i { display: block; height: 100%; }
 .emeta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 500 .7rem var(--mono); color: var(--muted); }
@@ -276,7 +276,7 @@ details.more > *:not(summary) { margin-top: 8px; }
 /* ---------- Welt ---------- */
 .wcard { display: flex; flex-direction: column; gap: 6px; }
 .wcard .wt { font-weight: 650; font-size: 1rem; letter-spacing: -.01em; }
-.wcard .wk { font-size: .9rem; color: #cfcdc6; }
+.wcard .wk { font-size: .9rem; color: var(--text2); }
 .wcard details > summary { list-style: none; cursor: pointer; color: var(--accent); font: 700 .7rem var(--mono); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
 .wcard details > summary::-webkit-details-marker { display: none; }
 .wcard details[open] > summary { margin-bottom: 8px; }
@@ -332,7 +332,7 @@ details.more > *:not(summary) { margin-top: 8px; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.05rem var(--mono); }
 .pricebar { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 500 .8rem var(--mono); }
-.thesis { font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: #cfcdc6; }
+.thesis { font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--text2); }
 .contra { background: var(--panel2); border-left: 2px solid var(--accent); border-radius: 3px; padding: 9px 11px; font-size: .85rem; }
 .contra b { color: var(--accent); }
 .alert { color: var(--accent); font-weight: 700; }
@@ -397,7 +397,7 @@ details.more > *:not(summary) { margin-top: 8px; }
 .motiv { text-align: center; font-weight: 600; font-size: 1.25rem; line-height: 1.3; padding: 18px 10px 6px; letter-spacing: -.02em; }
 .motiv::before { content: "\201C"; display: block; color: var(--accent); font-size: 2.6rem; line-height: .7; }
 .brief { padding: 18px 16px 6px; border-left: 3px solid var(--accent); }
-.brief p { font-size: 1.06rem; line-height: 1.6; margin-bottom: 12px; color: #e4e2dc; }
+.brief p { font-size: 1.06rem; line-height: 1.6; margin-bottom: 12px; color: var(--text1); }
 
 /* Start: Tipp-Zeilen */
 .trow { gap: 10px; }
@@ -475,7 +475,7 @@ details.more > *:not(summary) { margin-top: 8px; }
 .swcard { position: absolute; inset: 0; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px;
   touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden; cursor: grab; border-left: 3px solid var(--c, var(--line2)); }
 .swcard.under { transform: scale(.95) translateY(12px); opacity: .5; pointer-events: none; }
-.swcard .idee { font-size: .92rem; color: #cfcdc6; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.swcard .idee { font-size: .92rem; color: var(--text2); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .swcard .risk { font-size: .82rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .swlab { position: absolute; top: 20px; z-index: 2; font: 800 1.25rem var(--mono); padding: 4px 10px; border: 3px solid; border-radius: 6px; opacity: 0; pointer-events: none; letter-spacing: .06em; }
 .swlab.yes { left: 16px; color: var(--accent); transform: rotate(-12deg); }
@@ -750,7 +750,7 @@ main { padding: 4px 16px 0; }
   background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 13px 14px; cursor: pointer; color: var(--fg); }
 .tm-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tm-h b { font-size: 1.15rem; }
-.tm-n { font-size: .86rem; color: #cfcdc6; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tm-n { font-size: .86rem; color: var(--text2); line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tm-k { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .8rem; }
 .tm-k span:first-child { color: var(--fg); font-weight: 700; }
 .tm-k.big { font-size: .95rem; }
@@ -763,7 +763,7 @@ main { padding: 4px 16px 0; }
 .mcl { display: flex; align-items: center; gap: 8px; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .dec { font: 700 .68rem var(--sans); padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--fg); white-space: nowrap; }
 .dec.go { background: var(--long-bg); color: var(--long); } .dec.half { background: var(--accent-bg); color: var(--accent); }
-.dec.no { background: var(--short-bg); color: var(--short); } .dec.wait { color: #c9c7c0; }
+.dec.no { background: var(--short-bg); color: var(--short); } .dec.wait { color: var(--wait); }
 .dec.big { font-size: 1.05rem; padding: 6px 12px; margin-top: 6px; display: inline-block; }
 .call .ctitle { margin-top: 2px; }
 .call .tflags { margin-top: 2px; }
@@ -797,9 +797,9 @@ main { padding: 4px 16px 0; }
 .mhead .mz { margin-left: auto; font-size: .74rem; color: var(--muted); }
 .mart { font-size: .72rem; color: var(--muted); }
 .mtyp { font: 700 .66rem var(--sans); letter-spacing: .02em; text-transform: none; border-radius: 6px; }
-.mtyp.sec { background: rgba(120,160,255,.14); color: #9db6ff; } .mtyp.pr { background: rgba(255,255,255,.08); color: var(--fg); } .mtyp.buzz { background: rgba(255,69,0,.16); color: #ff7a45; }
+.mtyp.sec { background: rgba(120,160,255,.14); color: var(--sec); } .mtyp.pr { background: rgba(255,255,255,.08); color: var(--fg); } .mtyp.buzz { background: rgba(255,69,0,.16); color: #ff7a45; }
 .mtitel { font-size: 1.05rem; line-height: 1.3; }
-.mmarkt { font-size: .9rem; color: #cfcdc6; }
+.mmarkt { font-size: .9rem; color: var(--text2); }
 .impact { display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,.035); border-radius: 14px; padding: 11px 12px; }
 .ir { display: flex; gap: 10px; align-items: flex-start; }
 .il { flex: none; width: 58px; font: 600 .68rem var(--sans); color: var(--muted); padding-top: 3px; }
@@ -905,7 +905,7 @@ main { padding: 4px 16px 0; }
 .fonds .t1 { font-weight: 700; font-size: 1rem; }
 .fonds .t2 { font-size: .78rem; color: var(--muted); }
 .fonds .fh .right b { font-size: .95rem; }
-.wcode { white-space: pre-wrap; word-break: break-all; font: 500 .68rem/1.45 var(--mono); color: #cfcdc6; margin: 8px 0 0; -webkit-user-select: text; user-select: text; }
+.wcode { white-space: pre-wrap; word-break: break-all; font: 500 .68rem/1.45 var(--mono); color: var(--text2); margin: 8px 0 0; -webkit-user-select: text; user-select: text; }
 .stale { border-radius: 14px; }
 .btn { border-radius: 14px; }
 
@@ -916,7 +916,7 @@ main { padding: 4px 16px 0; }
   --fg: #eaf0f8; --muted: #93a2ba; --dim: #61718c;
   --ink: #8fb0e6; --ink-strong: #c6d8f5; --ink-soft: #7189b4; --warm: #ff8a3d; --accent: #ff6b1a; --accent-bg: rgba(255,107,26,.14); --accent-line: rgba(255,107,26,.5);
   --long: #33d68b; --short: #ff5d69; --long-bg: rgba(51,214,139,.12); --short-bg: rgba(255,93,105,.12);
-  --glass: var(--panel); --r: 12px; --topbg: #0b1322;
+  --glass: var(--panel); --r: 12px; --topbg: #0b1322; --text1: #e4e2dc; --text2: #cfcdc6; --wait: #c9c7c0; --sec: #9db6ff;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
@@ -924,7 +924,7 @@ main { padding: 4px 16px 0; }
   --fg: #0f1c31; --muted: #4c5c74; --dim: #77859b;
   --ink: #23457f; --ink-strong: #12305f; --ink-soft: #5b75a3; --warm: #cf530b; --accent: #e25a0e; --accent-bg: rgba(226,90,14,.10); --accent-line: rgba(226,90,14,.45);
   --long: #0d8048; --short: #c3263a; --long-bg: rgba(13,128,72,.10); --short-bg: rgba(195,38,58,.10);
-  --topbg: #e8edf3;
+  --topbg: #e8edf3; --text1: #0f1c31; --text2: #2c3b52; --wait: #4c5c74; --sec: #23457f;
   color-scheme: light;
 } }
 :root[data-theme="light"] {
@@ -932,7 +932,7 @@ main { padding: 4px 16px 0; }
   --fg: #0f1c31; --muted: #4c5c74; --dim: #77859b;
   --ink: #23457f; --ink-strong: #12305f; --ink-soft: #5b75a3; --warm: #cf530b; --accent: #e25a0e; --accent-bg: rgba(226,90,14,.10); --accent-line: rgba(226,90,14,.45);
   --long: #0d8048; --short: #c3263a; --long-bg: rgba(13,128,72,.10); --short-bg: rgba(195,38,58,.10);
-  --topbg: #e8edf3;
+  --topbg: #e8edf3; --text1: #0f1c31; --text2: #2c3b52; --wait: #4c5c74; --sec: #23457f;
   color-scheme: light;
 }
 html, body { background: var(--bg); }
@@ -952,6 +952,9 @@ body { background-image: none; color: var(--fg); font-family: var(--sans); }
 .sech h2 { font-weight: 800; font-stretch: 92%; }
 .mhero .val, .dp-w b, .ag-z b, .wk-lage b { font-family: var(--sans); font-weight: 800; font-stretch: 88%; letter-spacing: -.02em; }
 .pushhint { background: var(--panel); border: 1px solid var(--edge); color: var(--fg); }
+.hero, .pick, .call, .reco .card, .pushcard, .swcard { border-left: 1px solid var(--edge); }
+.stale { border-left: 1px solid var(--accent-line); }
+.fchip small { opacity: .75; }
 
 /* Marktwetter */
 .wk { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 10px; cursor: pointer; }
@@ -982,6 +985,9 @@ body { background-image: none; color: var(--fg); font-family: var(--sans); }
 .st-warn .sig2-k .wi, .st-warn .sig2-k b { color: var(--warm); }
 .st-krit { background: var(--accent-bg); }
 .st-krit .sig2-k .wi, .st-krit .sig2-k b { color: var(--accent); }
+.sig2-k b.eil { color: #000; }
+.chefkauf { color: var(--ink); font-weight: 800; }
+.reco .c-long .tag2, .reco .c-short .tag2 { color: var(--ink); }  /* Rot/Grün nur für Kurse */
 
 /* Depot-Platzhalter */
 .depot { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
@@ -1032,7 +1038,8 @@ button.depot { width: 100%; text-align: left; color: var(--fg); font: inherit; c
 .duell-kopf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dk { background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .dk b { font: 800 1.35rem var(--sans); font-stretch: 88%; }
-.dk.ink { border-top: 3px solid var(--ink); } .dk.warm { border-top: 3px solid var(--warm); }
+.dk.ink .eyebrow::before, .dk.warm .eyebrow::before { content: ""; display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--ink); }
+.dk.warm .eyebrow::before { background: var(--warm); }
 .dk .t2 { font-size: .7rem; line-height: 1.35; }
 .rr-out { display: flex; flex-direction: column; gap: 8px; }
 .rr-g, .bk { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
@@ -1876,7 +1883,7 @@ function renderHeute() {
   const W = TX.wichtigstes || [];
   $("#h-wichtig").replaceChildren(...(W.length ? W.map((w) => h("div", { class: "card wcard" },
     h("div", { class: "wt" }, w.titel), h("p", { class: "wk" }, w.text),
-    w.vorjahr ? h("details", {}, h("summary", {}, "Vergleich zum Vorjahr"), h("p", { class: "wk" }, w.vorjahr)) : null,
+    w.vorjahr ? h("div", { class: "vj" }, h("div", { class: "eyebrow" }, "Vergleich zum Vorjahr"), h("p", { class: "wk" }, w.vorjahr)) : null,
     srcLinks(w.quellen))) : [h("div", { class: "card empty" }, "Heute keine KI-Zusammenfassung verfügbar – siehe Nachrichten unten.")]));
   const movers = I.entities.filter((e) => e.gruppe === "big" && e.art === "firma" && isNum(e.tag_pct)).sort((a, b) => Math.abs(b.tag_pct) - Math.abs(a.tag_pct)).slice(0, 5);
   $("#h-moves").replaceChildren(...movers.map((e) => h("div", { class: "row tap", onclick: () => openEntity(e) }, entBadge(e),
@@ -2096,7 +2103,7 @@ function renderTrading() {
   const emp = Object.fromEntries(rows("empfehlung").map((r) => [r.bereich, r])); const g = emp.gesamt || {};
   const sig = rows("regime"); const nl = sig.filter((r) => r.erfuellt === true).length;
   $("#t-regime").replaceChildren(h("div", { class: "eyebrow" }, "Umfeld"),
-    h("div", { style: `font-family:var(--serif);font-size:1.6rem;margin:4px 0;color:${/Short/.test(g.regime || "") ? "var(--short)" : "var(--long)"}` }, g.regime || "—"),
+    h("div", { style: `font-family:var(--serif);font-size:1.6rem;margin:4px 0;color:var(--ink-strong)` }, g.regime || "—"),
     h("p", { style: "font-size:.93rem" }, g.text || ""), h("div", { class: "note", style: "margin-top:6px" }, `${nl} von ${sig.length} Regime-Signalen sprechen für Long`));
   const rc = (key, cls, label) => { const r = emp[key]; if (!r) return null; const p = r.ticker ? rows("picks").find((x) => x.ticker === r.ticker) : null;
     return h("div", { class: `card ${cls} ${p ? "tap" : ""}`, onclick: p ? () => openPick(p) : null },
@@ -3367,7 +3374,7 @@ function spielOrder(o) {
 }
 function orderForm(vorS, vorArt) {
   const s = tickerFeld(); if (vorS) s.value = vorS;
-  const betrag = h("input", { class: "inp", inputmode: "decimal", placeholder: "Betrag in € (oder Stück unten)" }), stk = h("input", { class: "inp", inputmode: "decimal", placeholder: "Stück" });
+  const betrag = h("input", { class: "inp", inputmode: "decimal", placeholder: "Betrag in €" }), stk = h("input", { class: "inp", inputmode: "decimal", placeholder: "Stück" });
   let art = vorArt || "kauf";
   const seg = h("div", { class: "seg" }, ...[["kauf", "Kaufen"], ["verkauf", "Verkaufen"], ["short", "Short"], ["eindecken", "Eindecken"]].map(([k, l]) =>
     h("button", { "aria-pressed": String(k === art), onclick: (ev) => { art = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); } }, l)));
@@ -3422,7 +3429,7 @@ function renderRisiko(vor) {
   const R = store.get("risiko", { kapital: 10000, risk: 1 });
   const v = vor || {};
   const F = (ph, val) => h("input", { class: "inp", inputmode: "decimal", placeholder: ph, value: val == null ? "" : String(val).replace(".", ",") });
-  const kap = F("Kapital (€)", R.kapital), rk = F("Risiko je Trade (%)", R.risk), ein = F("Einstieg", v.kurs && +v.kurs.toFixed(4)), st = F("Stop", v.stop && +v.stop.toFixed(4)), zi = F("Ziel (optional)", v.ziel && +v.ziel.toFixed(4));
+  const kap = F("Kapital (€)", R.kapital), rk = F("Risiko je Trade (%)", R.risk), L = (txt, inp) => h("label", { class: "field" }, txt, inp), ein = F("Einstieg", v.kurs && +v.kurs.toFixed(4)), st = F("Stop", v.stop && +v.stop.toFixed(4)), zi = F("Ziel (optional)", v.ziel && +v.ziel.toFixed(4));
   let rich = v.richtung || "long";
   const seg = h("div", { class: "seg" }, ...[["long", "Long"], ["short", "Short"]].map(([k, l]) => h("button", { "aria-pressed": String(k === rich), onclick: (ev) => { rich = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); rechne(); } }, l)));
   const out = h("div", { class: "card rr-out" });
@@ -3443,7 +3450,7 @@ function renderRisiko(vor) {
   };
   [kap, rk, ein, st, zi].forEach((x) => x.addEventListener("input", rechne));
   fill(el, h("p", { class: "note" }, "Wie viel kaufen, damit ein Stop höchstens einen festen Teil deines Kapitals kostet?" + (v.ticker ? ` Vorbelegt mit dem Tipp ${tkShort(v.ticker)}.` : "")),
-    h("div", { class: "card form" }, h("div", { class: "frow" }, kap, rk), seg, h("div", { class: "frow" }, ein, st), zi), out,
+    h("div", { class: "card form" }, h("div", { class: "frow" }, L("Kapital in €", kap), L("Risiko je Trade in %", rk)), seg, h("div", { class: "frow" }, L("Einstieg", ein), L("Stop", st)), L("Ziel (optional)", zi)), out,
     h("button", { class: "btn ghost", onclick: () => goPane("ideen", "rechner") }, "Hebel-Rechner ›"));
   rechne();
 }
@@ -3468,7 +3475,7 @@ function renderBilanz() {
   const gruppe = (key, lab) => { const G = {}; T.forEach((t) => { const k = key(t); (G[k] = G[k] || []).push(t); });
     return Object.entries(G).map(([k, L]) => [lab ? lab(k) : k, stat(L)]).sort((a, b) => b[1].n - a[1].n); };
   const tab = (rows, kopf) => h("div", { class: "card bt" }, h("div", { class: "bt-r bt-k" }, h("span", {}, kopf), h("span", {}, "Anzahl"), h("span", {}, "Treffer"), h("span", {}, "Summe")),
-    ...rows.map(([k, s]) => h("div", { class: "bt-r" }, h("span", {}, k), h("span", { class: "num" }, String(s.n)), h("span", { class: "num" }, isNum(s.quote) ? f(s.quote, 0) + " %" : "—"), h("span", { class: "num " + cl(s.summe) }, pc(s.summe, 1)))));
+    ...rows.map(([k, s]) => h("div", { class: "bt-r" }, h("span", {}, k), h("span", { class: "num" }, String(s.n)), h("span", { class: "num" }, isNum(s.quote) ? f(s.quote, 0) + " %" : "—"), h("span", { class: "num " + cl(s.summe) }, pc(s.summe, 1).replace(" %", " Pp.")))));
   const wkKey = (t) => { const d = dateOf(t.start); const j = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return `KW ${Math.ceil(((d - j) / 864e5 + j.getUTCDay() + 1) / 7)}/${d.getUTCFullYear()}`; };
   const zeitKey = F.zeit === "woche" ? wkKey : (t) => t.start.slice(0, 7);
   const zeitLab = F.zeit === "woche" ? null : (k) => dateOf(k + "-01").toLocaleDateString("de-DE", { month: "long", year: "numeric" });
@@ -3854,7 +3861,7 @@ function insiderList(n) {
   return h("div", { class: "card buzz ins" }, ...L.map((x) => h("a", { class: "brow", href: safeUrl(x.u) || "#", target: "_blank", rel: "noopener noreferrer" },
     h("b", { class: "mono" }, tkShort(x.s)),
     h("div", { class: "grow" }, h("div", { class: "it1" }, x.n || x.s), h("div", { class: "bn2" }, `${x.wer} · ${x.rolle}`)),
-    h("div", { class: "right num" }, h("div", { class: x.chef ? "pos" : "" }, mio(x.wert)), h("div", { class: "t2" }, x.datum ? dS(x.datum) : "")))),
+    h("div", { class: "right num" }, h("div", { class: x.chef ? "chefkauf" : "" }, mio(x.wert)), h("div", { class: "t2" }, x.datum ? dS(x.datum) : "")))),
     h("div", { class: "src" }, "Käufe über die Börse mit eigenem Geld (SEC Form 4, Code „P“), letzte 7 Tage, ab 50 Tsd. $ · grün = Chef oder Finanzchef · antippen öffnet die Original-Meldung"));
 }
 function fondsChips(L, art) {
@@ -3901,7 +3908,8 @@ function openWidget() {
 
 /* ---------- Angst & Gier: Tacho (berechnet im Morgen-Build, angst_gier.py) ---------- */
 const AG_FARBE = [[25, "#3d6db3"], [45, "#7f9cc9"], [55, "#8c8c96"], [75, "#f2a25e"], [101, "#ff6b1a"]];
-const agFarbe = (v) => AG_FARBE.find(([g]) => v < g)[1];
+const AG_HELL = { "#3d6db3": "#2f5a9e", "#7f9cc9": "#46679a", "#8c8c96": "#5e6170", "#f2a25e": "#a8530f", "#ff6b1a": "#c84a06" };
+const agFarbe = (v) => { const c = AG_FARBE.find(([g]) => v < g)[1]; return matchMedia("(prefers-color-scheme: light)").matches ? AG_HELL[c] : c; };
 function tachoSVG(v, klein) {
   const cx = 150, cy = 150, r = 118, d = 20, rad = (w) => (180 - w * 1.8) * Math.PI / 180;
   const P = (w, rr) => [cx + rr * Math.cos(rad(w)), cy - rr * Math.sin(rad(w))];

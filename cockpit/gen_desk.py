@@ -277,7 +277,7 @@ Mindestens 3 der Tipps sollen Werte sein, die gestern NICHT dabei waren.
 
 Antworte NUR mit einem JSON-Objekt:
 {{"gruss": "2 Sätze an {s} und {m} gemeinsam: Worum geht es heute an den Märkten",
- "headline": "max. 70 Zeichen, Englisch, wie eine Terminal-Schlagzeile",
+ "headline": "max. 70 Zeichen, Deutsch, wie eine knappe Börsen-Schlagzeile",
  "briefing": ["Morning Briefing als Fließtext zum Lesen: genau 3 kurze Absätze, zusammen höchstens {ki.MAX_WOERTER} Wörter, ganze Sätze, keine Aufzählung, keine Anrede mit Namen. Absatz 1: was über Nacht und zuletzt an den Märkten passiert ist (mit den wichtigsten Zahlen aus den Daten). Absatz 2: was heute wichtig wird. Absatz 3: worauf wir heute setzen (unsere stärksten Ideen in Worten) – motivierender Schluss."],
  "stimmung": {{"wert": 0-100 (0 = Panik, 100 = Euphorie), "label": "z. B. Risk-on", "text": "1 Satz"}},
  "fokus": ["3 Punkte: Was heute zählt, je max. 90 Zeichen"],
@@ -338,7 +338,7 @@ Kurse, Stops und Ziele rechnen wir selbst nach – nenne keine eigenen Kursnivea
         nm = lambda t: re.sub(r",?\s+(Company|Corporation|Incorporated|Inc\.?|Corp\.?|Holdings?|Group|plc|N\.V\.|\(The\)).*$", "", str((ents.get(t) or {}).get("name") or t)).strip()
         fall = [enrich({"ticker": p["ticker"], "name": nm(p["ticker"]), "region": "US", "richtung": p["seite"], "titel": f"{nm(p['ticker'])}: Screening-Score {p['score']}/10",
                         "idee": p.get("these"), "conviction": max(1, min(5, round((p.get("score") or 5) / 2))), "horizont": "Swing (Tage)", "quellen": ["K"]}) for p in picks]
-        res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "MORNING SETUPS", "briefing": [],
+        res.update({"gruss": f"{s} und {m}, hier sind die Setups aus unserem Screening.", "headline": "SETUPS AM MORGEN", "briefing": [],
                     "stimmung": {"wert": 50, "label": "Neutral", "text": emp.get("gesamt") or ""}, "fokus": [], "tipps": [t for t in fall if t],
                     "agenda": [], "rueckblick": None, "motivation": "Plan the trade, trade the plan.", "geheimtipps": geheim_regel(underdogs)})
     res["briefing_ki"] = bool(res.get("briefing"))
