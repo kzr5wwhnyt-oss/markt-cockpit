@@ -10,7 +10,7 @@ const B64U = /^[A-Za-z0-9_-]+$/;
 
 const cors = (origin) => ({
   "Access-Control-Allow-Origin": origin === ERLAUBT ? ERLAUBT : "null",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -33,11 +33,42 @@ export function pruefenChat(text) {
     && typeof d.p === "string" && d.p.length <= 12 && (d.k === undefined || (typeof d.k === "string" && d.k.length <= 8));
 }
 
+// Aktiensuche für die Vorschläge beim Tippen (nur lesen): Yahoo-Symbolsuche, aufbereitet und 6 Stunden zwischengespeichert.
+const REGIONAL = /\.(F|DU|MU|HM|HA|SG|BE|BM|VI)$/;   // deutsche Regionalbörsen – nur, wenn es kein Xetra-Listing gibt
+const ARTEN = { EQUITY: "Aktie", ETF: "ETF", CRYPTOCURRENCY: "Krypto", INDEX: "Index", MUTUALFUND: "Fonds" };
+export function aufbereiten(quotes) {
+  const name = (q) => String(q.longname || q.shortname || q.symbol || "").replace(/\s{2,}.*$/, "").trim();
+  const L = (quotes || []).filter((q) => q && q.symbol && ARTEN[q.quoteType] && !/^OTC/i.test(q.exchDisp || "") && q.exchange !== "PNK")
+    .map((q) => ({ s: q.symbol, n: name(q), b: q.exchDisp || "", a: ARTEN[q.quoteType] }));
+  const mitXetra = new Set(L.filter((x) => x.s.endsWith(".DE")).map((x) => x.s.split(".")[0]));
+  const gesehen = new Set();
+  return L.filter((x) => !(REGIONAL.test(x.s) && mitXetra.has(x.s.split(".")[0])))
+    .filter((x) => { const k = x.s.split(".")[0] + "|" + (REGIONAL.test(x.s) ? "regional" : x.s); if (gesehen.has(k)) return false; gesehen.add(k); return true; })
+    .slice(0, 8);
+}
+async function suche(req, h) {
+  const q = (new URL(req.url).searchParams.get("q") || "").trim().slice(0, 40);
+  if (q.length < 2) return new Response("[]", { headers: { ...h, "Content-Type": "application/json" } });
+  const cache = caches.default, key = new Request("https://suche.kursfalke/" + encodeURIComponent(q.toLowerCase()));
+  const alt = await cache.match(key);
+  if (alt) return new Response(alt.body, { headers: { ...h, "Content-Type": "application/json" } });
+  const u = "https://query2.finance.yahoo.com/v1/finance/search?" + new URLSearchParams({ q, quotesCount: "15", newsCount: "0", lang: "de-DE", region: "DE" });
+  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" } });
+  if (!r.ok) return new Response("[]", { status: 502, headers: { ...h, "Content-Type": "application/json" } });
+  const body = JSON.stringify(aufbereiten((await r.json()).quotes));
+  await cache.put(key, new Response(body, { headers: { "Cache-Control": "max-age=21600" } }));
+  return new Response(body, { headers: { ...h, "Content-Type": "application/json" } });
+}
+
 export default {
   async fetch(req) {
     const origin = req.headers.get("Origin") || "";
     const h = cors(origin);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (req.method === "GET" && new URL(req.url).pathname === "/suche") {
+      if (origin !== ERLAUBT) return new Response("nicht erlaubt", { status: 403, headers: h });
+      return suche(req, h);
+    }
     if (req.method !== "POST") return new Response("Kursfalke-Briefkasten", { status: 200, headers: h });
     if (origin !== ERLAUBT) return new Response("nicht erlaubt", { status: 403, headers: h });
     const chat = new URL(req.url).pathname === "/chat";

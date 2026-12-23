@@ -293,3 +293,10 @@ Alle im Prompt genannten Funktionen sind vorhanden. Abweichungen und Präzisieru
 - **Signale aufgeräumt:** Die App zeigt nur die letzten 36 Stunden und je Aktie und Art nur die neueste Meldung; ein Hinweis nennt die Zahl der ausgeblendeten. Gilt für Signale, Radar und die Ideen-Übersicht. Gespeichert bleibt alles (Live-Dienst, Bilanz). Tipps: geschlossene Tipps waren schon aus der Liste raus („Raus heute“, nur der laufende Tag).
 - Fehler behoben: aufgeklappter Meldungstext („Was passiert ist & mein Tipp“) war im hellen Modus fast unsichtbar (feste Dunkelmodus-Farbe).
 - Tests: tests/test_fruehsignal.py (11), tests/app/frueh_test.js (6).
+
+## Vorschläge beim Tippen (23.12.2026)
+- In jedem Feld für Aktien (Spielgeld-Order, Depot, Watchlist, Alarme) erscheinen beim Tippen Vorschläge mit Name, Ticker, Börse/Branche und Tagesveränderung: zuerst bekannte Werte (Aktien der App, Indizes/Krypto, eigenes Depot/Watchlist, Tipps), dann die Yahoo-Symbolsuche für alle anderen Aktien, ETFs und Kryptos. Antippen setzt den richtigen Ticker.
+- Die große Suche zeigt zusätzlich „Weitere Aktien (Yahoo)“; Antippen öffnet ein Fenster mit Auf die Watchlist / Ins Depot / Mit Spielgeld handeln / Alarm setzen.
+- Yahoo erlaubt keine Abfragen aus Webseiten → Suche über den Briefkasten (`GET /suche?q=`, nur für die Kursfalke-Seite, 6 Stunden zwischengespeichert, nur lesen; Regionalbörsen werden zugunsten von Xetra ausgeblendet, kein OTC).
+- Order-Fenster warnt, wenn ein frei getippter Name kein bekannter Ticker ist (Anlass: Order „AMAZON“ statt AMZN blieb mit „kein Kurs“ hängen).
+- Tests: tests/app/vorschlag_test.js (10), briefkasten/test.mjs (+4).

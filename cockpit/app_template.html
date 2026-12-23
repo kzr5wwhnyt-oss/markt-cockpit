@@ -431,6 +431,8 @@ details.more > *:not(summary) { margin-top: 8px; }
 .mkurs .pos, .mkurs .neg { font-weight: 700; }
 .mcard p { font-size: .91rem; line-height: 1.5; color: var(--text1); }
 .mbox { background: var(--panel2); border-radius: 4px; padding: 10px 12px; }
+.vorschlag { margin-top: 6px; max-height: 340px; overflow-y: auto; } .vorschlag .row { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: 500 .95rem var(--sans); cursor: pointer; }
+.vorschlag .row:last-child { border-bottom: 0; }
 .mbox b { display: flex; align-items: center; gap: 8px; font: 700 .62rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
 .mbox.tipp { background: var(--accent-bg); border: 1px solid var(--accent-line); }
 .mbox.tipp b { color: var(--accent); }
@@ -3381,7 +3383,54 @@ function kursVon(s) {
 }
 const wSym = (s) => /\.(DE|F|PA|AS|MI|MC)$/.test(s) ? "€" : (s.endsWith("=X") || s.startsWith("^")) ? "" : "$";
 const neuId = () => b64e(crypto.getRandomValues(new Uint8Array(9))).replace(/[^A-Za-z0-9_-]/g, "x");
-function tickerFeld(ph) { return h("input", { class: "inp", placeholder: ph || "Ticker, z. B. NVDA, SAP.DE, BTC-USD", autocapitalize: "characters", autocomplete: "off", spellcheck: "false" }); }
+/* Vorschläge beim Tippen: erst bekannte Werte (Aktien der App, Depot, Watchlist, Kurse, Tipps), dann die Yahoo-Suche über den Briefkasten */
+const SUCHE_CACHE = {};
+function lokaleTreffer(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const out = new Map(), add = (s, n, a) => { if (s && !out.has(s)) out.set(s, { s, n: n || nameVon(s), a: a || "" }); };
+  const D = DEPOT.get(), mine = new Set([...D.pos.map((x) => x.s), ...D.wl]);
+  const pool = [...Object.values(ENT).map((e) => [e.ticker, shortName(e.name), e.sektor]), ...Object.entries(QLABEL).map(([s, l]) => [s, l[0], l[1]]),
+    ...[...mine].map((s) => [s, nameVon(s), "Mein Depot/Watchlist"]), ...allTips().map((x) => [x.ticker, shortName(x.name), "Tipp"])];
+  const rang = ([s, n]) => { const S = (s || "").toLowerCase(), N = (n || "").toLowerCase(); return S === q ? 0 : S.startsWith(q) ? 1 : N.startsWith(q) ? 2 : N.split(/\s+/).some((w) => w.startsWith(q)) ? 3 : S.includes(q) || N.includes(q) ? 4 : 9; };
+  pool.filter((x) => x[0] && rang(x) < 9).sort((a, b) => rang(a) - rang(b) || (mine.has(b[0]) - mine.has(a[0]))).forEach(([s, n, a]) => add(s, n, a));
+  return [...out.values()].slice(0, 6);
+}
+async function webTreffer(q) {
+  q = q.trim().toLowerCase(); if (q.length < 2 || !BRIEFKASTEN) return [];
+  if (SUCHE_CACHE[q]) return SUCHE_CACHE[q];
+  try { const r = await fetch(`${BRIEFKASTEN}/suche?q=${encodeURIComponent(q)}`); const d = r.ok ? await r.json() : []; SUCHE_CACHE[q] = Array.isArray(d) ? d : []; }
+  catch (e) { return []; }
+  return SUCHE_CACHE[q];
+}
+function vorschlagListe(inp, waehlen) {  // Vorschlagsliste direkt unter dem Feld
+  const box = h("div", { class: "vorschlag card list", hidden: "" });
+  let nr = 0;
+  const zeigen = (L) => { fill(box, ...L.map((x) => h("button", { class: "row", type: "button", onmousedown: (ev) => ev.preventDefault(), onclick: () => { haptic(); box.hidden = true; waehlen(x); } },
+    h("div", { class: "grow" }, h("div", { class: "t1" }, x.n || x.s), h("div", { class: "t2" }, [h("b", { class: "mono" }, tkShort(x.s)), [x.b, x.a].filter(Boolean).join(" · ") ? " · " + [x.b, x.a].filter(Boolean).join(" · ") : ""])),
+    (() => { const k = kursVon(x.s); return k && isNum(k.p) ? h("div", { class: "right num " + cl(k.p) }, pc(k.p, 1)) : null; })())));
+    box.hidden = !L.length; };
+  const los = async () => {
+    const q = inp.value.trim(), meine = ++nr;
+    if (!q) { box.hidden = true; return; }
+    const lok = lokaleTreffer(q); zeigen(lok);
+    if (q.length < 2) return;
+    const web = await webTreffer(q); if (meine !== nr) return;
+    const da = new Set(lok.map((x) => x.s)); zeigen([...lok, ...web.filter((x) => !da.has(x.s))].slice(0, 8));
+  };
+  inp.addEventListener("input", () => { clearTimeout(inp._vt); inp._vt = setTimeout(los, 200); });
+  inp.addEventListener("blur", () => setTimeout(() => { box.hidden = true; }, 200));
+  inp.addEventListener("focus", () => { if (inp.value.trim() && !inp._gewaehlt) los(); });
+  return box;
+}
+function tickerFeld(ph) {  // Eingabe mit Vorschlägen: Name oder Ticker tippen, Vorschlag antippen → Ticker steht im Feld
+  const inp = h("input", { class: "inp", placeholder: ph || "Name oder Ticker, z. B. Amazon, SAP, Bitcoin", autocapitalize: "off", autocomplete: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done" });
+  const box = vorschlagListe(inp, (x) => { inp._gewaehlt = true; inp.value = x.s; inp.dataset.name = x.n || ""; inp.dispatchEvent(new Event("input")); inp.dispatchEvent(new Event("change")); setTimeout(() => { inp._gewaehlt = false; box.hidden = true; }, 250); });
+  inp.addEventListener("input", () => { if (!inp._gewaehlt) delete inp.dataset.name; });
+  // Liste direkt hinter dem Feld einhängen, sobald es im Fenster steht
+  const einhaengen = () => { if (inp.parentNode && !box.parentNode) inp.after(box); };
+  inp.addEventListener("focus", einhaengen); inp.addEventListener("input", einhaengen);
+  return inp;
+}
 
 /* ---------- Depot & Watchlist (privat: nur auf diesem Handy) ---------- */
 const DEPOT = { get: () => store.get("depot." + pKey(), { pos: [], wl: [] }), set: (d) => { store.set("depot." + pKey(), d); privatSenden(); safe(renderStart, "start"); } };
@@ -3556,8 +3605,10 @@ function openOrder(vorS, art = "kauf") {
       kvRow("Gebühr", "1,00 €"),
       kvRow(kauf ? "Gesamt (ca.)" : "Gutschrift (ca.)", vol ? eur(kauf ? vol + 1 : vol - 1) : "—"),
       K ? (schliessen ? kvRow("Im Depot", p ? `${stk(p.n)} Stück${p.n < 0 ? " Short" : ""}` : "keine Position") : kvRow("Verfügbar", eur(K.cash))) : null);
-    hinweis.hidden = !(k && k.d && k.d !== new Date().toLocaleDateString("sv-SE"));
-    hinweis.textContent = k && k.d ? `Kurs vom ${dS(k.d)} – Börse gerade zu? Dann wartet die Order bis zur Öffnung.` : "";
+    const unbekannt = ok && !k && !ENT[s] && !tk.dataset.name;
+    hinweis.hidden = !(unbekannt || (k && k.d && k.d !== new Date().toLocaleDateString("sv-SE")));
+    hinweis.textContent = unbekannt ? `„${s}“ kennt die App nicht – bitte einen Vorschlag aus der Liste antippen (z. B. Amazon = AMZN). Ohne gültigen Ticker wartet die Order und verfällt nach 5 Tagen.`
+      : k && k.d ? `Kurs vom ${dS(k.d)} – Börse gerade zu? Dann wartet die Order bis zur Öffnung.` : "";
     knopf.disabled = !(ok && v > 0);
     alles.hidden = !(p && ((art === "verkauf" && p.n > 0) || (art === "eindecken" && p.n < 0)));
   }
@@ -3873,11 +3924,28 @@ function openSuche() {
     const D = DEPOT.get(); add("Mein Depot & Watchlist", [...D.pos.map((x) => x.s), ...D.wl].filter((s) => has(s, nameVon(s))).map((s) => row(`${tkShort(s)} ${nameVon(s)}`, "privat", openDepot)));
     if (AR.kette) add("Tipp-Archiv", arTipps().filter((x) => has(x.orig.tipp.ticker, x.orig.tipp.name, x.orig.tipp.titel)).map((x) => row(`${tkShort(x.orig.tipp.ticker)} · ${x.orig.tipp.titel || ""}`, dS(x.datum), () => openArchivTipp(x))));
     if (/^[a-z0-9.\-=^]{1,12}$/i.test(q) && !G.length) G.push(h("div", { class: "card list" }, row(`${q.toUpperCase()} auf die Watchlist`, "Kurs holt der Live-Dienst", () => { const d = DEPOT.get(); if (!d.wl.includes(q.toUpperCase())) d.wl.push(q.toUpperCase()); DEPOT.set(d); openDepot(); })));
-    box.replaceChildren(...(G.length ? G : [h("div", { class: "card empty" }, "Nichts gefunden.")]));
+    box.replaceChildren(...(G.length ? G : [h("div", { class: "card empty" }, "Suche weitere Aktien …")]));
+    const nr = (inp._nr = (inp._nr || 0) + 1);
+    webTreffer(q).then((W) => {
+      if (nr !== inp._nr) return;
+      W = W.filter((x) => !ENT[x.s]);
+      if (!W.length) { if (!G.length) box.replaceChildren(h("div", { class: "card empty" }, "Nichts gefunden.")); return; }
+      const R = W.map((x) => row(`${tkShort(x.s)} ${x.n}`, [x.b, x.a].filter(Boolean).join(" · "), () => openFremd(x)));
+      box.replaceChildren(...(G.length ? G : []), h("div", { class: "eyebrow ar-tag" }, "Weitere Aktien (Yahoo)"), h("div", { class: "card list" }, ...R));
+    });
   };
   inp.addEventListener("input", () => { clearTimeout(inp._t); inp._t = setTimeout(such, 150); });
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Suche"), inp, box, h("p", { class: "dp-note" }, "Durchsucht Aktien, Tipps, Signale, Termine, Märkte, dein Depot, das Archiv (wenn geöffnet) und alle Funktionen.")]);
   setTimeout(() => { try { inp.focus(); } catch (e) {} }, 350);
+}
+
+function openFremd(x) {  // Aktie, die die App (noch) nicht kennt: Name, Börse – auf die Watchlist, ins Depot, Spielgeld, Alarm
+  const k = kursVon(x.s);
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, x.n || x.s), h("div", { class: "t2" }, h("b", { class: "mono" }, x.s), [x.b, x.a].filter(Boolean).map((v) => " · " + v).join("")),
+    k ? h("div", { class: "num", style: "margin:8px 0" }, `${pxd(k.k)} ${wSym(x.s)} `, h("span", { class: cl(k.p) }, pc(k.p, 1))) : h("p", { class: "note" }, "Den Kurs holt der Live-Dienst, sobald der Wert auf deiner Watchlist, im Depot oder im Spielgeld steht (bis 5 Minuten)."),
+    h("div", { class: "card list" }, ...[["Auf die Watchlist", () => { const d = DEPOT.get(); if (!d.wl.includes(x.s)) { d.wl.push(x.s); DEPOT.set(d); } toast(`${tkShort(x.s)} auf der Watchlist`); closeSheet(); }],
+      ["Ins Depot eintragen", () => { openDepot(); setTimeout(() => { const f = $("#sheet .inp"); if (f) { f.value = x.s; f.dispatchEvent(new Event("input")); } }, 60); }],
+      ["Mit Spielgeld handeln", () => openOrder(x.s, "kauf")], ["Alarm setzen", () => openAlarme(x.s)]].map(([l, fn]) => h("button", { class: "row arrow", onclick: () => { haptic(); fn(); } }, h("div", { class: "grow t1" }, l))))]);
 }
 
 /* ---------- Datenstatus ---------- */

@@ -21,4 +21,14 @@ r = await w.fetch(req2(chat)); ok(r.status === 200 && weiter[0].u.endsWith("mc-c
 r = await w.fetch(req2(bild)); ok(r.status === 200 && weiter.length === 2, "Profilbild (groß) im Chat geht durch");
 r = await w.fetch(req2(JSON.stringify({ p: "simon", t: "Klartext" }))); ok(r.status === 400 && weiter.length === 2, "Chat-Klartext abgewiesen");
 r = await w.fetch(req2(chat, "https://boese.example")); ok(r.status === 403, "Chat von fremder Seite abgewiesen");
+import { aufbereiten } from "./worker.js";
+const roh = [{ symbol: "RHM.DE", longname: "Rheinmetall AG", exchDisp: "XETRA", quoteType: "EQUITY" }, { symbol: "RHM.F", shortname: "RHEINMETALL AG                I", exchDisp: "Frankfurt", quoteType: "EQUITY" },
+  { symbol: "RNMBY", shortname: "Rheinmetall AG", exchDisp: "OTC-Märkte", quoteType: "EQUITY" }, { symbol: "ALI1.F", shortname: "Almonty Industries Inc.       R", exchDisp: "Frankfurt", quoteType: "EQUITY" },
+  { symbol: "ALI1.MU", shortname: "Almonty Industries Inc.       R", exchDisp: "München", quoteType: "EQUITY" }, { symbol: "BTC-USD", shortname: "Bitcoin USD", exchDisp: "CCC", quoteType: "CRYPTOCURRENCY" },
+  { symbol: "XYZ", shortname: "Option", quoteType: "OPTION" }];
+const A = aufbereiten(roh);
+ok(A.map((x) => x.s).join() === "RHM.DE,ALI1.F,BTC-USD", "Suche: Xetra statt Regionalbörsen, kein OTC, keine Optionen, je Regionalwert einer (" + A.map((x) => x.s).join() + ")");
+ok(A[0].n === "Rheinmetall AG" && A[1].n === "Almonty Industries Inc." && A[2].a === "Krypto", "Suche: Namen bereinigt, Art auf Deutsch");
+r = await w.fetch(new Request("https://x.workers.dev/suche?q=rh", { headers: { Origin: "https://boese.example" } })); ok(r.status === 403, "Suche nur für die Kursfalke-Seite");
+r = await w.fetch(new Request("https://x.workers.dev/suche?q=r", { headers: { Origin: O } })); ok(r.status === 200 && (await r.text()) === "[]", "Suche ab 2 Zeichen");
 console.log(fehler + " Fehler");
