@@ -424,7 +424,7 @@ details.more > *:not(summary) { margin-top: 8px; }
 .mtyp { font: 700 .6rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line2); }
 .mtyp.deal { background: var(--accent); color: #000; border-color: var(--accent); } .mtyp.unser { color: var(--accent); border-color: var(--accent-line); }
 .mtyp.frueh { color: var(--accent); border-color: var(--accent); font-weight: 800; }
-.mserie { font-size: .8rem; margin-top: 2px; }
+.mserie { font-size: .8rem; margin-top: 2px; } .mtr { font-size: .78rem; margin-top: 3px; color: var(--muted); } .mtr::before { content: "ⓘ "; }
 .mtitel { font-weight: 700; font-size: 1.08rem; line-height: 1.28; letter-spacing: -.02em; }
 .mkurs { font: 500 .78rem var(--mono); color: var(--muted); }
 .mkurs b { color: var(--fg); margin-right: 6px; }
@@ -3172,6 +3172,7 @@ function meldCard(m) {
     h("div", { class: "mtitel" }, m.titel),
     m.s ? h("div", { class: "mkurs num" }, h("b", { class: "mono" }, tkShort(m.s)), m.n || "", isNum(m.k) ? ` · ${pxd(m.k)} ${m.w || ""}` : "",
       isNum(m.p) ? h("span", { class: cl(m.p) }, "  " + pc(m.p, 1) + " heute") : null) : null,
+    m.tr === false ? h("div", { class: "mtr t2" }, "Bei Trade Republic vermutlich nicht handelbar") : null,
     m.serie && (m.serie.anstieg_tage_in_folge || isNum(m.serie.veraenderung_5_tage_prozent)) ? h("div", { class: "mserie t2" },
       [m.serie.anstieg_tage_in_folge ? `${m.serie.anstieg_tage_in_folge}. Tag in Folge im Plus` : null, isNum(m.serie.veraenderung_5_tage_prozent) ? `${pc(m.serie.veraenderung_5_tage_prozent, 1)} in 5 Handelstagen` : null].filter(Boolean).join(" · ")) : null,
     impactBox(m) || (m.markt ? h("p", { class: "mmarkt" }, m.markt) : null),

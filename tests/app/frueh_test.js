@@ -7,7 +7,7 @@ LV.stand = new Date().toISOString();
 LV.meldungen = [
   { id: "f1", z: vor(1), typ: "frueh", s: "ALM", n: "Almonty Industries", p: 5.4, k: 18.9, w: "USD", titel: "Frühsignal: Almonty – Sangdong läuft stabil", was: "Werk läuft rund um die Uhr.", tipp: "Spekulatives Long: halbe Position, Stopp 8 % darunter.", richtung: "long", quellen: [], serie: { anstieg_tage_in_folge: 2, veraenderung_5_tage_prozent: 12.3 } },
   { id: "b1", z: vor(3), typ: "bewegung", s: "ALM", n: "Almonty Industries", p: 3.0, titel: "Almonty älter", was: "", tipp: "", quellen: [] },
-  { id: "d1", z: vor(5), typ: "deal", s: "MOD", n: "Modexus", titel: "Samsung übernimmt Modexus", was: "x", tipp: "", quellen: [] },
+  { id: "d1", z: vor(5), typ: "deal", s: "MOD", n: "Modexus", tr: false, titel: "Samsung übernimmt Modexus", was: "x", tipp: "", quellen: [] },
   { id: "alt", z: vor(50), typ: "deal", s: "OLD", n: "Alt AG", titel: "Uralte Übernahme", was: "x", tipp: "", quellen: [] }];
 let posts = 0; const res = [];
 const w = new JSDOM(html, { runScripts: "dangerously", url: "https://kzr5wwhnyt-oss.github.io/markt-cockpit/?p=simon", pretendToBeVisual: true,
@@ -27,6 +27,7 @@ setTimeout(() => {
   const karten = [...d.querySelectorAll("#meld .mcard")].map((k) => k.id);
   ok(karten.join() === "m-f1,m-d1", "nur Aktuelles, je Aktie die neueste: " + karten.join());
   ok(/2 ältere oder überholte Meldungen ausgeblendet/.test(T("#meld")), "Hinweis auf Ausgeblendetes");
+  ok(/Bei Trade Republic vermutlich nicht handelbar/.test(T("#m-d1")) && !/Trade Republic/.test(T("#m-f1")), "Trade-Republic-Hinweis nur bei markierter Meldung");
   ok(/Frühsignal/.test(T("#m-f1 .mtyp")) && /2\. Tag in Folge im Plus · \+12,3 % in 5 Handelstagen/.test(T("#m-f1")), "Frühsignal-Karte mit Serie");
   ok(d.querySelector("#m-f1 details.mdet").open && /Spekulatives Long/.test(T("#m-f1")) && /LONG/.test(T("#m-f1 .dir")), "Tipp beim Frühsignal gleich offen");
   w.eval("state.mf = 'sprung'; renderMeldungen()");

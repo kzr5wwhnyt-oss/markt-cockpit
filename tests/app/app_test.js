@@ -2,6 +2,10 @@
 const { JSDOM, VirtualConsole } = require("jsdom"); const fs = require("fs");
 const html = fs.readFileSync(process.argv[2], "utf8"); const built = html.match(/const BUILT = "([^"]+)"/)[1];
 const LV = JSON.parse(fs.readFileSync(__dirname + "/daten/live.json", "utf8"));
+{ // Meldungszeiten auf „jetzt“ verschieben (Signale zeigen nur 36 h) – sonst altern die Testdaten
+  const zs = (LV.meldungen || []).map((m) => Date.parse(m.z)).filter((x) => x), neu = Math.max(...zs), d = Date.now() - 3600e3 - neu;
+  if (zs.length) LV.meldungen.forEach((m) => { if (Date.parse(m.z)) m.z = new Date(Date.parse(m.z) + d).toISOString().slice(0, 16) + "+00:00"; });
+}
 const errs = [], chat = [], posts = [];
 function make(person, extra = {}) {
   const vc = new VirtualConsole();

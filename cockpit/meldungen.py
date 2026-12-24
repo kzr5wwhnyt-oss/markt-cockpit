@@ -50,6 +50,70 @@ def voll_ohne_rechtsform(n):
     return re.sub(r"[\s,]+$", "", re.sub(r"^The\s+", "", n)).strip() or n
 
 
+TR_GRENZE = 10.0  # Mrd. Börsenwert: darüber gibt es US-Aktien praktisch immer bei Trade Republic → kein Hinweis
+TR_STOP = {"INC", "CORP", "CORPORATION", "CO", "COMPANY", "LTD", "LIMITED", "PLC", "AG", "SE", "NV", "SA", "HOLDINGS", "HOLDING", "GROUP", "THE", "AND", "CLASS", "A", "B", "SOCIETE", "ANONYME", "ADR", "ORD", "SHS"}
+
+
+def _tr_kern(n):
+    import unicodedata
+    n = unicodedata.normalize("NFKD", str(n or "")).encode("ascii", "ignore").decode().upper().replace(".COM", "")
+    return [x for x in re.sub(r"[^A-Z0-9 ]", " ", n).split() if x not in TR_STOP]
+
+
+def _tr_passt(w, d):  # die ersten beiden Namensteile müssen passen; L&S kürzt („INDUSTRY“, „MED.“ für MEDIA) → Anfang genügt, mind. 3 Zeichen
+    gleich = lambda a, b: a[:5] == b[:5] or (min(len(a), len(b)) >= 3 and (a.startswith(b) or b.startswith(a)))
+    return len(d) >= min(2, len(w)) and all(gleich(d[i], w[i]) for i in range(min(2, len(w))))
+
+
+def bei_ls(name, suchen=None):
+    """Gibt es die Aktie bei Lang & Schwarz (Handelspartner von Trade Republic)? True/False, None = unklar (Fehler)."""
+    w = _tr_kern(name)
+    if not w:
+        return None
+    def such(q):
+        if suchen:
+            return suchen(q)
+        import requests
+        r = requests.get("https://www.ls-tc.de/_rpc/json/.lstc/instrument/search/main", params={"q": q, "localeId": 2}, headers=UA, timeout=8)
+        r.raise_for_status()
+        return r.json()
+    try:
+        for q in ([" ".join(w[:2]), w[0]] if len(w) > 1 else [w[0]]):
+            if any(x.get("categorySymbol") == "STK" and _tr_passt(w, _tr_kern(x.get("displayname"))) for x in such(q) or []):
+                return True
+        return False
+    except Exception:
+        return None
+
+
+def tr_hinweis(meldungen, scan, state, suchen=None, max_neu=6):
+    """Vermerk „bei Trade Republic vermutlich nicht handelbar“ (Feld tr=False) – nur als Hinweis, nichts wird weggelassen.
+    Nur US-Werte unter 10 Mrd. Börsenwert, die bei Lang & Schwarz unter ihrem Namen nicht zu finden sind; deutsche/europäische Kürzel nie."""
+    groesse = {r["s"]: r.get("m") for reg in (scan or {}).values() if isinstance(reg, dict) for k in ("hoch", "tief") for r in reg.get(k) or [] if r.get("s")}
+    cache = state.setdefault("tr_cache", {})
+    neu = 0
+    for m in meldungen:
+        s = m.get("s")
+        if not s or "tr" in m or "." in s or "-" in s or "=" in s or "^" in s:
+            continue
+        mrd = groesse.get(s)
+        if not isinstance(mrd, (int, float)) or not mrd or mrd >= TR_GRENZE:
+            continue
+        if s not in cache:
+            if neu >= max_neu:
+                continue
+            neu += 1
+            v = bei_ls(m.get("n") or "", suchen)
+            if v is None:
+                continue
+            cache[s] = v
+        if cache[s] is False:
+            m["tr"] = False
+    if len(cache) > 400:
+        for k in list(cache)[:len(cache) - 400]:
+            cache.pop(k, None)
+
+
 def holen(url, timeout=15):
     import requests
     r = requests.get(url, headers=UA, timeout=timeout)
@@ -593,6 +657,10 @@ def zyklus(jetzt, live, state, quotes):
                 payload = dict(payload, url=url)
     if push:
         state["subs"] = push.sichern(state.get("_subs", {}))
+    try:
+        tr_hinweis(meldungen[:40], scan, state)
+    except Exception as e:
+        log(f"Trade-Republic-Hinweis übersprungen: {e}")
     live["scan"] = scan
     live["meldungen"] = meldungen[:40]
     try:
