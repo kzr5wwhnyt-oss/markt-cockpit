@@ -438,7 +438,9 @@ details.more > *:not(summary) { margin-top: 8px; }
 .cw-muster { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: .86rem; color: var(--text2); }
 .cw-muster li.plus span { color: var(--ink); } .cw-muster li.minus span { color: var(--warm); }
 .cw.voll { position: fixed; inset: 0; z-index: 9000; background: var(--bg); padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px); overflow-y: auto; }
-body.cw-offen { overflow: hidden; } .mtr { font-size: .78rem; margin-top: 3px; color: var(--muted); } .mtr::before { content: "ⓘ "; }
+body.cw-offen { overflow: hidden; }
+.cw-vollkopf { display: none; } .cw.voll .cw-vollkopf { display: flex; align-items: center; gap: 10px; position: sticky; top: calc(-8px - env(safe-area-inset-top)); z-index: 2; background: var(--bg); padding: 4px 0 6px; }
+.cw.voll .cw-vollkopf .tk { font-size: 1.15rem; } .cw-vollkopf .grow { flex: 1; min-width: 0; } .cw-zu { position: static; width: 44px; height: 44px; flex: none; } .mtr { font-size: .78rem; margin-top: 3px; color: var(--muted); } .mtr::before { content: "ⓘ "; }
 .mtitel { font-weight: 700; font-size: 1.08rem; line-height: 1.28; letter-spacing: -.02em; }
 .mkurs { font: 500 .78rem var(--mono); color: var(--muted); }
 .mkurs b { color: var(--fg); margin-right: 6px; }
@@ -1357,6 +1359,7 @@ const ICO = {
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 function ic(n, cls = "") {
   const sp = document.createElement("span"); sp.className = "ic" + (cls ? " " + cls : ""); sp.setAttribute("aria-hidden", "true");
@@ -4162,7 +4165,9 @@ function chartWerkzeug(sym, opt = {}) {
   const fuss = h("p", { class: "dp-note cw-fuss" });
   const vorBox = h("div", { class: "cw-vor" });
   const huelle = h("div", { class: "cw-huelle" }, kopf, cv);
-  box.append(zeitSeg, werk, huelle, fuss, vorBox);
+  const vollKopf = h("div", { class: "cw-vollkopf" }, h("div", { class: "grow" }, h("div", { class: "tk" }, nameVon(sym)), h("div", { class: "t2 mono" }, tkShort(sym) + " · Chart")),
+    h("button", { class: "iconbtn close cw-zu", type: "button", "aria-label": "Vollbild schließen", onclick: () => { haptic(); if (S.voll) vollbild(); } }, ic("x", "l")));
+  box.append(vollKopf, zeitSeg, werk, huelle, fuss, vorBox);
   let platz = null;
   const vollbild = () => {
     S.voll = !S.voll;
@@ -4183,7 +4188,7 @@ function chartWerkzeug(sym, opt = {}) {
       knopf("RSI", "RSI (14 Tage)", () => { S.ind.rsi = !S.ind.rsi; store.set("chart.ind", S.ind); werkzeuge(); groesse(); }, S.ind.rsi ? "an" : ""),
       knopf("Vorschlag", "Meinen Vorschlag im Chart zeigen", () => { S.vor = !S.vor; store.set("chart.vor", S.vor); werkzeuge(); malen(); }, S.vor ? "an" : ""),
       knopf("−", "Herauszoomen", () => zoom(1.5)), knopf("+", "Hineinzoomen", () => zoom(1 / 1.5)),
-      knopf(S.voll ? "Schließen" : "Vollbild", S.voll ? "Vollbild schließen" : "Vollbild", vollbild));
+      S.voll ? null : knopf("Vollbild", "Vollbild", vollbild));
     cv.style.touchAction = S.voll || S.tool ? "none" : "pan-y";
     fuss.textContent = S.tool ? (S.tool === "waag" ? "Tippe auf die Höhe, an der die Linie liegen soll." : "Ziehe von Punkt A nach B – oder tippe zweimal.") : fussText();
   };

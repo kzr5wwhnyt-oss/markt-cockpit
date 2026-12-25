@@ -41,7 +41,8 @@ setTimeout(async () => {
   ok(knopf("Alle weg"), "Knopf „Alle weg“ bei eigenen Zeichnungen"); knopf("Alle weg").click(); await wait(20);
   ok(!(w.eval("store.get('zeichnung.' + pKey(), {})")["AMZN"]), "alle Zeichnungen gelöscht");
   knopf("Vollbild").click(); await wait(50);
-  ok(d.querySelector("body > .cw.voll") && knopf("Schließen"), "Vollbild öffnet über allem"); knopf("Schließen").click(); await wait(50);
+  const zu = d.querySelector("body > .cw.voll .cw-zu");
+  ok(d.querySelector("body > .cw.voll") && zu && zu.getAttribute("aria-label") === "Vollbild schließen" && !knopf("Vollbild"), "Vollbild öffnet über allem, oben ein Schließen-Knopf"); zu.click(); await wait(50);
   ok(!d.querySelector(".cw.voll") && d.querySelector("#sheet .cw"), "Vollbild zurück ins Fenster");
   // Ersatz ohne Datendienst
   chartAus = true; w.eval("closeSheet(); store.set('chart.r', '1y'); openEntity(ENT['NVDA'], 'chart')"); await wait(400);
