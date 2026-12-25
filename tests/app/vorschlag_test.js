@@ -44,6 +44,25 @@ setTimeout(async () => {
   ok(/Weitere Aktien \(Yahoo\)/.test(T(d.querySelector("#sheet"))) && /ALM Almonty/.test(T(d.querySelector("#sheet"))), "große Suche: weitere Aktien von Yahoo");
   [...d.querySelectorAll("#sheet .row")].find((b) => /ALM Almonty/.test(b.textContent)).click(); await wait(150);
   ok(/Auf die Watchlist/.test(T(d.querySelector("#sheet"))) && /Mit Spielgeld handeln/.test(T(d.querySelector("#sheet"))), "fremde Aktie: Watchlist, Depot, Spielgeld, Alarm");
+  // Zuletzt gesucht
+  w.eval("closeSheet(); openSuche()"); await wait(150);
+  ok(/Zuletzt gesucht/.test(T(d.querySelector("#sheet"))) && /ALM Almonty/.test(T(d.querySelector("#sheet .such-verlauf"))), "leeres Suchfeld: „Zuletzt gesucht“ mit Almonty");
+  f = d.querySelector("#sheet .ar-such"); f.value = "nvidia"; f.dispatchEvent(new w.Event("input")); await wait(600);
+  [...d.querySelectorAll("#sheet .row")].find((b) => /NVDA/.test(b.textContent)).click(); await wait(150);
+  w.eval("closeSheet(); openSuche()"); await wait(150);
+  let V = [...d.querySelectorAll("#sheet .such-verlauf .t1")].map((x) => x.textContent);
+  ok(V[0].startsWith("NVDA") && V[1].startsWith("ALM"), "neueste zuerst: " + V.join(" | "));
+  f = d.querySelector("#sheet .ar-such"); f.value = "nv"; f.dispatchEvent(new w.Event("input")); await wait(300); f.value = ""; f.dispatchEvent(new w.Event("input")); await wait(300);
+  ok(/Zuletzt gesucht/.test(T(d.querySelector("#sheet"))), "nach dem Löschen des Suchbegriffs wieder sichtbar");
+  d.querySelector("#sheet .such-verlauf .such-v").click(); await wait(150);
+  ok(/NVIDIA/.test(T(d.querySelector("#sheet .tk"))), "Antippen öffnet die Aktie");
+  w.eval("closeSheet(); openSuche()"); await wait(150);
+  d.querySelector('#sheet .such-weg[aria-label^="ALM"]').click(); await wait(50);
+  V = [...d.querySelectorAll("#sheet .such-verlauf .t1")].map((x) => x.textContent);
+  ok(V.length === 1 && V[0].startsWith("NVDA"), "einzelnen Eintrag entfernen");
+  ok(w.eval("Object.keys(localStorage).some((k) => k.startsWith('ck.suchverlauf.') && !k.endsWith('gast'))"), "Verlauf je Person nur auf dem Handy");
+  [...d.querySelectorAll("#sheet button")].find((b) => b.textContent === "Verlauf löschen").click(); await wait(50);
+  ok(!d.querySelector("#sheet .such-verlauf") && /Mindestens 2 Zeichen/.test(T(d.querySelector("#sheet"))), "Verlauf löschen");
   ok(posts === 0, "nichts gesendet");
   console.log(res.join("\n")); console.log(res.filter((x) => x.startsWith("FEHLT")).length + " FEHLT"); process.exit(0);
 }, 2500);

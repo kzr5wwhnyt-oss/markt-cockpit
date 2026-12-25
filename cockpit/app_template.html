@@ -449,6 +449,8 @@ body.cw-offen { overflow: hidden; }
 .mbox { background: var(--panel2); border-radius: 4px; padding: 10px 12px; }
 .vorschlag { margin-top: 6px; max-height: 340px; overflow-y: auto; } .vorschlag .row { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: 500 .95rem var(--sans); cursor: pointer; }
 .vorschlag .row:last-child { border-bottom: 0; }
+.such-verlauf-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .such-verlauf-kopf .eyebrow { white-space: nowrap; } .such-verlauf-kopf .btn { width: auto; flex: none; margin: 0; padding: 6px 12px; } .such-verlauf .row { gap: 6px; padding-right: 4px; }
+.such-v { background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; min-width: 0; } .such-weg { width: 40px; height: 40px; flex: none; color: var(--muted); }
 .mbox b { display: flex; align-items: center; gap: 8px; font: 700 .62rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
 .mbox.tipp { background: var(--accent-bg); border: 1px solid var(--accent-line); }
 .mbox.tipp b { color: var(--accent); }
@@ -3940,19 +3942,32 @@ function openSuche() {
     ["Tipp-Archiv", () => { closeSheet(); showTab("ideen"); goPane("ideen", "archiv"); }], ["Kalender", () => { closeSheet(); showTab("welt"); goPane("welt", "kalender"); }],
     ["Ideen-Zentrale", () => { closeSheet(); showTab("ideen"); goPane("ideen", "zentrale"); }], ["Datenstatus", openDatenstatus], ["Marktwetter", openWetter], ["Angst & Gier", openAngstGier],
     ["Hebel-Rechner", () => { closeSheet(); showTab("ideen"); goPane("ideen", "rechner"); }], ["Widget fürs Handy", openWidget], ["Hilfe", openHelp], ["Chat", () => openChat()]];
+  // Zuletzt gesucht: angetippte Aktien, je Person nur auf diesem Handy (höchstens 10, neueste zuerst)
+  const vKey = "suchverlauf." + pKey();
+  const merken = (x) => { if (!x || !x.s) return; store.set(vKey, [{ s: x.s, n: x.n || nameVon(x.s), b: x.b || "", a: x.a || "", z: Date.now() }, ...store.get(vKey, []).filter((v) => v.s !== x.s)].slice(0, 10)); };
+  const verlauf = () => {
+    const V = store.get(vKey, []);
+    if (!V.length) return [h("p", { class: "dp-note" }, "Mindestens 2 Zeichen. Aktien, die du hier antippst, erscheinen danach unter „Zuletzt gesucht“.")];
+    return [h("div", { class: "sech such-verlauf-kopf" }, h("div", { class: "eyebrow ar-tag" }, "Zuletzt gesucht"),
+        h("button", { class: "btn ghost sm", onclick: () => { haptic(); store.set(vKey, []); box.replaceChildren(...verlauf()); } }, "Verlauf löschen")),
+      h("div", { class: "card list such-verlauf" }, ...V.map((v) => { const k = kursVon(v.s);
+        return h("div", { class: "row" }, h("button", { class: "grow such-v", onclick: () => { haptic(); merken(v); ENT[v.s] ? openEntity(ENT[v.s]) : openFremd(v); } },
+          h("div", { class: "t1" }, `${tkShort(v.s)} ${ENT[v.s] ? shortName(ENT[v.s].name) : v.n}`), h("div", { class: "t2" }, [k && isNum(k.p) ? pc(k.p, 1) + " heute" : null, vorZeit(new Date(v.z).toISOString())].filter(Boolean).join(" · "))),
+          h("button", { class: "iconbtn such-weg", "aria-label": `${tkShort(v.s)} aus dem Verlauf entfernen`, onclick: () => { haptic(); store.set(vKey, store.get(vKey, []).filter((w) => w.s !== v.s)); box.replaceChildren(...verlauf()); } }, ic("x"))); }))];
+  };
   const such = () => {
-    const q = inp.value.trim().toLowerCase(); if (q.length < 2) { box.replaceChildren(h("p", { class: "dp-note" }, "Mindestens 2 Zeichen.")); return; }
+    const q = inp.value.trim().toLowerCase(); if (q.length < 2) { box.replaceChildren(...verlauf()); return; }
     const has = (...s) => s.some((x) => (x || "").toLowerCase().includes(q));
     const G = [];
     const add = (titel, rows) => { if (rows.length) G.push(h("div", { class: "eyebrow ar-tag" }, titel), h("div", { class: "card list" }, ...rows.slice(0, 8))); };
     const row = (a, b, fn) => h("button", { class: "row arrow", onclick: () => { haptic(); fn(); } }, h("div", { class: "grow" }, h("div", { class: "t1" }, a), b ? h("div", { class: "t2" }, b) : null));
     add("Funktionen", FUNK.filter(([n]) => has(n)).map(([n, fn]) => row(n, null, fn)));
-    add("Aktien & Themen", Object.values(ENT).filter((e) => has(e.name, e.ticker, e.sektor, e.branche)).map((e) => row(`${tkShort(e.ticker || "")} ${shortName(e.name)}`, [e.sektor, isNum(e.tag_pct) ? pc(e.tag_pct, 1) : null].filter(Boolean).join(" · "), () => openEntity(e))));
-    add("Tipps heute", allTips().filter((t) => has(t.ticker, t.name, t.titel)).map((t) => row(`${tkShort(t.ticker)} · ${t.titel}`, t.richtung === "long" ? "Long" : "Short", () => openTip(t))));
+    add("Aktien & Themen", Object.values(ENT).filter((e) => has(e.name, e.ticker, e.sektor, e.branche)).map((e) => row(`${tkShort(e.ticker || "")} ${shortName(e.name)}`, [e.sektor, isNum(e.tag_pct) ? pc(e.tag_pct, 1) : null].filter(Boolean).join(" · "), () => { merken({ s: e.ticker, n: shortName(e.name) }); openEntity(e); })));
+    add("Tipps heute", allTips().filter((t) => has(t.ticker, t.name, t.titel)).map((t) => row(`${tkShort(t.ticker)} · ${t.titel}`, t.richtung === "long" ? "Long" : "Short", () => { merken({ s: t.ticker, n: shortName(t.name || "") }); openTip(t); })));
     add("Signale", ((LV && LV.meldungen) || []).filter((m) => has(m.titel, m.s, m.n)).map((m) => row(m.titel, `${(MTYP[m.typ] || ["Meldung"])[0]} · ${vorZeit(m.z)}`, () => { closeSheet(); openMeldung(m.id); })));
     add("Märkte & Konjunktur", I.makro.filter((m) => has(m.name, m.id, m.kennzahl)).map((m) => row(m.name || m.kennzahl, makroValue(m), () => openMakro(m))));
     add("Termine", ((DATA.kalender || {}).termine || []).filter((t) => has(t.titel, t.s)).map((t) => row(t.titel, `${dS(t.datum)} ${t.zeit || ""}`, () => { closeSheet(); showTab("welt"); goPane("welt", "kalender"); })));
-    const D = DEPOT.get(); add("Mein Depot & Watchlist", [...D.pos.map((x) => x.s), ...D.wl].filter((s) => has(s, nameVon(s))).map((s) => row(`${tkShort(s)} ${nameVon(s)}`, "privat", openDepot)));
+    const D = DEPOT.get(); add("Mein Depot & Watchlist", [...D.pos.map((x) => x.s), ...D.wl].filter((s) => has(s, nameVon(s))).map((s) => row(`${tkShort(s)} ${nameVon(s)}`, "privat", () => { merken({ s }); openDepot(); })));
     if (AR.kette) add("Tipp-Archiv", arTipps().filter((x) => has(x.orig.tipp.ticker, x.orig.tipp.name, x.orig.tipp.titel)).map((x) => row(`${tkShort(x.orig.tipp.ticker)} · ${x.orig.tipp.titel || ""}`, dS(x.datum), () => openArchivTipp(x))));
     if (/^[a-z0-9.\-=^]{1,12}$/i.test(q) && !G.length) G.push(h("div", { class: "card list" }, row(`${q.toUpperCase()} auf die Watchlist`, "Kurs holt der Live-Dienst", () => { const d = DEPOT.get(); if (!d.wl.includes(q.toUpperCase())) d.wl.push(q.toUpperCase()); DEPOT.set(d); openDepot(); })));
     box.replaceChildren(...(G.length ? G : [h("div", { class: "card empty" }, "Suche weitere Aktien …")]));
@@ -3961,12 +3976,13 @@ function openSuche() {
       if (nr !== inp._nr) return;
       W = W.filter((x) => !ENT[x.s]);
       if (!W.length) { if (!G.length) box.replaceChildren(h("div", { class: "card empty" }, "Nichts gefunden.")); return; }
-      const R = W.map((x) => row(`${tkShort(x.s)} ${x.n}`, [x.b, x.a].filter(Boolean).join(" · "), () => openFremd(x)));
+      const R = W.map((x) => row(`${tkShort(x.s)} ${x.n}`, [x.b, x.a].filter(Boolean).join(" · "), () => { merken(x); openFremd(x); }));
       box.replaceChildren(...(G.length ? G : []), h("div", { class: "eyebrow ar-tag" }, "Weitere Aktien (Yahoo)"), h("div", { class: "card list" }, ...R));
     });
   };
   inp.addEventListener("input", () => { clearTimeout(inp._t); inp._t = setTimeout(such, 150); });
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, "Suche"), inp, box, h("p", { class: "dp-note" }, "Durchsucht Aktien, Tipps, Signale, Termine, Märkte, dein Depot, das Archiv (wenn geöffnet) und alle Funktionen.")]);
+  box.replaceChildren(...verlauf());
   setTimeout(() => { try { inp.focus(); } catch (e) {} }, 350);
 }
 
