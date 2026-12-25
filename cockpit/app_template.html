@@ -424,7 +424,21 @@ details.more > *:not(summary) { margin-top: 8px; }
 .mtyp { font: 700 .6rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line2); }
 .mtyp.deal { background: var(--accent); color: #000; border-color: var(--accent); } .mtyp.unser { color: var(--accent); border-color: var(--accent-line); }
 .mtyp.frueh { color: var(--accent); border-color: var(--accent); font-weight: 800; }
-.mserie { font-size: .8rem; margin-top: 2px; } .mtr { font-size: .78rem; margin-top: 3px; color: var(--muted); } .mtr::before { content: "ⓘ "; }
+.mserie { font-size: .8rem; margin-top: 2px; }
+.cw { display: flex; flex-direction: column; gap: 8px; } .cw > * { flex: none; } .cw .cw-zeit button { padding-left: 0; padding-right: 0; }
+.cw-werk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .cw-luecke { flex: 1 0 4px; }
+.cw-k { border: 1px solid var(--line2); background: var(--panel); color: var(--fg); border-radius: 8px; padding: 6px 9px; font: 600 .74rem var(--sans); min-width: 34px; cursor: pointer; }
+.cw-k.an { background: var(--fg); color: var(--bg); border-color: var(--fg); } .cw-k.warn { border-color: var(--warm); color: var(--warm); }
+.cw-huelle { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cw-cv { display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cw-kopf { position: absolute; left: 8px; top: 5px; right: 60px; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: .78rem; pointer-events: none; background: var(--panel); border-radius: 4px; padding: 1px 4px; width: fit-content; }
+.cw-kopf b { font-size: .86rem; } .cw-leg { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: .68rem; } .cw-leg i { display: inline-block; width: 12px; height: 2px; margin-left: 4px; border-radius: 1px; } .cw-wann, .cw-ohlc { color: var(--muted); } .cw-ohlc { flex-basis: 100%; font-size: .72rem; }
+.cw-fuss { margin: 0; } .cw-vor:empty { min-height: 320px; } .cw-vkopf { display: flex; align-items: center; gap: 8px; } .cw-vkopf .conv { margin-left: auto; }
+.cw-vtext { margin: 8px 0 4px; line-height: 1.5; color: var(--text1); font-size: .92rem; }
+.cw-muster { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: .86rem; color: var(--text2); }
+.cw-muster li.plus span { color: var(--ink); } .cw-muster li.minus span { color: var(--warm); }
+.cw.voll { position: fixed; inset: 0; z-index: 9000; background: var(--bg); padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px); overflow-y: auto; }
+body.cw-offen { overflow: hidden; } .mtr { font-size: .78rem; margin-top: 3px; color: var(--muted); } .mtr::before { content: "ⓘ "; }
 .mtitel { font-weight: 700; font-size: 1.08rem; line-height: 1.28; letter-spacing: -.02em; }
 .mkurs { font: 500 .78rem var(--mono); color: var(--muted); }
 .mkurs b { color: var(--fg); margin-right: 6px; }
@@ -1706,11 +1720,13 @@ function tabWelt(e) {
   ];
 }
 function openEntity(e, tab = "ueberblick") {
-  const TABS = [["ueberblick", "Überblick", tabOverview], ["prognose", "Prognose", tabPrognose], ["experten", "Experten", tabExperten], ["vorjahr", "Vorjahr", tabVorjahr], ["welt", "Weltlage", tabWelt]];
+  const TABS = [["ueberblick", "Überblick", tabOverview], ...(e.ticker ? [["chart", "Chart", (x) => [chartWerkzeug(x.ticker)]]] : []), ["prognose", "Prognose", tabPrognose], ["experten", "Experten", tabExperten], ["vorjahr", "Vorjahr", tabVorjahr], ["welt", "Weltlage", tabWelt]];
   const body = h("div", { style: "display:flex;flex-direction:column;gap:12px" });
   const bar = h("div", { class: "filters stabs" });
   const show = (k) => { bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
-    const tb = TABS.find((x) => x[0] === k); body.replaceChildren(...tb[2](e).filter(Boolean)); };
+    const tb = TABS.find((x) => x[0] === k); body.replaceChildren(...tb[2](e).filter(Boolean));
+    if (k === "chart") { const s = $("#sheet"), ziel = Math.max(0, bar.offsetTop - 12), hin = (erst) => { if (s && bar.isConnected && (erst || s.scrollTop < 5)) s.scrollTop = Math.max(0, bar.offsetTop - 12); };
+      requestAnimationFrame(() => hin(true)); setTimeout(() => hin(false), 450); setTimeout(() => hin(false), 1200); } };
   TABS.forEach(([k, l]) => bar.append(h("button", { class: "fchip", "data-k": k, onclick: () => show(k) }, l)));
   const t = txt(e);
   openSheet([
@@ -3182,6 +3198,7 @@ function meldCard(m) {
       m.tipp ? h("div", { class: "mbox tipp" }, h("b", {}, ic("bulb", "l"), "Mein Tipp"), h("p", {}, m.tipp)) : null) : null,
     h("div", { class: "mlinks" }, ...(m.quellen || []).slice(0, 2).map((q) => safeUrl(q.u) ? h("a", { href: safeUrl(q.u), target: "_blank", rel: "noopener noreferrer" }, `${q.q || "Quelle"} ›`) : null).filter(Boolean),
       h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openChat({ k: "meldung", id: m.id, l: m.titel }); } }, ic("chat", "l"), "Teilen"),
+      m.s ? h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); e ? openEntity(e, "chart") : openChart(m.s, m.n); } }, "Chart ›") : null,
       e ? h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); openEntity(e); } }, "Profil ›") : yurl ? h("a", { href: yurl, target: "_blank", rel: "noopener noreferrer" }, "Yahoo ›") : null));
 }
 
@@ -3645,6 +3662,7 @@ function openPosition(x) {
     h("div", { class: "spd-knoepfe" },
       h("button", { class: "btn", onclick: () => openOrder(x.s, long ? "kauf" : "short") }, long ? "Nachkaufen" : "Short erhöhen"),
       h("button", { class: "btn ghost", onclick: () => openOrder(x.s, long ? "verkauf" : "eindecken") }, long ? "Verkaufen" : "Eindecken")),
+    h("button", { class: "btn ghost sm", onclick: () => { ENT[x.s] ? openEntity(ENT[x.s], "chart") : openChart(x.s); } }, "Chart"),
     ENT[x.s] ? h("button", { class: "btn ghost sm", onclick: () => { closeSheet(); openEntity(ENT[x.s]); } }, "Zur Aktie") : null]);
 }
 
@@ -3953,9 +3971,453 @@ function openFremd(x) {  // Aktie, die die App (noch) nicht kennt: Name, Börse 
   const k = kursVon(x.s);
   openSheet([h("div", { class: "tk", style: "padding-right:48px" }, x.n || x.s), h("div", { class: "t2" }, h("b", { class: "mono" }, x.s), [x.b, x.a].filter(Boolean).map((v) => " · " + v).join("")),
     k ? h("div", { class: "num", style: "margin:8px 0" }, `${pxd(k.k)} ${wSym(x.s)} `, h("span", { class: cl(k.p) }, pc(k.p, 1))) : h("p", { class: "note" }, "Den Kurs holt der Live-Dienst, sobald der Wert auf deiner Watchlist, im Depot oder im Spielgeld steht (bis 5 Minuten)."),
-    h("div", { class: "card list" }, ...[["Auf die Watchlist", () => { const d = DEPOT.get(); if (!d.wl.includes(x.s)) { d.wl.push(x.s); DEPOT.set(d); } toast(`${tkShort(x.s)} auf der Watchlist`); closeSheet(); }],
+    h("div", { class: "card list" }, ...[["Chart & Analyse", () => openChart(x.s, x.n)], ["Auf die Watchlist", () => { const d = DEPOT.get(); if (!d.wl.includes(x.s)) { d.wl.push(x.s); DEPOT.set(d); } toast(`${tkShort(x.s)} auf der Watchlist`); closeSheet(); }],
       ["Ins Depot eintragen", () => { openDepot(); setTimeout(() => { const f = $("#sheet .inp"); if (f) { f.value = x.s; f.dispatchEvent(new Event("input")); } }, 60); }],
       ["Mit Spielgeld handeln", () => openOrder(x.s, "kauf")], ["Alarm setzen", () => openAlarme(x.s)]].map(([l, fn]) => h("button", { class: "row arrow", onclick: () => { haptic(); fn(); } }, h("div", { class: "grow t1" }, l))))]);
+}
+
+/* CHART-ANALYSE START – reine Rechnung aus echten Kerzen {t,o,h,l,c,v}; nichts wird geschätzt oder erfunden */
+const TA = {
+  sma(c, n) { const o = Array(c.length).fill(null); let s = 0; for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= n) s -= c[i - n]; if (i >= n - 1) o[i] = s / n; } return o; },
+  rsi(c, n = 14) {
+    const o = Array(c.length).fill(null); if (c.length <= n) return o;
+    let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; }
+    g /= n; l /= n; o[n] = l ? 100 - 100 / (1 + g / l) : 100;
+    for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l ? 100 - 100 / (1 + g / l) : 100; }
+    return o;
+  },
+  atr(K, n = 14) {
+    const o = Array(K.length).fill(null); let s = 0;
+    for (let i = 0; i < K.length; i++) {
+      const k = K[i], tr = i ? Math.max(k.h - k.l, Math.abs(k.h - K[i - 1].c), Math.abs(k.l - K[i - 1].c)) : k.h - k.l;
+      if (i < n) { s += tr; if (i === n - 1) o[i] = s / n; } else o[i] = (o[i - 1] * (n - 1) + tr) / n;
+    }
+    return o;
+  },
+  swings(K, w = 5) {  // Hoch/Tief, das w Kerzen links und rechts nicht übertroffen wird
+    const hi = [], lo = [];
+    for (let i = w; i < K.length - w; i++) {
+      let H = true, L = true;
+      for (let j = i - w; j <= i + w && (H || L); j++) { if (j === i) continue; if (K[j].h > K[i].h || (j < i && K[j].h === K[i].h)) H = false; if (K[j].l < K[i].l || (j < i && K[j].l === K[i].l)) L = false; }
+      if (H) hi.push(i); if (L) lo.push(i);
+    }
+    return { hi, lo };
+  },
+  zonen(K, sw, tol) {  // Wendepunkte auf ähnlicher Höhe zu Zonen bündeln: je mehr Berührungen, desto stärker
+    const P = [...sw.hi.map((i) => ({ p: K[i].h, i })), ...sw.lo.map((i) => ({ p: K[i].l, i }))].sort((a, b) => a.p - b.p), Z = [];
+    P.forEach((x) => { const z = Z[Z.length - 1]; if (z && x.p - z.min <= tol) { z.pts.push(x); } else Z.push({ pts: [x], min: x.p }); });
+    return Z.map((z) => ({ p: z.pts.reduce((s, x) => s + x.p, 0) / z.pts.length, n: z.pts.length, letzt: Math.max(...z.pts.map((x) => x.i)) }));
+  },
+};
+const chRund = (v) => { const a = Math.abs(v); return +v.toFixed(a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : 4); };
+function chartAnalyse(K) {
+  const n = K.length; if (n < 40) return null;
+  const C = K.map((k) => k.c), px = C[n - 1], last = K[n - 1];
+  const s20 = TA.sma(C, 20), s50 = TA.sma(C, 50), s200 = TA.sma(C, 200), R = TA.rsi(C, 14), A = TA.atr(K, 14);
+  const atr = A[n - 1] || px * 0.02, rsi = R[n - 1];
+  const sw = TA.swings(K, 5);
+  const tol = Math.max(px * 0.012, atr * 0.5);
+  const Z = TA.zonen(K, sw, tol).map((z) => ({ ...z, kraft: z.n + (z.letzt > n - 60 ? 1 : 0) }));
+  const unter = Z.filter((z) => z.p < px - atr * 0.3).sort((a, b) => b.p - a.p), ueber = Z.filter((z) => z.p > px + atr * 0.3).sort((a, b) => a.p - b.p);
+  const zwei = (L) => { const a = L[0]; if (!a) return []; const b = L.slice(1, 4).sort((x, y) => y.kraft - x.kraft)[0]; return b ? [a, b] : [a]; };
+  const sup = zwei(unter), res = zwei(ueber);
+  const hoch = Math.max(...K.map((k) => k.h)), tief = Math.min(...K.map((k) => k.l));
+  const steig = (S, k) => (S[n - 1] != null && S[n - 1 - k] != null ? (S[n - 1] - S[n - 1 - k]) / S[n - 1 - k] : 0);
+  const m20 = s20[n - 1], m50 = s50[n - 1], m200 = s200[n - 1];
+  const lang = m200 != null ? [m50, m200] : [m20, m50];
+  let trend = px > lang[0] && lang[0] > lang[1] && steig(s50, 10) > 0 ? "auf" : px < lang[0] && lang[0] < lang[1] && steig(s50, 10) < 0 ? "ab" : "seit";
+  const H2 = sw.hi.slice(-2).map((i) => K[i].h), L2 = sw.lo.slice(-2).map((i) => K[i].l);
+  const hoeher = H2.length === 2 && L2.length === 2 && H2[1] > H2[0] && L2[1] > L2[0], tiefer = H2.length === 2 && L2.length === 2 && H2[1] < H2[0] && L2[1] < L2[0];
+  // Trendlinie: zwei letzte steigende Tiefs (Aufwärtstrend) bzw. fallende Hochs (Abwärtstrend), seither nicht deutlich gebrochen
+  const linieAus = (idx, feld, steigend) => {
+    for (let b = idx.length - 1; b > 0; b--) for (let a = b - 1; a >= 0 && a >= b - 4; a--) {
+      const i = idx[a], j = idx[b]; if (j - i < 8) continue;
+      const pi = K[i][feld], pj = K[j][feld]; if (steigend ? pj <= pi : pj >= pi) continue;
+      const at = (k) => pi + (pj - pi) * (k - i) / (j - i);
+      let gebrochen = false; for (let k = i; k < n; k++) { if (steigend ? K[k].c < at(k) - tol * 0.6 : K[k].c > at(k) + tol * 0.6) { gebrochen = true; break; } }
+      if (!gebrochen) return { a: { t: K[i].t, p: pi }, b: { t: K[j].t, p: pj }, jetzt: at(n - 1), art: steigend ? "auf" : "ab" };
+    }
+    return null;
+  };
+  const linie = trend === "auf" || (trend === "seit" && hoeher) ? linieAus(sw.lo, "l", true) : trend === "ab" || (trend === "seit" && tiefer) ? linieAus(sw.hi, "h", false) : null;
+  // Muster und Signale (w: + spricht für steigende, − für fallende Kurse)
+  const M = [], add = (t, w) => M.push({ t, w });
+  const V = K.map((k) => k.v), v20 = V.slice(-21, -1).reduce((s, x) => s + x, 0) / 20;
+  const h20 = Math.max(...K.slice(-21, -1).map((k) => k.h)), l20 = Math.min(...K.slice(-21, -1).map((k) => k.l));
+  const volHoch = v20 > 0 && V[n - 1] > 1.5 * v20;
+  if (trend === "auf") add(m200 != null ? "Aufwärtstrend: Kurs über der 50- und der 200-Tage-Linie, beide steigen" : "Aufwärtstrend: Kurs über der 20- und 50-Tage-Linie", 2);
+  if (trend === "ab") add(m200 != null ? "Abwärtstrend: Kurs unter der 50- und der 200-Tage-Linie, beide fallen" : "Abwärtstrend: Kurs unter der 20- und 50-Tage-Linie", -2);
+  if (trend === "seit") add("Kein klarer Trend – der Kurs pendelt um seine Durchschnittslinien", 0);
+  if (hoeher) add("Höhere Hochs und höhere Tiefs", 1); else if (tiefer) add("Tiefere Hochs und tiefere Tiefs", -1);
+  if (px > h20) add("Ausbruch über das 20-Tage-Hoch" + (volHoch ? " mit hohem Volumen" : ""), volHoch ? 2 : 1);
+  if (px < l20) add("Bruch unter das 20-Tage-Tief" + (volHoch ? " mit hohem Volumen" : ""), volHoch ? -2 : -1);
+  for (let k = 1; k <= 15 && m200 != null; k++) {
+    const i = n - k; if (s50[i - 1] == null || s200[i - 1] == null) break;
+    if (s50[i] > s200[i] && s50[i - 1] <= s200[i - 1]) { add(`„Golden Cross“ vor ${k === 1 ? "einem Tag" : k + " Tagen"}: 50-Tage-Linie kreuzt die 200-Tage-Linie nach oben`, 2); break; }
+    if (s50[i] < s200[i] && s50[i - 1] >= s200[i - 1]) { add(`„Death Cross“ vor ${k === 1 ? "einem Tag" : k + " Tagen"}: 50-Tage-Linie kreuzt die 200-Tage-Linie nach unten`, -2); break; }
+  }
+  if (H2.length === 2) { const [i, j] = sw.hi.slice(-2); const tal = Math.min(...K.slice(i, j + 1).map((k) => k.l));
+    if (j - i >= 10 && Math.abs(H2[1] - H2[0]) / H2[0] < 0.03 && px < tal) add(`Doppeltop bei ca. ${pxd(chRund((H2[0] + H2[1]) / 2))}: zweimal gescheitert, Nackenlinie ${pxd(chRund(tal))} unterschritten`, -2); }
+  if (L2.length === 2) { const [i, j] = sw.lo.slice(-2); const gipfel = Math.max(...K.slice(i, j + 1).map((k) => k.h));
+    if (j - i >= 10 && Math.abs(L2[1] - L2[0]) / L2[0] < 0.03 && px > gipfel) add(`Doppelboden bei ca. ${pxd(chRund((L2[0] + L2[1]) / 2))}: zweimal gehalten, Nackenlinie ${pxd(chRund(gipfel))} überwunden`, 2); }
+  if (isNum(rsi) && rsi >= 70) add(`Überkauft: RSI ${Math.round(rsi)} – nach starkem Lauf drohen Rücksetzer`, -1);
+  if (isNum(rsi) && rsi <= 30) add(`Überverkauft: RSI ${Math.round(rsi)} – Gegenbewegung nach oben möglich`, 1);
+  if (m200 != null && px > m200 * 1.3) add(`${Math.round((px / m200 - 1) * 100)} % über der 200-Tage-Linie – sehr heiß gelaufen`, -1);
+  // Kerze des letzten Tages
+  const pr = K[n - 2], kb = Math.abs(last.c - last.o), sp = last.h - last.l || 1e-9, ob = last.h - Math.max(last.c, last.o), un = Math.min(last.c, last.o) - last.l;
+  const vorher = C[n - 6] != null ? (C[n - 2] - C[n - 6]) / C[n - 6] : 0;
+  if (pr && last.c > last.o && pr.c < pr.o && last.c >= pr.o && last.o <= pr.c && kb > Math.abs(pr.c - pr.o)) add("Bullishe Umkehrkerze (Engulfing): die Käufer übernehmen", 1);
+  else if (pr && last.c < last.o && pr.c > pr.o && last.o >= pr.c && last.c <= pr.o && kb > Math.abs(pr.c - pr.o)) add("Bearishe Umkehrkerze (Engulfing): die Verkäufer übernehmen", -1);
+  else if (un >= 2 * kb && ob <= Math.max(kb, sp * 0.1) && vorher < -0.03) add("Hammer nach Kursrückgang: Käufer haben das Tagestief zurückgekauft", 1);
+  else if (ob >= 2 * kb && un <= Math.max(kb, sp * 0.1) && vorher > 0.03) add("Sternschnuppe nach Anstieg: Verkäufer haben das Tageshoch abverkauft", -1);
+  else if (kb <= sp * 0.1) add("Doji: Unentschieden zwischen Käufern und Verkäufern", 0);
+  const punkte = M.reduce((s, x) => s + x.w, 0);
+  // Handelsidee aus Trend, Zonen und Schwankung (ATR)
+  const nahSup = sup[0] && px - sup[0].p <= atr * 1.3, nahLinie = linie && linie.art === "auf" && px - linie.jetzt <= atr * 1.3 && px >= linie.jetzt;
+  const ausbruch = px > h20, einbruch = px < l20;
+  let richtung = punkte >= 2 ? "long" : punkte <= -2 ? "short" : "abwarten";
+  const erst = richtung;
+  if (trend === "seit" && richtung === "abwarten" && sup[0] && res[0]) { const lage = (px - sup[0].p) / (res[0].p - sup[0].p); if (lage <= 0.3) richtung = "long"; }
+  let einstieg = px, jetzt = true, stop, ziel, zielTxt = "", stopTxt = "";
+  if (richtung === "long") {
+    if (!(ausbruch || nahSup || nahLinie) && sup[0] && (isNum(rsi) && rsi > 62 || px - sup[0].p > atr * 3)) { einstieg = sup[0].p + atr * 0.2; jetzt = false; }
+    const basis = [sup[0] && sup[0].p < einstieg ? sup[0].p : null, linie && linie.art === "auf" && linie.jetzt < einstieg ? linie.jetzt : null].filter(isNum);
+    stop = basis.length ? Math.max(...basis) - atr * 0.5 : einstieg - atr * 2;
+    if (einstieg - stop < atr) stop = einstieg - atr; if (stop < einstieg * 0.8) stop = einstieg * 0.8;
+    stopTxt = basis.length ? (linie && linie.art === "auf" && Math.max(...basis) === linie.jetzt ? "unter der Trendlinie" : "unter der Unterstützung") : "zwei Tagesschwankungen darunter";
+    const r2 = res.find((z) => (z.p - einstieg) / (einstieg - stop) >= 1.5) || null;
+    if (r2) { ziel = r2.p; zielTxt = r2 === res[0] ? "am nächsten Widerstand" : "am übernächsten Widerstand"; }
+    else if (!res.length) { ziel = einstieg + 2.5 * (einstieg - stop); zielTxt = px >= hoch * 0.97 ? "darüber kein Widerstand (Jahreshoch) – Ziel aus dem 2,5-fachen Risiko" : "aus dem 2,5-fachen Risiko"; }
+    else { ziel = res[res.length - 1].p; zielTxt = "am Widerstand"; if ((ziel - einstieg) / (einstieg - stop) < 1.2) richtung = "abwarten"; }
+  } else if (richtung === "short") {
+    if (!(einbruch || (res[0] && res[0].p - px <= atr * 1.3)) && res[0] && (isNum(rsi) && rsi < 38 || res[0].p - px > atr * 3)) { einstieg = res[0].p - atr * 0.2; jetzt = false; }
+    const basis = [res[0] && res[0].p > einstieg ? res[0].p : null, linie && linie.art === "ab" && linie.jetzt > einstieg ? linie.jetzt : null].filter(isNum);
+    stop = basis.length ? Math.min(...basis) + atr * 0.5 : einstieg + atr * 2;
+    if (stop - einstieg < atr) stop = einstieg + atr; if (stop > einstieg * 1.2) stop = einstieg * 1.2;
+    stopTxt = basis.length ? (linie && linie.art === "ab" && Math.min(...basis) === linie.jetzt ? "über der Abwärts-Trendlinie" : "über dem Widerstand") : "zwei Tagesschwankungen darüber";
+    const s2 = sup.find((z) => (einstieg - z.p) / (stop - einstieg) >= 1.5) || null;
+    if (s2) { ziel = s2.p; zielTxt = s2 === sup[0] ? "an der nächsten Unterstützung" : "an der übernächsten Unterstützung"; }
+    else if (!sup.length) { ziel = einstieg - 2.5 * (stop - einstieg); zielTxt = "aus dem 2,5-fachen Risiko"; }
+    else { ziel = sup[sup.length - 1].p; zielTxt = "an der Unterstützung"; if ((einstieg - ziel) / (stop - einstieg) < 1.2) richtung = "abwarten"; }
+  }
+  const pz = (a, b) => pc((a / b - 1) * 100, 1);
+  let text, idee = null;
+  if (richtung === "long" || richtung === "short") {
+    const L = richtung === "long";
+    idee = { richtung, einstieg: chRund(einstieg), stop: chRund(stop), ziel: chRund(ziel), crv: Math.abs(ziel - einstieg) / Math.abs(einstieg - stop), jetzt };
+    text = `${L ? "Long" : "Short"}-Idee: ${jetzt ? `Einstieg jetzt um ${pxd(idee.einstieg)}` : `Einstieg erst beim Rücksetzer auf ca. ${pxd(idee.einstieg)} (${pz(idee.einstieg, px)})`}, `
+      + `Stopp ${stopTxt} bei ${pxd(idee.stop)} (${pz(idee.stop, idee.einstieg)}), Ziel ${zielTxt} bei ${pxd(idee.ziel)} (${pz(idee.ziel, idee.einstieg)}).`;
+    if (!L) text += " Bei Trade Republic geht Short nur über Derivate – im Spielgeld direkt.";
+  } else {
+    const s = sup[0] && pxd(chRund(sup[0].p)), r = res[0] && pxd(chRund(res[0].p)), rN = res.length && pxd(chRund(res[res.length - 1].p));
+    const minus = M.filter((x) => x.w < 0 && !/^Abwärtstrend|^Tiefere/.test(x.t)).map((x) => x.t.split(":")[0].split(" –")[0]);
+    if (erst === "long") text = `Abwarten: Aufwärtstrend, aber bis zum Widerstand bei ${r} ist wenig Luft – verglichen mit dem nötigen Stopp${s ? ` unter ${s}` : ""} passen Chance und Risiko gerade nicht.`
+      + ` Kaufen erst nach einem Schlusskurs über ${rN || r}${s ? ` oder beim Rücksetzer auf ca. ${s}` : ""}.`;
+    else if (erst === "short") text = `Abwarten: Abwärtstrend, aber für einen Short passen Chance und Risiko nicht – bis zur Unterstützung bei ${s} ist wenig Luft verglichen mit dem nötigen Stopp${r ? ` über ${r}` : ""}.`
+      + (r ? ` Nicht kaufen, solange der Kurs unter ${r} bleibt – erst darüber hellt sich das Bild auf.` : "");
+    else if (trend === "auf") text = `Abwarten: Der Aufwärtstrend steht, aber ${minus.length ? minus.join(", ").replace(/^./, (c) => c.toLowerCase()) : "die Signale sind gemischt"}.`
+      + (s ? ` Besserer Einstieg beim Rücksetzer auf ca. ${s}.` : "");
+    else if (trend === "ab") text = "Abwarten: Abwärtstrend mit ersten Gegensignalen." + (r ? ` Kaufen erst, wenn der Kurs über ${r} steigt.` : "");
+    else text = s && r ? `Abwarten: Seitwärts zwischen ${s} und ${r}. Kaufen nahe ${s} mit Stopp knapp darunter – oder nach einem Ausbruch über ${r}.`
+      : "Abwarten: Der Chart gibt gerade kein klares Signal." + (s ? ` Unterstützung bei ${s}.` : "") + (r ? ` Widerstand bei ${r}.` : "");
+  }
+  const staerke = Math.max(1, Math.min(5, Math.round(Math.abs(punkte) / 1.5) + (idee && idee.crv >= 2 ? 1 : 0)));
+  return { px, trend, sup: sup.map((z) => ({ p: chRund(z.p), n: z.n })), res: res.map((z) => ({ p: chRund(z.p), n: z.n })), linie, muster: M, rsi, atr, hoch, tief,
+    sma: { s20, s50, s200 }, richtung: idee ? richtung : "abwarten", idee, text, staerke, punkte };
+}
+/* CHART-ANALYSE ENDE */
+
+/* ---------- Chart-Werkzeug: Kerzen, Zeiträume, Zoomen, Zeichnen, Vorschlag ---------- */
+const CH_ZEIT = [["1d", "1T"], ["5d", "5T"], ["1mo", "1M"], ["6mo", "6M"], ["1y", "1J"], ["5y", "5J"]];
+const CH_CACHE = {};
+async function chartDaten(s, r) {
+  const k = s + "|" + r, alt = CH_CACHE[k];
+  if (alt && Date.now() - alt.at < (r === "1d" || r === "5d" ? 60e3 : 600e3)) return alt.d;
+  if (!BRIEFKASTEN) throw new Error("kein Datendienst");
+  const res = await fetch(`${BRIEFKASTEN}/chart?s=${encodeURIComponent(s)}&r=${r}`);
+  if (!res.ok) throw new Error(res.status === 404 ? "Für diesen Wert gibt es keine Chartdaten." : "Chartdaten gerade nicht erreichbar.");
+  const d = await res.json(); if (!d || !d.t || d.t.length < 2) throw new Error("Für diesen Wert gibt es keine Chartdaten.");
+  d.K = d.t.map((t, i) => ({ t: t * 1000, o: d.o[i], h: d.h[i], l: d.l[i], c: d.c[i], v: d.v[i] }));
+  CH_CACHE[k] = { at: Date.now(), d }; return d;
+}
+function chartErsatz(s) {  // ohne Datendienst: Wochenschlusskurse aus der App (nur Linie)
+  const e = ENT[s], V = (e && e.kurs_verlauf || []).filter((p) => isNum(p[1]));
+  if (V.length < 10) return null;
+  return { s, n: e.name, w: e.waehrung || "", ersatz: true, K: V.map(([d, c]) => ({ t: dateOf(d).getTime(), o: +c, h: +c, l: +c, c: +c, v: 0 })) };
+}
+const CH_FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+function chartWerkzeug(sym, opt = {}) {
+  const S = { r: store.get("chart.r", "6mo"), art: store.get("chart.art", "kerzen"), ind: { sma: true, vol: true, rsi: false, ...store.get("chart.ind", {}) }, vor: store.get("chart.vor", true),
+    tool: null, sel: -1, d: null, K: [], a: 0, b: 1, kreuz: null, pend: null, ana: null, voll: false, fehler: "" };
+  const zKey = "zeichnung." + pKey();
+  const Zget = () => (store.get(zKey, {})[sym] || []);
+  const Zset = (L) => { const all = store.get(zKey, {}); if (L.length) all[sym] = L.slice(-40); else delete all[sym]; store.set(zKey, all); };
+  const box = h("div", { class: "cw" });
+  const kopf = h("div", { class: "cw-kopf num" });
+  const zeitSeg = h("div", { class: "seg cw-zeit", role: "group", "aria-label": "Zeitraum" }, ...CH_ZEIT.map(([k, l]) => h("button", { "data-r": k, "aria-pressed": String(k === S.r),
+    onclick: () => { haptic(); S.r = k; store.set("chart.r", k); zeitSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === k))); laden(); } }, l)));
+  const knopf = (l, titel, fn, cls = "") => h("button", { class: "cw-k " + cls, type: "button", title: titel, "aria-label": titel, onclick: (ev) => { haptic(); fn(ev); } }, l);
+  const werk = h("div", { class: "cw-werk" });
+  const cv = h("canvas", { class: "cw-cv", role: "img", "aria-label": "Kurs-Chart", style: `height:${opt.hoehe || 300}px;width:100%` });
+  const fuss = h("p", { class: "dp-note cw-fuss" });
+  const vorBox = h("div", { class: "cw-vor" });
+  const huelle = h("div", { class: "cw-huelle" }, kopf, cv);
+  box.append(zeitSeg, werk, huelle, fuss, vorBox);
+  let platz = null;
+  const vollbild = () => {
+    S.voll = !S.voll;
+    if (S.voll) { platz = h("div"); box.replaceWith(platz); document.body.append(box); box.classList.add("voll"); document.body.classList.add("cw-offen"); }
+    else { box.classList.remove("voll"); document.body.classList.remove("cw-offen"); if (platz && platz.parentNode) platz.replaceWith(box); }
+    werkzeuge(); groesse();
+  };
+  const werkzeuge = () => {
+    const T = [["trend", "Trendlinie zeichnen", "Trendlinie"], ["waag", "Waagerechte Linie zeichnen", "Waagerecht"], ["fib", "Fibonacci zeichnen", "Fibonacci"]];
+    fill(werk,
+      ...T.map(([k, l, z]) => knopf(z, l, () => { S.tool = S.tool === k ? null : k; S.pend = null; S.sel = -1; werkzeuge(); malen(); }, S.tool === k ? "an" : "")),
+      S.sel >= 0 ? knopf("Löschen", "Ausgewählte Zeichnung löschen", () => { const L = Zget(); L.splice(S.sel, 1); Zset(L); S.sel = -1; werkzeuge(); malen(); }, "warn")
+        : Zget().length ? knopf("Alle weg", "Alle eigenen Zeichnungen löschen", () => { Zset([]); werkzeuge(); malen(); toast("Zeichnungen gelöscht"); }) : null,
+      h("span", { class: "cw-luecke" }),
+      knopf(S.art === "kerzen" ? "Kerzen" : "Linie", "Kerzen oder Linie", () => { S.art = S.art === "kerzen" ? "linie" : "kerzen"; store.set("chart.art", S.art); werkzeuge(); malen(); }),
+      knopf("Ø", "Durchschnittslinien 20/50/200 Tage", () => { S.ind.sma = !S.ind.sma; store.set("chart.ind", S.ind); werkzeuge(); malen(); }, S.ind.sma ? "an" : ""),
+      knopf("Vol", "Volumen", () => { S.ind.vol = !S.ind.vol; store.set("chart.ind", S.ind); werkzeuge(); malen(); }, S.ind.vol ? "an" : ""),
+      knopf("RSI", "RSI (14 Tage)", () => { S.ind.rsi = !S.ind.rsi; store.set("chart.ind", S.ind); werkzeuge(); groesse(); }, S.ind.rsi ? "an" : ""),
+      knopf("Vorschlag", "Meinen Vorschlag im Chart zeigen", () => { S.vor = !S.vor; store.set("chart.vor", S.vor); werkzeuge(); malen(); }, S.vor ? "an" : ""),
+      knopf("−", "Herauszoomen", () => zoom(1.5)), knopf("+", "Hineinzoomen", () => zoom(1 / 1.5)),
+      knopf(S.voll ? "Schließen" : "Vollbild", S.voll ? "Vollbild schließen" : "Vollbild", vollbild));
+    cv.style.touchAction = S.voll || S.tool ? "none" : "pan-y";
+    fuss.textContent = S.tool ? (S.tool === "waag" ? "Tippe auf die Höhe, an der die Linie liegen soll." : "Ziehe von Punkt A nach B – oder tippe zweimal.") : fussText();
+  };
+  const fussText = () => {
+    if (S.fehler) return S.fehler;
+    if (!S.d) return "Lädt …";
+    const z = S.d.z ? new Date(S.d.z * 1000) : null;
+    return (S.d.ersatz ? "Nur Wochenkurse aus der App – Chartdaten gerade nicht erreichbar. " : "")
+      + (z ? `Stand ${z.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} Uhr · ` : "")
+      + `Quelle: Yahoo Finance${S.d.ersatz ? "" : ", Kurse können verzögert sein"} · Wischen zum Verschieben, zwei Finger oder ± zum Zoomen, gedrückt halten für Werte.`;
+  };
+  // Zeit ↔ Kerzenposition (auch zwischen und hinter den Kerzen – Zeichnungen halten so über alle Zeiträume)
+  const schritt = () => { const K = S.K, n = K.length; if (n < 2) return 864e5; const D = []; for (let i = Math.max(1, n - 30); i < n; i++) D.push(K[i].t - K[i - 1].t); D.sort((a, b) => a - b); return D[D.length >> 1] || 864e5; };
+  const zuIdx = (t) => { const K = S.K, n = K.length; if (!n) return 0; if (t <= K[0].t) return (t - K[0].t) / schritt(); if (t >= K[n - 1].t) return n - 1 + (t - K[n - 1].t) / schritt();
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (K[m].t <= t) lo = m; else hi = m; } return lo + (t - K[lo].t) / Math.max(1, K[hi].t - K[lo].t); };
+  const zuZeit = (i) => { const K = S.K, n = K.length; if (!n) return 0; if (i <= 0) return K[0].t + i * schritt(); if (i >= n - 1) return K[n - 1].t + (i - n + 1) * schritt();
+    const a = Math.floor(i); return K[a].t + (i - a) * (K[a + 1].t - K[a].t); };
+  const G = { W: 300, H: 300, AX: 56, top: 26, haupt: 240, rsiH: 0, unten: 18, y0: 0, y1: 1 };
+  const X = (i) => (i - S.a) / (S.b - S.a) * (G.W - G.AX);
+  const Ii = (x) => S.a + x / (G.W - G.AX) * (S.b - S.a);
+  const Y = (p) => G.top + (G.y1 - p) / (G.y1 - G.y0) * (G.haupt - G.top);
+  const P = (y) => G.y1 - (y - G.top) / (G.haupt - G.top) * (G.y1 - G.y0);
+  const groesse = () => {
+    const w = Math.max(260, huelle.clientWidth || box.clientWidth || 340);
+    const hoch = S.voll ? Math.max(260, innerHeight - (box.querySelector(".cw-zeit").offsetHeight + werk.offsetHeight + 90)) : (opt.hoehe || 300);
+    G.W = w; G.rsiH = S.ind.rsi ? Math.round(hoch * 0.2) : 0; G.H = hoch; G.haupt = hoch - G.unten - G.rsiH;
+    const dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(hoch * dpr); cv.style.width = w + "px"; cv.style.height = hoch + "px";
+    const c = cv.getContext && cv.getContext("2d"); if (c) c.setTransform(dpr, 0, 0, dpr, 0, 0); malen();
+  };
+  const zoom = (f, um) => { const n = S.K.length; if (!n) return; const m = um ?? (S.a + S.b) / 2, span = Math.max(8, Math.min(n * 1.6 + 10, (S.b - S.a) * f));
+    S.a = m - (m - S.a) * span / (S.b - S.a); S.b = S.a + span; begrenzen(); malen(); };
+  const begrenzen = () => { const n = S.K.length, span = S.b - S.a; if (S.b > n - 1 + span * 0.35) { S.b = n - 1 + span * 0.35; S.a = S.b - span; } if (S.a < -span * 0.35) { S.a = -span * 0.35; S.b = S.a + span; } };
+  let farben = {};
+  const farbe = (v) => farben[v] || (farben[v] = getComputedStyle(box).getPropertyValue(v).trim() || "#888");
+  const schrift = (g, w = 500) => `${w} ${g}px ${getComputedStyle(box).getPropertyValue("--sans") || "sans-serif"}`;
+  let wartet = false;
+  const malen = () => { if (wartet) return; wartet = true; requestAnimationFrame(() => { wartet = false; zeichneAlles(); }); };
+  const zeitTxt = (t) => { const d = new Date(t); return S.r === "1d" ? d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+    : S.r === "5d" || S.r === "1mo" ? d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) + (S.r === "5d" ? " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "")
+    : S.r === "5y" ? d.toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) : d.toLocaleDateString("de-DE", { day: "numeric", month: "short" }); };
+  const linieY = (L, t) => L.a.p + (L.b.p - L.a.p) * (t - L.a.t) / ((L.b.t - L.a.t) || 1);
+  function zeichneAlles() {
+    farben = {};
+    const c = cv.getContext && cv.getContext("2d"), K = S.K, n = K.length, W = G.W, PW = W - G.AX;
+    if (!c) { kopfZeigen(null); return; }  // ohne Zeichenfläche (Test) nur Kopfzeile
+    c.clearRect(0, 0, W, G.H);
+    if (!n) { c.fillStyle = farbe("--muted"); c.font = schrift(13); c.fillText(S.fehler || "Lädt …", 12, 40); return; }
+    const i0 = Math.max(0, Math.floor(S.a)), i1 = Math.min(n - 1, Math.ceil(S.b));
+    let lo = Infinity, hi = -Infinity;
+    for (let i = i0; i <= i1; i++) { lo = Math.min(lo, S.art === "kerzen" ? K[i].l : K[i].c); hi = Math.max(hi, S.art === "kerzen" ? K[i].h : K[i].c); }
+    if (!isFinite(lo)) { lo = K[n - 1].l; hi = K[n - 1].h; }
+    const pad = (hi - lo || hi * 0.02 || 1) * 0.08; G.y0 = lo - pad; G.y1 = hi + pad;
+    // Gitter + Preisachse
+    const stufe = (() => { const roh = (G.y1 - G.y0) / 5, e = Math.pow(10, Math.floor(Math.log10(roh))); return [1, 2, 2.5, 5, 10].map((m) => m * e).find((m) => m >= roh); })();
+    c.font = schrift(10.5); c.textBaseline = "middle"; c.lineWidth = 1;
+    for (let p = Math.ceil(G.y0 / stufe) * stufe; p <= G.y1; p += stufe) { const y = Math.round(Y(p)) + 0.5; c.strokeStyle = farbe("--line"); c.beginPath(); c.moveTo(0, y); c.lineTo(PW, y); c.stroke();
+      c.fillStyle = farbe("--muted"); c.fillText(pxd(+p.toPrecision(8)), PW + 6, y); }
+    // Zeitachse
+    c.textBaseline = "alphabetic"; c.fillStyle = farbe("--muted");
+    const tStufe = Math.max(1, Math.ceil((S.b - S.a) / (PW / 70)));
+    for (let i = Math.ceil(Math.max(0, S.a) / tStufe) * tStufe; i <= i1; i += tStufe) { const x = X(i); if (x < 14 || x > PW - 20) continue; const t = zeitTxt(K[i].t); c.fillText(t, x - c.measureText(t).width / 2, G.haupt + G.unten - 4); }
+    c.save(); c.beginPath(); c.rect(0, 0, PW, G.haupt); c.clip();
+    const bw = Math.max(1, PW / (S.b - S.a) * 0.68);
+    // Volumen
+    if (S.ind.vol && K.some((k) => k.v)) { let vm = 0; for (let i = i0; i <= i1; i++) vm = Math.max(vm, K[i].v); const vh = (G.haupt - G.top) * 0.18;
+      for (let i = i0; i <= i1; i++) { if (!K[i].v) continue; const hh = K[i].v / vm * vh; c.fillStyle = K[i].c >= K[i].o ? farbe("--long-bg") : farbe("--short-bg"); c.fillRect(X(i) - bw / 2, G.haupt - hh, bw, hh); } }
+    // Durchschnittslinien
+    const C = K.map((k) => k.c);
+    if (S.ind.sma) [[20, "--ink-soft"], [50, "--ink"], [200, "--ink-strong"]].forEach(([m, col]) => { if (n < m + 2) return; const A = TA.sma(C, m); c.strokeStyle = farbe(col); c.lineWidth = m === 200 ? 1.8 : 1.2;
+      c.setLineDash([]); c.beginPath(); let an = false; for (let i = Math.max(i0 - 1, m - 1); i <= i1; i++) { if (A[i] == null) continue; const x = X(i), y = Y(A[i]); an ? c.lineTo(x, y) : c.moveTo(x, y); an = true; } c.stroke(); c.setLineDash([]); });
+    // Kurs
+    if (S.art === "kerzen" && !S.d.ersatz) for (let i = i0; i <= i1; i++) { const k = K[i], x = X(i), auf = k.c >= k.o; c.strokeStyle = c.fillStyle = farbe(auf ? "--long" : "--short");
+      c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(x) + 0.5, Y(k.h)); c.lineTo(Math.round(x) + 0.5, Y(k.l)); c.stroke();
+      const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c)); c.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1)); }
+    else { const auf = K[i1].c >= K[Math.max(0, i0)].c; c.strokeStyle = farbe(auf ? "--long" : "--short"); c.lineWidth = 1.8; c.beginPath();
+      for (let i = i0; i <= i1; i++) { const x = X(i), y = Y(K[i].c); i === i0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+    const tL = zuZeit(Ii(0)), tR = zuZeit(Ii(PW));
+    const strich = (L, col, breite, dash, verl = true) => { c.strokeStyle = col; c.lineWidth = breite; c.setLineDash(dash); c.beginPath();
+      const xa = X(zuIdx(L.a.t)), xb = verl ? PW : X(zuIdx(L.b.t)), tb = verl ? tR : L.b.t; c.moveTo(xa, Y(L.a.p)); c.lineTo(xb, Y(linieY(L, tb))); c.stroke(); c.setLineDash([]); };
+    const waag = (p, col, txt, dash = [6, 4]) => { const y = Y(p); if (y < G.top - 4 || y > G.haupt + 4) return; c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash(dash); c.beginPath(); c.moveTo(0, y); c.lineTo(PW, y); c.stroke(); c.setLineDash([]);
+      if (txt) etiketten.push({ y, p, txt, col }); };
+    const etiketten = [];
+    const etikettenSetzen = () => {  // gleiche Kurse zusammenfassen, Rest überlappungsfrei untereinander
+      const L = []; etiketten.sort((a, b) => a.y - b.y).forEach((e) => { const v = L[L.length - 1];
+        if (v && Math.abs(v.p - e.p) <= Math.abs(e.p) * 0.002) { v.txt = e.txt.replace(/ [\d.,]+$/, "") + " · " + v.txt; } else L.push({ ...e }); });
+      let unten = -Infinity; c.font = schrift(10.5, 700); c.textBaseline = "bottom";
+      L.forEach((e) => { let y = Math.max(e.y - 2, unten + 13); if (y > G.haupt - 2) return; unten = y; const w = c.measureText(e.txt).width;
+        c.fillStyle = farbe("--panel"); c.globalAlpha = 0.88; c.fillRect(PW - w - 8, y - 12, w + 6, 13); c.globalAlpha = 1; c.fillStyle = e.col; c.fillText(e.txt, PW - w - 5, y); });
+      c.textBaseline = "alphabetic"; };
+    // Vorschlag
+    const A = S.ana;
+    if (S.vor && A) {
+      A.sup.forEach((z) => waag(z.p, farbe("--ink"), `Unterstützung ${pxd(z.p)}`));
+      A.res.forEach((z) => waag(z.p, farbe("--warm"), `Widerstand ${pxd(z.p)}`));
+      if (A.linie) strich(A.linie, farbe("--ink-strong"), 1.6, [3, 3]);
+      if (A.idee) { waag(A.idee.stop, farbe("--warm"), "Stopp " + pxd(A.idee.stop), [2, 2]); waag(A.idee.ziel, farbe("--ink"), "Ziel " + pxd(A.idee.ziel), [2, 2]);
+        if (!A.idee.jetzt) waag(A.idee.einstieg, farbe("--ink-strong"), "Einstieg " + pxd(A.idee.einstieg), [8, 3]); }
+    }
+    // eigene Zeichnungen
+    const Z = Zget(), eig = farbe("--accent");
+    const malZ = (z, sel) => {
+      if (z.typ === "waag") waag(z.a.p, eig, pxd(z.a.p), []);
+      else if (z.typ === "trend") { strich(z, eig, 2, [], false); c.globalAlpha = 0.45; strich({ a: z.b, b: { t: z.b.t + (z.b.t - z.a.t), p: z.b.p + (z.b.p - z.a.p) } }, eig, 1.2, [4, 4]); c.globalAlpha = 1; }
+      else if (z.typ === "fib") { const xa = Math.max(0, X(zuIdx(Math.min(z.a.t, z.b.t)))); c.font = schrift(10, 600);
+        CH_FIB.forEach((q) => { const p = z.b.p + (z.a.p - z.b.p) * q, y = Y(p); c.strokeStyle = eig; c.globalAlpha = q === 0 || q === 1 ? 0.9 : 0.6; c.lineWidth = 1; c.beginPath(); c.moveTo(xa, y); c.lineTo(PW, y); c.stroke();
+          c.globalAlpha = 1; c.fillStyle = eig; c.textBaseline = "bottom"; c.fillText(`${f(q * 100, q === 0.5 || q === 0 || q === 1 ? 0 : 1)} % · ${pxd(p)}`, xa + 4, y - 1); c.textBaseline = "alphabetic"; }); }
+      if (sel) [z.a, z.b].filter(Boolean).forEach((pt) => { c.fillStyle = farbe("--bg"); c.strokeStyle = eig; c.lineWidth = 2; c.beginPath(); c.arc(z.typ === "waag" ? PW / 2 : X(zuIdx(pt.t)), Y(pt.p), 6, 0, 7); c.fill(); c.stroke(); });
+    };
+    Z.forEach((z, j) => malZ(z, j === S.sel));
+    if (S.pend && S.pend.b) malZ(S.pend, true);
+    etikettenSetzen();
+    c.restore();
+    // letzter Kurs auf der Achse
+    const lk = K[n - 1].c, yl = Y(lk);
+    if (yl > G.top - 8 && yl < G.haupt + 8) { c.fillStyle = farbe(lk >= (S.d.vs ?? K[0].o) ? "--long" : "--short"); c.fillRect(PW, yl - 9, G.AX, 18); c.fillStyle = "#fff"; c.font = schrift(10.5, 700); c.textBaseline = "middle"; c.fillText(pxd(lk), PW + 5, yl); c.textBaseline = "alphabetic"; }
+    // RSI
+    if (G.rsiH) { const y0 = G.haupt + G.unten, hh = G.rsiH - 6, R = TA.rsi(C, 14), yR = (v) => y0 + (100 - v) / 100 * hh;
+      c.strokeStyle = farbe("--line"); c.lineWidth = 1; [30, 70].forEach((v) => { c.setLineDash([3, 3]); c.beginPath(); c.moveTo(0, yR(v)); c.lineTo(PW, yR(v)); c.stroke(); }); c.setLineDash([]);
+      c.fillStyle = farbe("--muted"); c.font = schrift(10); c.textBaseline = "middle"; c.fillText("RSI 14", PW + 6, yR(50)); c.fillText("70", PW + 6, yR(70)); c.fillText("30", PW + 6, yR(30)); c.textBaseline = "alphabetic";
+      c.strokeStyle = farbe("--ink"); c.lineWidth = 1.3; c.beginPath(); let an = false; for (let i = i0; i <= i1; i++) { if (R[i] == null) continue; an ? c.lineTo(X(i), yR(R[i])) : c.moveTo(X(i), yR(R[i])); an = true; } c.stroke(); }
+    // Fadenkreuz
+    const kr = S.kreuz;
+    if (kr) { const i = Math.max(0, Math.min(n - 1, Math.round(Ii(kr.x)))), x = X(i); c.strokeStyle = farbe("--muted"); c.lineWidth = 1; c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, G.haupt); c.moveTo(0, kr.y); c.lineTo(PW, kr.y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = farbe("--fg"); c.fillRect(PW, kr.y - 9, G.AX, 18); c.fillStyle = farbe("--bg"); c.font = schrift(10.5, 700); c.textBaseline = "middle"; c.fillText(pxd(+P(kr.y).toPrecision(7)), PW + 5, kr.y); c.textBaseline = "alphabetic";
+      kopfZeigen(i); } else kopfZeigen(null);
+  }
+  const kopfZeigen = (i) => {
+    const K = S.K, n = K.length; if (!n) { fill(kopf); return; }
+    const k = K[i ?? n - 1], vor = i == null ? (S.d.vs ?? (n > 1 ? K[0].o : k.o)) : (K[i - 1] || k).c, d = (k.c / vor - 1) * 100;
+    const wann = i == null ? (S.r === "1d" ? "heute" : CH_ZEIT.find((z) => z[0] === S.r)[1]) : new Date(k.t).toLocaleString("de-DE", S.r === "1d" || S.r === "5d" || S.r === "1mo" ? { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit", year: "2-digit" });
+    fill(kopf, h("b", {}, pxd(k.c) + " " + (S.d.w || "")), h("span", { class: cl(d) }, pc(d, 2)), h("span", { class: "cw-wann" }, wann),
+      S.ind.sma ? h("span", { class: "cw-leg" }, h("i", { style: "background:var(--ink-soft)" }), "Ø20", h("i", { style: "background:var(--ink)" }), "Ø50", h("i", { style: "background:var(--ink-strong);height:3px" }), "Ø200") : null,
+      i != null && !S.d.ersatz ? h("span", { class: "cw-ohlc" }, `E ${pxd(k.o)} · H ${pxd(k.h)} · T ${pxd(k.l)}${k.v ? " · Vol " + big(k.v).replace(/ ?(€|\$)/, "") : ""}`) : null);
+  };
+  // Berühren, Ziehen, Zoomen, Zeichnen
+  const zeiger = new Map(); let modus = null, start = null, halt = null;
+  const punkt = (ev) => { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+  const daten = (q) => ({ t: zuZeit(Ii(Math.min(q.x, G.W - G.AX))), p: +P(Math.max(G.top, Math.min(G.haupt, q.y))).toPrecision(7) });
+  const nahe = (q) => {  // Zeichnung unter dem Finger (12 px)
+    const Z = Zget();
+    for (let j = Z.length - 1; j >= 0; j--) { const z = Z[j];
+      if (z.typ === "waag" && Math.abs(Y(z.a.p) - q.y) < 12) return { j };
+      if (z.typ === "fib" && CH_FIB.some((f0) => Math.abs(Y(z.b.p + (z.a.p - z.b.p) * f0) - q.y) < 10) && q.x >= X(zuIdx(Math.min(z.a.t, z.b.t))) - 10) return { j };
+      if (z.typ === "trend") { const ax = X(zuIdx(z.a.t)), ay = Y(z.a.p), bx = X(zuIdx(z.b.t)), by = Y(z.b.p), dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+        const u = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.y - ay) * dy) / L)); if (Math.hypot(ax + u * dx - q.x, ay + u * dy - q.y) < 12) return { j }; } }
+    return null;
+  };
+  const anker = (q) => { if (S.sel < 0) return null; const z = Zget()[S.sel]; if (!z) return null;
+    for (const k of ["a", "b"]) { const pt = z[k]; if (!pt) continue; const ax = z.typ === "waag" ? (G.W - G.AX) / 2 : X(zuIdx(pt.t)); if (Math.hypot(ax - q.x, Y(pt.p) - q.y) < 18) return k; }
+    return z.typ === "waag" && Math.abs(Y(z.a.p) - q.y) < 14 ? "a" : null; };
+  const fertig = () => { const z = S.pend; S.pend = null; if (!z) return; const L = Zget(); L.push({ typ: z.typ, a: z.a, b: z.b }); Zset(L); S.tool = null; S.sel = L.length - 1; werkzeuge(); malen(); haptic("success"); };
+  cv.addEventListener("pointerdown", (ev) => {
+    if (!S.K.length) return; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} const q = punkt(ev); zeiger.set(ev.pointerId, q);
+    if (zeiger.size === 2) { const [p1, p2] = [...zeiger.values()]; clearTimeout(halt); modus = "pinch"; start = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, a: S.a, b: S.b, m: Ii((p1.x + p2.x) / 2) }; return; }
+    if (S.tool) {
+      if (S.tool === "waag") { S.pend = { typ: "waag", a: daten(q) }; fertig(); modus = null; return; }
+      if (S.pend && S.pend.warte) { S.pend.b = daten(q); fertig(); modus = null; return; }
+      S.pend = { typ: S.tool, a: daten(q), b: daten(q) }; modus = "zeichnen"; start = q; malen(); return;
+    }
+    const an = anker(q); if (an) { modus = "anker"; start = { k: an }; return; }
+    const tr = nahe(q); if (tr) { S.sel = tr.j; werkzeuge(); malen(); modus = "anker"; start = { k: null, q, alt: JSON.parse(JSON.stringify(Zget()[tr.j])) }; return; }
+    if (S.sel >= 0) { S.sel = -1; werkzeuge(); }
+    modus = "pan"; start = { x: q.x, y: q.y, a: S.a, b: S.b, bewegt: false };
+    if (ev.pointerType !== "mouse") halt = setTimeout(() => { if (modus === "pan" && !start.bewegt) { modus = "kreuz"; cv.style.touchAction = "none"; S.kreuz = q; malen(); haptic(); } }, 380);
+  });
+  cv.addEventListener("pointermove", (ev) => {
+    const q = punkt(ev);
+    if (!zeiger.has(ev.pointerId)) { if (ev.pointerType === "mouse" && S.K.length) { S.kreuz = q; malen(); } return; }
+    zeiger.set(ev.pointerId, q);
+    if (modus === "pinch" && zeiger.size === 2) { const [p1, p2] = [...zeiger.values()], d = Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, span = Math.max(8, Math.min(S.K.length * 1.6 + 10, (start.b - start.a) * start.d / d));
+      S.a = start.m - (start.m - start.a) * span / (start.b - start.a); S.b = S.a + span; begrenzen(); malen(); return; }
+    if (modus === "zeichnen") { S.pend.b = daten(q); malen(); return; }
+    if (modus === "anker") { const L = Zget(), z = L[S.sel]; if (!z) return;
+      if (start.k) z[start.k] = daten(q); else { const d0 = daten(start.q), d1 = daten(q), dt = d1.t - d0.t, dp = d1.p - d0.p; ["a", "b"].forEach((k) => { if (start.alt[k]) z[k] = { t: start.alt[k].t + (z.typ === "waag" ? 0 : dt), p: +(start.alt[k].p + dp).toPrecision(7) }; }); }
+      Zset(L); malen(); return; }
+    if (modus === "kreuz") { S.kreuz = q; malen(); return; }
+    if (modus === "pan") { const dx = q.x - start.x; if (Math.abs(dx) > 6 || Math.abs(q.y - start.y) > 6) { start.bewegt = true; clearTimeout(halt); }
+      const di = dx / (G.W - G.AX) * (start.b - start.a); S.a = start.a - di; S.b = start.b - di; begrenzen(); malen(); }
+  });
+  const los = (ev) => {
+    zeiger.delete(ev.pointerId); clearTimeout(halt);
+    if (modus === "zeichnen" && S.pend) { const q = punkt(ev); if (Math.hypot(q.x - start.x, q.y - start.y) < 10) { S.pend.warte = true; S.pend.b = null; fuss.textContent = "Jetzt den zweiten Punkt antippen."; malen(); } else fertig(); }
+    if (modus === "kreuz") { S.kreuz = null; cv.style.touchAction = S.voll || S.tool ? "none" : "pan-y"; malen(); }
+    if (modus === "pinch" && zeiger.size === 1) { const q = [...zeiger.values()][0]; modus = "pan"; start = { x: q.x, y: q.y, a: S.a, b: S.b, bewegt: true }; return; }
+    if (!zeiger.size) modus = null;
+  };
+  cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
+  cv.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && !zeiger.size) { S.kreuz = null; malen(); } });
+  cv.addEventListener("wheel", (ev) => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, Ii(punkt(ev).x)); }, { passive: false });
+  cv.addEventListener("dblclick", () => { ansicht(); malen(); });
+  const ansicht = () => { const n = S.K.length, sicht = S.r === "1y" ? 130 : S.r === "5y" ? 156 : n; S.b = n - 1 + Math.max(2, Math.min(sicht, n) * 0.06); S.a = S.b - Math.min(sicht, n) - Math.max(2, Math.min(sicht, n) * 0.06); };
+  // Vorschlag (immer aus Tageskerzen eines Jahres)
+  const vorschlagZeigen = () => {
+    const A = S.ana;
+    if (!A) { fill(vorBox, h("div", { class: "card" }, h("div", { class: "eyebrow" }, "Mein Vorschlag"), h("p", { class: "note" }, S.fehler ? "Ohne Kursdaten kann ich den Chart nicht lesen." : "Zu wenig Kursdaten für eine Chart-Analyse."))); return; }
+    const R = { long: ["▲ Long", "long"], short: ["▼ Short", "short"], abwarten: ["Abwarten", "wait"] }[A.richtung];
+    const TR = { auf: "Aufwärtstrend", ab: "Abwärtstrend", seit: "Seitwärts" }[A.trend];
+    fill(vorBox, h("div", { class: "card cw-vorschlag" },
+      h("div", { class: "cw-vkopf" }, h("div", { class: "eyebrow" }, "Mein Vorschlag"), h("span", { class: "dir " + R[1] }, R[0]), conv(A.staerke)),
+      h("p", { class: "cw-vtext" }, A.text),
+      A.idee ? levels({ kurs: A.idee.einstieg, stop: A.idee.stop, ziel: A.idee.ziel, crv: A.idee.crv }) : null,
+      h("div", { class: "eyebrow", style: "margin-top:12px" }, "Was der Chart zeigt"),
+      h("ul", { class: "cw-muster" }, ...A.muster.map((m) => h("li", { class: m.w > 0 ? "plus" : m.w < 0 ? "minus" : "" }, h("span", { "aria-hidden": "true" }, m.w > 0 ? "▲" : m.w < 0 ? "▼" : "•"), " ", m.t)),
+        h("li", {}, h("span", { "aria-hidden": "true" }, "•"), ` ${TR} · RSI ${isNum(A.rsi) ? Math.round(A.rsi) : "—"} · typische Tagesschwankung ${pxd(chRund(A.atr))} (${pc(A.atr / A.px * 100, 1).replace("+", "")})`)),
+      h("p", { class: "dp-note" }, `Unterstützung und Widerstand: Kursbereiche, an denen der Kurs im letzten Jahr mehrfach gedreht hat. Berechnet aus ${S.anaN} – im Chart gestrichelt.`),
+      h("div", { class: "eaktion" },
+        h("button", { class: "btn ghost sm", onclick: () => { haptic(); const L = Zget(); A.sup.concat(A.res).forEach((z) => L.push({ typ: "waag", a: { t: Date.now(), p: z.p } })); if (A.linie) L.push({ typ: "trend", a: A.linie.a, b: A.linie.b }); Zset(L); werkzeuge(); malen(); toast("Linien übernommen – jetzt verschieben oder löschen"); } }, "Linien übernehmen"),
+        h("button", { class: "btn ghost sm", onclick: () => { haptic(); openAlarme(sym); } }, "Alarm setzen"),
+        h("button", { class: "btn ghost sm", onclick: () => { haptic(); openOrder(sym, A.richtung === "short" ? "short" : "kauf"); } }, "Mit Spielgeld handeln"))));
+  };
+  const analyseLaden = async () => {
+    try { const d = S.r === "1y" && S.d && !S.d.ersatz ? S.d : await chartDaten(sym, "1y"); S.ana = chartAnalyse(d.K); S.anaN = d.K.length + " Tageskerzen"; }
+    catch (e) { const d = S.d && S.d.ersatz ? S.d : chartErsatz(sym); S.ana = d ? chartAnalyse(d.K) : null; S.anaN = d ? d.K.length + " Wochenkursen (gröber als Tageskerzen)" : ""; }
+    if (!box.isConnected && !S.voll) return; vorschlagZeigen(); malen();
+  };
+  let ladeNr = 0;
+  const laden = async () => {
+    const nr = ++ladeNr; S.fehler = ""; fuss.textContent = "Lädt …";
+    try { const d = await chartDaten(sym, S.r); if (nr !== ladeNr) return; S.d = d; S.K = d.K; }
+    catch (e) { if (nr !== ladeNr) return; const ers = chartErsatz(sym); S.d = ers; S.K = ers ? ers.K : []; S.fehler = ers ? "" : e.message; if (ers) S.art = "linie"; }
+    ansicht(); S.sel = -1; werkzeuge(); groesse();
+    if (!S.ana) analyseLaden();
+  };
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { if (box.isConnected) groesse(); else ro.disconnect(); }) : null;
+  setTimeout(() => { if (ro) ro.observe(huelle); werkzeuge(); laden(); }, 0);
+  addEventListener("keydown", function esc(ev) { if (!box.isConnected) { removeEventListener("keydown", esc); return; } if (ev.key === "Escape" && S.voll) vollbild(); });
+  box._S = S;  // für Tests
+  return box;
+}
+function openChart(sym, name) {
+  const e = ENT[sym];
+  openSheet([h("div", { class: "tk", style: "padding-right:48px" }, name || (e ? shortName(e.name) : nameVon(sym))), h("div", { class: "t2" }, h("b", { class: "mono" }, tkShort(sym)), " · Chart"),
+    chartWerkzeug(sym)]);
 }
 
 /* ---------- Datenstatus ---------- */
@@ -4102,6 +4564,7 @@ function openTip(t, who) {
     h("button", { class: "btn ghost", onclick: () => openOrder(t.ticker, t.richtung === "long" ? "kauf" : "short") }, "Mit Spielgeld nachhandeln"),
     h("button", { class: "btn ghost", onclick: () => toRechner(t.ticker) }, "Mit Hebel durchrechnen"),
     h("button", { class: "btn ghost", onclick: () => openChat({ k: "tipp", id: t.id, ticker: t.ticker, l: `${t.richtung === "long" ? "▲" : "▼"} ${tkShort(t.ticker)} – ${t.titel}` }) }, ic("chat", "l"), sendLabel()),
+    h("button", { class: "btn ghost", onclick: () => e ? openEntity(e, "chart") : openChart(t.ticker, t.name) }, "Chart & Analyse ›"),
     e ? h("button", { class: "btn ghost", onclick: () => openEntity(e) }, "Profil, Prognose & Experten ›") : null,
     srcLinks(t.quellen),
     h("div", { class: "src" }, `Kurs vom ${dS(t.kurs_datum)} · Stop 1,5 × und Ziel 3 × durchschnittliche Tagesbewegung (ATR 14) · Kursmarken = Wendepunkte der letzten 6 Monate · Quelle Yahoo Finance`)]);
@@ -4356,6 +4819,7 @@ const HELP = [["radar", "Radar", "Der Startbildschirm: dein Depot, die drei wich
   ["gem", "Insider & Investoren", "Unter Signale: Käufe von Vorständen und Aufsichtsräten mit eigenem Geld (SEC Form 4, meist 1–2 Tage nach dem Kauf) und die Quartalsdepots von Berkshire, Ackman, Druckenmiller, Tepper, ARK & Co. (SEC 13F) mit allen Käufen und Verkäufen."],
   ["chart", "Profil-Menü", "Oben rechts dein Bild: Depot & Watchlist, Alarme, Rechner, Spielgeld-Depot & Duell, Widget fürs Handy, diese Hilfe und der Datenstatus."],
   ["globe", "Märkte", "Heute: Börsen weltweit, Marktkarte, Nachrichten. Aktien: alle Firmen und der Vergleich – bei jeder Aktie gibt es „Alarm setzen“, „Risiko berechnen“ und „Im Duell handeln“. Konjunktur: Zinsen, Inflation, S&P-Chart. Themen: die wichtigen Themen des Tages zuerst, dann Krisen und Konflikte. Kalender: Monatsansicht wie im iPhone-Kalender – Tag antippen zeigt die Termine; per Abo landen alle Börsentermine mit Erinnerung am Vortag direkt in deinem Apple Kalender. Jede Nachricht steht nur einmal in der App."],
+  ["chart", "Chart & Analyse", "Bei jeder Aktie unter „Chart“ (auch aus Signalen, Tipps, Spielgeld und der Suche): Kerzen oder Linie von 1 Tag bis 5 Jahre, wischen zum Verschieben, zwei Finger oder ± zum Zoomen, gedrückt halten zeigt die Tageswerte. Durchschnittslinien (20/50/200 Tage), Volumen und RSI zuschaltbar. Zeichnen: Trendlinie, waagerechte Linie, Fibonacci – antippen zum Auswählen, ziehen zum Verschieben; bleiben nur auf deinem Handy. Darunter immer mein Vorschlag: Trend, Unterstützungen und Widerstände, erkannte Muster (Ausbruch, Doppeltop/-boden, Golden/Death Cross, Umkehrkerzen, überkauft/überverkauft) und eine Idee mit Einstieg, Stopp und Ziel – im Chart gestrichelt."],
   ["coffee", "Morning Briefing", "Jeden Morgen ab 5 Uhr beim ersten Öffnen: was los war, was heute zählt und die Termine des Tages."],
   ["chat", "Chat", "Oben die Sprechblase: Nachrichten zwischen Simon und Max, Ende-zu-Ende verschlüsselt. Tipps und Meldungen lassen sich direkt teilen."],
   ["refresh", "Aktualisieren", "Kurse laden sich alle 3 Minuten von selbst. Antippen der Zeile „Kurse: …“ oben holt sie sofort."],

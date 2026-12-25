@@ -31,4 +31,13 @@ ok(A.map((x) => x.s).join() === "RHM.DE,ALI1.F,BTC-USD", "Suche: Xetra statt Reg
 ok(A[0].n === "Rheinmetall AG" && A[1].n === "Almonty Industries Inc." && A[2].a === "Krypto", "Suche: Namen bereinigt, Art auf Deutsch");
 r = await w.fetch(new Request("https://x.workers.dev/suche?q=rh", { headers: { Origin: "https://boese.example" } })); ok(r.status === 403, "Suche nur für die Kursfalke-Seite");
 r = await w.fetch(new Request("https://x.workers.dev/suche?q=r", { headers: { Origin: O } })); ok(r.status === 200 && (await r.text()) === "[]", "Suche ab 2 Zeichen");
+import { kerzen } from "./worker.js";
+const roh2 = { chart: { result: [{ meta: { symbol: "AMZN", longName: "Amazon.com, Inc.", currency: "USD", fullExchangeName: "NasdaqGS", regularMarketTime: 1798135201, regularMarketPrice: 274.21, exchangeTimezoneName: "America/New_York" },
+  timestamp: [1, 2, 3], indicators: { quote: [{ open: [10, null, 12.123456789], high: [11, null, 13], low: [9, null, 11.5], close: [10.5, null, 12.5], volume: [100, null, 300] }] } }] } };
+const K = kerzen(roh2);
+ok(K && K.t.join() === "1,3" && K.c.join() === "10.5,12.5" && K.o[1] === 12.12346 && K.n === "Amazon.com, Inc." && K.w === "USD", "Chart: Kerzen verkleinert, Lücken weggelassen, nichts erfunden");
+ok(kerzen({ chart: { result: null } }) === null, "Chart: keine Daten → null");
+r = await w.fetch(new Request("https://x.workers.dev/chart?s=AMZN", { headers: { Origin: "https://boese.example" } })); ok(r.status === 403, "Chart nur für die Kursfalke-Seite");
+r = await w.fetch(new Request("https://x.workers.dev/chart?s=AM%20ZN", { headers: { Origin: O } })); ok(r.status === 400, "Chart: ungültiges Kürzel abgewiesen");
+r = await w.fetch(new Request("https://x.workers.dev/chart?s=AMZN&r=10y", { headers: { Origin: O } })); ok(r.status === 400, "Chart: unbekannter Zeitraum abgewiesen");
 console.log(fehler + " Fehler");

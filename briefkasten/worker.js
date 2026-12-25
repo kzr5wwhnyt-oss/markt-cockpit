@@ -60,6 +60,41 @@ async function suche(req, h) {
   return new Response(body, { headers: { ...h, "Content-Type": "application/json" } });
 }
 
+// Kerzen für das Chart-Werkzeug (nur lesen): Yahoo-Chartdaten, verkleinert und kurz zwischengespeichert.
+const ZEITRAUM = { "1d": ["1d", "5m", 60], "5d": ["5d", "15m", 120], "1mo": ["1mo", "60m", 300], "6mo": ["6mo", "1d", 900], "1y": ["1y", "1d", 900], "5y": ["5y", "1wk", 3600] };
+const SYMBOL = /^[A-Z0-9.\-=^]{1,16}$/;
+const r4 = (x) => (typeof x === "number" && isFinite(x) ? +x.toPrecision(7) : null);
+export function kerzen(j) {
+  const R = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!R || !R.timestamp) return null;
+  const q = (R.indicators && R.indicators.quote && R.indicators.quote[0]) || {}, m = R.meta || {};
+  const o = { s: m.symbol, n: String(m.longName || m.shortName || m.symbol || "").replace(/\s{2,}.*$/, ""), w: m.currency || "", b: m.fullExchangeName || m.exchangeName || "",
+    tz: m.exchangeTimezoneName || "", z: m.regularMarketTime || null, k: r4(m.regularMarketPrice), vs: r4(m.chartPreviousClose), t: [], o: [], h: [], l: [], c: [], v: [] };
+  R.timestamp.forEach((t, i) => {
+    const c = r4((q.close || [])[i]);
+    if (c === null) return;  // Lücken (Handelspausen) weglassen – nichts erfinden
+    const op = r4((q.open || [])[i]) ?? c, hi = r4((q.high || [])[i]) ?? Math.max(op, c), lo = r4((q.low || [])[i]) ?? Math.min(op, c);
+    o.t.push(t); o.o.push(op); o.h.push(hi); o.l.push(lo); o.c.push(c); o.v.push((q.volume || [])[i] || 0);
+  });
+  return o.t.length ? o : null;
+}
+async function chart(req, h) {
+  const u = new URL(req.url), s = (u.searchParams.get("s") || "").toUpperCase(), Z = ZEITRAUM[u.searchParams.get("r") || "1y"];
+  const json = (body, status = 200) => new Response(body, { status, headers: { ...h, "Content-Type": "application/json" } });
+  if (!SYMBOL.test(s) || !Z) return json('{"fehler":"ungültig"}', 400);
+  const cache = caches.default, key = new Request(`https://chart.kursfalke/${encodeURIComponent(s)}/${Z[0]}`);
+  const alt = await cache.match(key);
+  if (alt) return json(alt.body);
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?` + new URLSearchParams({ range: Z[0], interval: Z[1], includePrePost: "false" }),
+    { headers: { "User-Agent": "Mozilla/5.0" } });
+  if (!r.ok) return json('{"fehler":"keine Daten"}', r.status === 404 ? 404 : 502);
+  const d = kerzen(await r.json());
+  if (!d) return json('{"fehler":"keine Daten"}', 404);
+  const body = JSON.stringify(d);
+  await cache.put(key, new Response(body, { headers: { "Cache-Control": "max-age=" + Z[2] } }));
+  return json(body);
+}
+
 export default {
   async fetch(req) {
     const origin = req.headers.get("Origin") || "";
@@ -68,6 +103,10 @@ export default {
     if (req.method === "GET" && new URL(req.url).pathname === "/suche") {
       if (origin !== ERLAUBT) return new Response("nicht erlaubt", { status: 403, headers: h });
       return suche(req, h);
+    }
+    if (req.method === "GET" && new URL(req.url).pathname === "/chart") {
+      if (origin !== ERLAUBT) return new Response("nicht erlaubt", { status: 403, headers: h });
+      return chart(req, h);
     }
     if (req.method !== "POST") return new Response("Kursfalke-Briefkasten", { status: 200, headers: h });
     if (origin !== ERLAUBT) return new Response("nicht erlaubt", { status: 403, headers: h });
